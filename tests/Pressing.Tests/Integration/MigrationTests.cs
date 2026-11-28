@@ -244,6 +244,39 @@ public sealed class MigrationTests : IDisposable
             ExecuteAsync($"INSERT INTO ItemPhotos ({columns}) VALUES (1, 'a.jpg', 'image/jpeg', 10, '2026-11-02 10:00:00');"));
     }
 
+    [Fact]
+    public async Task Base_a_PhotosArticles_passe_a_PaiementMultiFournisseurs_sans_perte()
+    {
+        await using (var previous = NewContext())
+        {
+            string target = previous.Database.GetMigrations().Single(m => m.EndsWith("_PhotosArticles", StringComparison.Ordinal));
+            await previous.GetService<IMigrator>().MigrateAsync(target);
+        }
+
+        await InsertClientAsync();
+        await ExecuteAsync("INSERT INTO Orders (TicketNumber, ClientId, CreatedAt, DueDate, Status, DeliveryType, DeliveryFee, Subtotal, ExpressTotal, DiscountAmount, PromotionDiscount, LoyaltyPointsRedeemed, LoyaltyDiscount, Total, PaidAmount, IsExpress, UpdatedAt) " +
+                           "VALUES ('PRESS-2026-00001', 1, '2026-11-02 09:00:00', '2026-11-05 09:00:00', 'Deposited', 'StorePickup', 0, 500000, 0, 0, 0, 0, 0, 500000, 100000, 0, '2026-11-02 09:00:00');");
+        await ExecuteAsync("INSERT INTO OnlinePayments (OrderId, ClientId, Amount, InvoiceId, TransactionUuid, Status, CreatedAt, UpdatedAt) " +
+                           "VALUES (1, 1, 400000, 'PRESS-2026-00001-P01', 'uuid-1', 'Completed', '2026-11-02 10:00:00', '2026-11-02 10:00:00');");
+
+        await InitializeAsync();
+
+        await using var db = NewContext();
+        Assert.Contains(await db.Database.GetAppliedMigrationsAsync(), m => m.EndsWith("_PaiementMultiFournisseurs", StringComparison.Ordinal));
+        Assert.Empty(await db.Database.GetPendingMigrationsAsync());
+        OnlinePayment existing = await db.OnlinePayments.AsNoTracking().SingleAsync();
+        Assert.Equal("camerpay", existing.Provider); // valeur par défaut des lignes existantes
+        Assert.Equal("uuid-1", existing.TransactionUuid);
+        Assert.Equal(OnlinePaymentStatus.Completed, existing.Status);
+        Assert.Equal(4000m, existing.Amount);
+        Assert.Equal(5000m, (await db.Orders.SingleAsync()).Total);
+
+        // Une ligne insérée sans fournisseur reçoit aussi « camerpay ».
+        await ExecuteAsync("INSERT INTO OnlinePayments (OrderId, ClientId, Amount, InvoiceId, CreatedAt, UpdatedAt) " +
+                           "VALUES (1, 1, 100, 'PRESS-2026-00001-P02', '2026-11-02 11:00:00', '2026-11-02 11:00:00');");
+        Assert.Equal(2, await db.OnlinePayments.CountAsync(p => p.Provider == "camerpay"));
+    }
+
     /// <summary>Une ligne insérée sans statut reçoit « Draft » (jamais ""), et l'index unique ne vise que les clôtures validées.</summary>
     private async Task AssertCashClosingSchemaAsync()
     {

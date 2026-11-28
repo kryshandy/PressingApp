@@ -186,11 +186,37 @@
             </dl>
             @if (Model.CanPayOnline)
             {
+                var choices = Model.Providers ?? [];
                 <form method="post" action="/compte/commandes/@o.Id/payer" class="pay-online">
                     @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-brass btn-block">@Icons.Svg("wallet", size: 18)Payer le solde en ligne (Orange Money, MTN…)</button>
+                    @if (choices.Count > 1)
+                    {
+                        <fieldset class="pay-providers">
+                            <legend>Choisissez comment payer</legend>
+                            @for (int i = 0; i < choices.Count; i++)
+                            {
+                                var c = choices[i];
+                                <label class="pay-provider">
+                                    <input type="radio" name="provider" value="@c.Id" checked="@(i == 0)" />
+                                    <span><strong>@c.Label</strong><small>@c.Description</small></span>
+                                </label>
+                            }
+                        </fieldset>
+                    }
+                    else if (choices.Count == 1)
+                    {
+                        <input type="hidden" name="provider" value="@choices[0].Id" />
+                    }
+                    <button type="submit" class="btn btn-brass btn-block">@Icons.Svg("wallet", size: 18)Payer le solde en ligne@(choices.Count == 1 && choices[0].Id == "saspay-link" ? " (lien SasPay)" : choices.Count == 1 && choices[0].Id == "saspay" ? " (Mobile Money, carte)" : choices.Count > 1 ? "" : " (Orange Money, MTN…)")</button>
                     <p class="muted pay-online-note">@(Model.PayOnlineSimulated ? "Mode démonstration : aucun argent réel n'est débité." : "Vous serez redirigé vers la page de paiement sécurisée de notre partenaire.")</p>
                 </form>
+                @if (!string.IsNullOrWhiteSpace(Model.PayQr))
+                {
+                    <div class="pay-qr">
+                        <img src="@Model.PayQr" width="160" height="160" alt="QR code pour payer le solde de la commande @o.TicketNumber" />
+                        <p class="muted"><small>Scannez pour payer le solde depuis un autre téléphone.</small></p>
+                    </div>
+                }
             }
             <a class="btn btn-ink btn-block" href="/compte/commandes/@o.Id/recu">@Icons.Svg("download", size: 18)Télécharger le reçu (PDF)</a>
         </section>

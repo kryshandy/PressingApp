@@ -660,3 +660,14 @@ body.has-tabbar { padding-bottom: 72px; }
 .photo-strip img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--line-soft); display: block; }
 .photo-strip a:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; border-radius: 10px; display: block; }
 .photo-strip small { font-size: .72rem; color: var(--muted); line-height: 1.2; }
+
+/* Choix du fournisseur de paiement et QR « payer le solde » */
+.pay-providers { border: 0; padding: 0; margin: 0 0 .9rem; display: grid; gap: .5rem; }
+.pay-providers legend { font-weight: 600; margin-bottom: .4rem; padding: 0; }
+.pay-provider { display: flex; gap: .7rem; align-items: flex-start; padding: .7rem .85rem; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: var(--surface, #fff); }
+.pay-provider:has(input:checked) { border-color: var(--brass, #b8860b); box-shadow: 0 0 0 2px color-mix(in srgb, var(--brass, #b8860b) 25%, transparent); }
+.pay-provider input { margin-top: .3rem; }
+.pay-provider span { display: grid; gap: .1rem; }
+.pay-provider small { color: var(--muted, #64748b); }
+.pay-qr { text-align: center; margin-bottom: .9rem; }
+.pay-qr img { image-rendering: pixelated; border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: #fff; }

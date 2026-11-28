@@ -737,9 +737,34 @@ public sealed class SettingsView : BaseView
         thermal.Add(drawer, 2);
         thermal.Add(testPrint, 1);
 
+        FlatButton linkQr = new() { Text = "QR du lien de paiement SasPay", Kind = ButtonKind.Secondary, IconGlyph = Icons.Print };
+        linkQr.Click += async (_, _) => await ShowSasPayLinkQrAsync();
+        FormGrid linkGrid = new(2);
+        linkGrid.Add(linkQr, 1);
+
         return ScrollPage(
             Card("Mise en page des reçus", "Options appliquées au PDF généré pour chaque commande.", grid),
-            Card("Ticket thermique 80 mm", "Imprimante de tickets du comptoir (ESC/POS, CP858) ; enregistrez avant de tester.", thermal));
+            Card("Ticket thermique 80 mm", "Imprimante de tickets du comptoir (ESC/POS, CP858) ; enregistrez avant de tester.", thermal),
+            Card("Paiement par lien SasPay", "QR code du lien de paiement fixe (SASPAY_PAYMENT_LINK_URL), à imprimer et poser au comptoir.", linkGrid));
+    }
+
+    private async Task ShowSasPayLinkQrAsync()
+    {
+        OnlinePaymentConfigDto? config = null;
+        bool ok = await RunAsync(async () => config = await Api.GetStaffOnlinePaymentConfigAsync(), "Lien de paiement SasPay");
+        if (!ok || !Alive)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(config?.PaymentLinkUrl))
+        {
+            Host.Toast("Aucun lien SasPay n'est configuré (SASPAY_PAYMENT_LINK_URL dans le fichier .env).", MessageKind.Warning);
+            return;
+        }
+
+        using SasPayLinkQrDialog dialog = new(Api, config.PaymentLinkUrl, null);
+        dialog.ShowDialog(FindForm());
     }
 
     private async Task TestPrinterAsync(string printerName, bool openDrawer)

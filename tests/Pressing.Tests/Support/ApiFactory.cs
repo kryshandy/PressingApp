@@ -23,7 +23,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         "RESEND_API_KEY", "SMTP_HOST", "SMTP_USER", "SMTP_APP_PASSWORD",
         "REMINDERS_ENABLED", "WHATSAPP_PROVIDER", "BACKUP_SCHEDULE_ENABLED",
         "PAYMENT_PROVIDER", "PAYMENT_SIMULATION_ENABLED", "CAMERPAY_API_TOKEN", "CAMERPAY_WEBHOOK_SECRET",
-        "CAMERPAY_BASE_URL", "ONLINE_PAYMENT_RECONCILE_ENABLED", "PRESSING_PHOTOS_PATH"
+        "CAMERPAY_BASE_URL", "ONLINE_PAYMENT_RECONCILE_ENABLED", "PRESSING_PHOTOS_PATH",
+        "PAYMENT_PROVIDERS", "SASPAY_ENVIRONMENT", "SASPAY_API_KEY", "SASPAY_WEBHOOK_SECRET", "SASPAY_COUNTRY",
+        "SASPAY_CURRENCY", "SASPAY_PAYMENT_LINK_URL", "SASPAY_FALLBACK_EMAIL", "PRESSING_PUBLIC_WEBHOOK_URL"
     ];
 
     private readonly Dictionary<string, string?> _previous = new();
@@ -68,7 +70,20 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("CAMERPAY_WEBHOOK_SECRET", WebhookSecret);
         Environment.SetEnvironmentVariable("CAMERPAY_BASE_URL", "http://127.0.0.1:9/api");
         Environment.SetEnvironmentVariable("ONLINE_PAYMENT_RECONCILE_ENABLED", "false");
+        // SasPay : aucun identifiant réel (un .env du dépôt ne peut rien y changer) ; secret de webhook de test seulement.
+        Environment.SetEnvironmentVariable("PAYMENT_PROVIDERS", null);
+        Environment.SetEnvironmentVariable("SASPAY_ENVIRONMENT", "sandbox");
+        Environment.SetEnvironmentVariable("SASPAY_API_KEY", null);
+        Environment.SetEnvironmentVariable("SASPAY_WEBHOOK_SECRET", SasPayWebhookSecret);
+        Environment.SetEnvironmentVariable("SASPAY_COUNTRY", "CM");
+        Environment.SetEnvironmentVariable("SASPAY_CURRENCY", "XAF");
+        Environment.SetEnvironmentVariable("SASPAY_PAYMENT_LINK_URL", null);
+        Environment.SetEnvironmentVariable("SASPAY_FALLBACK_EMAIL", null);
+        Environment.SetEnvironmentVariable("PRESSING_PUBLIC_WEBHOOK_URL", null);
     }
+
+    /// <summary>Secret de signature des webhooks SasPay utilisé par les tests (valeur d'exemple, jamais un vrai secret).</summary>
+    public const string SasPayWebhookSecret = "whsec_documentation_example";
 
     /// <summary>Secret de l'exemple officiel de la documentation CamerPay (vecteur de test de la signature).</summary>
     public const string WebhookSecret = "test_secret_key_123";

@@ -1,0 +1,41 @@
+@using Pressing.Core.Entities
+@model PayLinkReturnViewModel
+@{
+    ViewData["Title"] = "Paiement en ligne";
+    ViewData["BodyClass"] = "auth-page";
+    var p = Model.Payment;
+}
+
+<section class="auth">
+    <div class="container">
+        <div class="auth-card auth-card-single">
+            <div class="auth-form">
+                @if (p is null)
+                {
+                    <h1 class="display-3">Paiement introuvable</h1>
+                    <div class="flash flash-error" role="alert">@Icons.Svg("alert", size: 20)<p>Ce lien est invalide ou a expiré.</p></div>
+                    <a class="btn btn-ink" href="/">Retour à l'accueil</a>
+                }
+                else if (p.Status == OnlinePaymentStatus.Completed)
+                {
+                    <h1 class="display-3">Paiement reçu, merci !</h1>
+                    <p class="pay-amount">@Fmt.Money(p.Amount)</p>
+                    <p class="muted">Votre règlement de la commande @p.TicketNumber a bien été enregistré.</p>
+                    <a class="btn btn-ink" href="/">Retour à l'accueil</a>
+                }
+                else if (!p.IsFinal)
+                {
+                    <h1 class="display-3">@(p.NeedsManualConfirmation ? "En attente de confirmation par le pressing" : "Paiement en attente")</h1>
+                    <p class="pay-amount">@Fmt.Money(p.Amount)</p>
+                    <p class="muted">@(p.NeedsManualConfirmation ? "Votre paiement sera confirmé par notre équipe dès qu'il sera constaté." : "Nous attendons la confirmation de votre opérateur. Cette page se met à jour toute seule.")</p>
+                }
+                else
+                {
+                    <h1 class="display-3">Le paiement n'a pas abouti</h1>
+                    <p class="muted">@(string.IsNullOrWhiteSpace(p.FailureReason) ? "Aucun montant n'a été débité." : p.FailureReason)</p>
+                    <a class="btn btn-ink" href="/payer/@Model.Token">Réessayer</a>
+                }
+            </div>
+        </div>
+    </div>
+</section>

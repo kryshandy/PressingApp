@@ -23,9 +23,9 @@
     else if (waiting)
     {
         <span class="pay-icon" aria-hidden="true">@Icons.Svg("clock", size: 30)</span>
-        <h1 class="display-2">Paiement en attente</h1>
+        <h1 class="display-2">@(p.NeedsManualConfirmation ? "En attente de confirmation par le pressing" : "Paiement en attente")</h1>
         <p class="pay-amount">@Fmt.Money(p.Amount)</p>
-        <p class="muted">Nous attendons la confirmation de votre opérateur. Cette page se met à jour toute seule ; vous pouvez aussi la recharger.</p>
+        <p class="muted">@(p.NeedsManualConfirmation ? "Votre paiement par lien SasPay sera confirmé par notre équipe dès qu'il sera constaté. Indiquez le ticket " + p.TicketNumber + " sur la page SasPay." : "Nous attendons la confirmation de votre opérateur. Cette page se met à jour toute seule ; vous pouvez aussi la recharger.")</p>
         @if (!string.IsNullOrWhiteSpace(p.PayUrl) && !Model.Simulated)
         {
             <div class="form-actions"><a class="btn btn-ink" href="/compte/paiements/@p.Id/payer">Reprendre le paiement</a></div>

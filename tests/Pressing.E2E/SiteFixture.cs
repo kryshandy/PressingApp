@@ -57,6 +57,9 @@ public sealed class SiteFixture : IAsyncLifetime
                 ["BACKUP_SCHEDULE_ENABLED"] = "false",
                 ["WHATSAPP_PROVIDER"] = "simulated",
                 ["PAYMENT_PROVIDER"] = "simulated",
+                // Tous les fournisseurs sont simulés (« simulated » + autres) : aucun appel réseau, page de choix visible.
+                ["PAYMENT_PROVIDERS"] = "simulated,camerpay,saspay,saspay-link",
+                ["SASPAY_PAYMENT_LINK_URL"] = "https://link.saspay.me/demo-e2e",
                 ["PAYMENT_SIMULATION_ENABLED"] = "true",
                 ["CAMERPAY_API_TOKEN"] = "jeton-de-test-inutilise",
                 ["CAMERPAY_WEBHOOK_SECRET"] = "e2e-webhook-secret",

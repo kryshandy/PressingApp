@@ -175,9 +175,20 @@ public record OrderDetailViewModel(
     OrderDto Order,
     bool CanPayOnline = false,
     bool PayOnlineSimulated = false,
-    IReadOnlyList<ItemPhotoDto>? Photos = null);
+    IReadOnlyList<ItemPhotoDto>? Photos = null,
+    IReadOnlyList<PaymentProviderDto>? Providers = null,
+    string? PayQr = null);
 
 public record PaymentReturnViewModel(OnlinePaymentDto Payment, OrderDto? Order, bool Simulated);
+
+/// <summary>Page publique « Payer le solde » ouverte par le QR du reçu.</summary>
+public record PayLinkViewModel(string Token, PayLinkInfoDto? Info, string? Error = null, bool Simulated = false);
+
+/// <summary>Suivi public d'un paiement démarré depuis le QR (page de retour).</summary>
+public record PayLinkReturnViewModel(string Token, PayLinkPaymentDto? Payment, bool Simulated);
+
+/// <summary>Page « Payer par lien SasPay » : montant exact à saisir et ticket à indiquer.</summary>
+public record SasPayLinkViewModel(string TicketNumber, decimal Amount, string LinkUrl, int PaymentId, string? Token);
 
 public record LoyaltyViewModel(ClientDto Client, IReadOnlyList<LoyaltyTransactionDto> Transactions);
 
