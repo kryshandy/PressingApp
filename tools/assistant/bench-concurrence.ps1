@@ -127,14 +127,14 @@ $lines += "| STT | $(@($stt | Where-Object { $_.Ok }).Count)/$Count | $(Get-Stat
 $lines += "| Total | $okCount/$($all.Count) | $(Get-Stats $all) |"
 $lines += ''
 if ($failures.Count -eq 0) {
-    $lines += 'Verdict : **file d’attente vérifiée** — toutes les requêtes simultanées sont revenues avec un résultat exploitable.'
+    $lines += 'Verdict : **file d''attente vérifiée** — toutes les requêtes simultanées sont revenues avec un résultat exploitable.'
 } else {
     $lines += 'Verdict : **' + $failures.Count + ' echec(s)** - la file d attente n a pas absorbe toute la charge.'
     $lines += ''
     foreach ($f in $failures) { $lines += "- $($f.Kind) #$($f.Index) : $($f.Detail)" }
 }
 $lines += ''
-$lines += 'Ce test vérifie la tenue sous charge parallèle. Il ne mesure pas la latence d’un usage séquentiel et ne constitue pas une validation client.'
+$lines += 'Ce test vérifie la tenue sous charge parallèle. Il ne mesure pas la latence d''un usage séquentiel et ne constitue pas une validation client.'
 
 [IO.File]::WriteAllLines((Join-Path (Split-Path -Parent $Output) ([IO.Path]::GetFileName($Output))), $lines, (New-Object Text.UTF8Encoding($true)))
 Write-Host "Rapport ecrit dans $Output" -ForegroundColor Green
