@@ -292,6 +292,7 @@ public sealed class SettingsView : BaseView
     private const string TabSecurity = "security";
     private const string TabBackups = "backups";
     private const string TabAudit = "audit";
+    private const string TabServer = "server";
     private const int LogPageSize = 12;
     private const int AuditPageSize = 30;
 
@@ -346,6 +347,7 @@ public sealed class SettingsView : BaseView
             _tabs.Add(TabSecurity, "Sécurité", Icons.Key);
             _tabs.Add(TabBackups, "Sauvegardes", Icons.Save);
             _tabs.Add(TabAudit, "Journal d'audit", Icons.Clock);
+            _tabs.Add(TabServer, "Serveur et webhooks", Icons.Info);
         }
 
         _backupResultCard = new TitledCard("Dernière sauvegarde", _backupInfo, "Vérifiée automatiquement après création", false, true) { Visible = false };
@@ -361,6 +363,7 @@ public sealed class SettingsView : BaseView
             _pages[TabSecurity] = BuildSecurityPage();
             _pages[TabBackups] = BuildBackupsPage();
             _pages[TabAudit] = BuildAuditPage();
+            _pages[TabServer] = BuildServerPage();
         }
 
         foreach (Control page in _pages.Values)
@@ -808,6 +811,103 @@ public sealed class SettingsView : BaseView
         return new VStack(16).Add(new GridRow().Add(_auditSearch, 8)).Add(card);
     }
 
+    // ---- Serveur et webhooks -----------------------------------------------------------------------
+    private readonly InfoList _serverState = new();
+    private readonly InputBox _camerPayUrl = new() { ReadOnly = true, PlaceholderText = "Adresse du webhook CamerPay" };
+    private readonly InputBox _sasPayUrl = new() { ReadOnly = true, PlaceholderText = "Adresse du webhook SasPay" };
+    private readonly TextLabel _webhookWarning = new() { Wrap = true, ForeColor = Theme.Amber, Font = Theme.F(9.5f), Visible = false };
+
+    private Control BuildServerPage()
+    {
+        TextLabel help = new()
+        {
+            Text = "Déclarez ces adresses dans les tableaux de bord CamerPay et SasPay pour être prévenu immédiatement d'un paiement. " +
+                   "Avec ngrok, elles changent à chaque lancement du Desktop : recopiez-les alors.",
+            Wrap = true,
+            ForeColor = Theme.TextMuted,
+            Font = Theme.F(9.5f)
+        };
+        return ScrollPage(
+            Card("Ce poste", "Mode du poste et état des composants lancés par le Desktop.", _serverState),
+            Card("Webhook CamerPay", "Adresse complète à déclarer dans le tableau de bord CamerPay.", WebhookBlock(_camerPayUrl, "CamerPay")),
+            Card("Webhook SasPay", "Adresse complète à déclarer dans le tableau de bord SasPay.", WebhookBlock(_sasPayUrl, "SasPay")),
+            new VStack(8).Add(_webhookWarning).Add(help));
+    }
+
+    private VStack WebhookBlock(InputBox box, string provider)
+    {
+        FlatButton copy = new() { Text = "Copier", Kind = ButtonKind.Secondary, IconGlyph = Icons.Check };
+        copy.Click += (_, _) =>
+        {
+            if (box.Text.Length == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                Clipboard.SetText(box.Text);
+                Host.Toast($"Adresse du webhook {provider} copiée.");
+            }
+            catch (Exception)
+            {
+                AppDialogs.Error(this, "Le presse-papiers est indisponible : sélectionnez l'adresse et copiez-la avec Ctrl+C.");
+            }
+        };
+        ActionBar actions = new(alignRight: false);
+        actions.Add(copy);
+        return new VStack(12).Add(box).Add(actions);
+    }
+
+    private async Task LoadServerAsync()
+    {
+        ServerHost? server = ServerHost.Current;
+        _serverState.Clear();
+        if (server is null)
+        {
+            _serverState.Add("Mode du poste", "Poste client (connecté au serveur)");
+            _serverState.Add("Serveur", Api.BaseUrl);
+        }
+        else
+        {
+            _serverState.Add("Mode du poste", "Serveur du pressing", Theme.Accent, true);
+            _serverState.Add("API", Describe(server.Api, $"port {server.ApiPort}"), Colour(server.Api));
+            _serverState.Add("Site web", Describe(server.Web, $"port {server.WebPort}"), Colour(server.Web));
+            _serverState.Add("ngrok", server.Ngrok == ComponentState.Disabled
+                ? "Désactivé (NGROK_ENABLED=true dans le .env pour l'activer)"
+                : Describe(server.Ngrok, server.PublicUrl ?? "aucune adresse publique"), Colour(server.Ngrok));
+        }
+
+        ServerInfoDto? info = await Api.GetServerInfoAsync();
+        if (!Alive || info is null)
+        {
+            return;
+        }
+
+        _serverState.Add("Source de l'adresse", info.WebhookSource);
+        _camerPayUrl.Text = info.Webhooks.FirstOrDefault(w => w.Provider == "CamerPay")?.Url ?? string.Empty;
+        _sasPayUrl.Text = info.Webhooks.FirstOrDefault(w => w.Provider == "SasPay")?.Url ?? string.Empty;
+        _webhookWarning.Visible = !info.IsPublicHttps;
+        _webhookWarning.Text = "Cette adresse n'est pas une adresse https publique : CamerPay et SasPay ne pourront pas l'appeler. " +
+                               "En mode serveur, activez NGROK_ENABLED=true (ngrok) ; sans webhook, les paiements sont vérifiés par relecture du statut.";
+        _serverState.RequestPageLayout();
+    }
+
+    private static string Describe(ComponentState state, string detail) => state switch
+    {
+        ComponentState.Running => "En marche · lancé par ce poste · " + detail,
+        ComponentState.External => "En marche · déjà lancé avant le Desktop · " + detail,
+        ComponentState.Failed => "Échec du démarrage (voir le dossier logs)",
+        _ => "Arrêté"
+    };
+
+    private static Color Colour(ComponentState state) => state switch
+    {
+        ComponentState.Running or ComponentState.External => Theme.Green,
+        ComponentState.Failed => Theme.Red,
+        _ => Theme.TextMuted
+    };
+
     // ---- Données ---------------------------------------------------------------------------------
     public override async Task LoadAsync()
     {
@@ -841,7 +941,7 @@ public sealed class SettingsView : BaseView
         _tabs.RequestPageLayout();
 
         // Le manager n'enregistre que la capacité de l'atelier (onglet Commandes) ; l'administrateur, tout.
-        _save.Visible = Session.IsAdmin ? key is not (TabBackups or TabAudit) : Session.IsManagerOrAdmin && key == TabOrders;
+        _save.Visible = Session.IsAdmin ? key is not (TabBackups or TabAudit or TabServer) : Session.IsManagerOrAdmin && key == TabOrders;
         if (Alive)
         {
             await RunAsync(() => LoadTabAsync(key));
@@ -862,6 +962,9 @@ public sealed class SettingsView : BaseView
                 break;
             case TabBackups when Session.IsAdmin:
                 await LoadBackupsAsync();
+                break;
+            case TabServer when Session.IsAdmin:
+                await LoadServerAsync();
                 break;
             case TabAudit when Session.IsAdmin:
                 await LoadAuditAsync();
