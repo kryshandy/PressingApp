@@ -165,6 +165,14 @@
                 <div><dt>Déjà réglé</dt><dd>@Fmt.Money(o.PaidAmount)</dd></div>
                 <div class="is-balance @(o.Balance > 0 ? "is-due" : "is-ok")"><dt>@(o.Balance > 0 ? "Solde à payer" : "Commande soldée")</dt><dd>@Fmt.Money(Math.Max(0, o.Balance))</dd></div>
             </dl>
+            @if (Model.CanPayOnline)
+            {
+                <form method="post" action="/compte/commandes/@o.Id/payer" class="pay-online">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-brass btn-block">@Icons.Svg("wallet", size: 18)Payer le solde en ligne (Orange Money, MTN…)</button>
+                    <p class="muted pay-online-note">@(Model.PayOnlineSimulated ? "Mode démonstration : aucun argent réel n'est débité." : "Vous serez redirigé vers la page de paiement sécurisée de notre partenaire.")</p>
+                </form>
+            }
             <a class="btn btn-ink btn-block" href="/compte/commandes/@o.Id/recu">@Icons.Svg("download", size: 18)Télécharger le reçu (PDF)</a>
         </section>
     </div>

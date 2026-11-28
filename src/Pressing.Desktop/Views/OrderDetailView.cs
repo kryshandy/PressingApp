@@ -1,6 +1,8 @@
 using Pressing.Client;
 using Pressing.Core;
 using Pressing.Core.Dtos;
+using Pressing.Core.Entities;
+using Pressing.Core.Services;
 using Pressing.Desktop.Dialogs;
 using Pressing.Desktop.Services;
 using Pressing.Desktop.Ui;
@@ -26,8 +28,38 @@ public sealed class OrderDetailView : BaseView
         public string Note { get; }
     }
 
+    private sealed class OnlinePaymentRow : ITintRow
+    {
+        public OnlinePaymentRow(OnlinePaymentDto p)
+        {
+            Source = p;
+            Date = Fmt.DateTime(p.CreatedAt);
+            Status = string.IsNullOrWhiteSpace(p.FailureReason) ? p.StatusLabel : $"{p.StatusLabel} — {p.FailureReason}";
+            Method = OnlinePaymentLabels.MethodLabel(p.Method) is { Length: > 0 } m ? m : "Mobile Money";
+            Reference = p.InvoiceId;
+            Amount = Fmt.Money(p.Amount);
+        }
+
+        public OnlinePaymentDto Source { get; }
+        public string Date { get; }
+        public string Status { get; }
+        public string Method { get; }
+        public string Reference { get; }
+        public string Amount { get; }
+
+        public Color? GetTint(string columnName) => columnName == "status"
+            ? Source.Status switch
+            {
+                OnlinePaymentStatus.Completed => Theme.Green,
+                OnlinePaymentStatus.Pending or OnlinePaymentStatus.Processing => Theme.Amber,
+                _ => Theme.Red
+            }
+            : null;
+    }
+
     private readonly int _orderId;
     private OrderDto? _order;
+    private IReadOnlyList<OnlinePaymentDto> _onlinePayments = [];
     private readonly PageHeader _header = new("Commande", "Chargement…");
     private readonly PillLabel _statusPill = new();
     private readonly PillLabel _expressPill = new() { Text = "EXPRESS", PillColor = Theme.Amber, Visible = false };
@@ -50,6 +82,9 @@ public sealed class OrderDetailView : BaseView
     private readonly FlatButton _bulkApply = new() { Text = "Appliquer", Kind = ButtonKind.Secondary };
     private readonly GridCard _paymentsGrid = new("Aucun paiement enregistré.");
     private readonly TitledCard _paymentsCard;
+    private readonly GridCard _onlineGrid = new("Aucun paiement en ligne.");
+    private readonly TitledCard _onlineCard;
+    private readonly FlatButton _checkOnline = new() { Text = "Vérifier le paiement en ligne", Kind = ButtonKind.Secondary, Height = Theme.S(32) };
     private readonly GridCard _pickupsGrid = new("Aucun retrait pour le moment.");
     private readonly TitledCard _pickupsCard;
     private readonly InfoList _clientInfo = new();
@@ -130,6 +165,18 @@ public sealed class OrderDetailView : BaseView
         _paymentsGrid.MaxRows = 8;
         _paymentsCard = new TitledCard("Paiements", _paymentsGrid, null, flushContent: true);
 
+        ThemedGrid online = _onlineGrid.Grid;
+        online.AddText("date", "DATE", nameof(OnlinePaymentRow.Date), fixedWidth: 148);
+        online.AddText("status", "STATUT", nameof(OnlinePaymentRow.Status), 45, minWidth: 140);
+        online.AddText("method", "MODE", nameof(OnlinePaymentRow.Method), 20, minWidth: 100);
+        online.AddText("reference", "RÉFÉRENCE", nameof(OnlinePaymentRow.Reference), 35, minWidth: 130);
+        online.AddText("amount", "MONTANT", nameof(OnlinePaymentRow.Amount), right: true, fixedWidth: 120);
+        online.SetOptional("reference", "method");
+        _onlineGrid.AutoHeightRows = 1;
+        _onlineGrid.MaxRows = 6;
+        _onlineCard = new TitledCard("Paiements en ligne", _onlineGrid, "Orange Money, MTN… payés depuis le site", flushContent: true) { Visible = false };
+        _onlineCard.AddAction(_checkOnline);
+
         ThemedGrid pick = _pickupsGrid.Grid;
         pick.AddText("when", "DATE", nameof(PickupRow.When), fixedWidth: 148);
         pick.AddText("items", "ARTICLES REMIS", nameof(PickupRow.Items), 50, minWidth: 160);
@@ -140,7 +187,7 @@ public sealed class OrderDetailView : BaseView
         _pickupsGrid.MaxRows = 8;
         _pickupsCard = new TitledCard("Retraits", _pickupsGrid, null, flushContent: true);
 
-        VStack left = new VStack().Add(_itemsCard).Add(_paymentsCard).Add(_pickupsCard);
+        VStack left = new VStack().Add(_itemsCard).Add(_paymentsCard).Add(_onlineCard).Add(_pickupsCard);
 
         // ----- Colonne de droite : carte Résumé -----
         _clientLink.Font = Theme.Semi(12f);
@@ -176,6 +223,7 @@ public sealed class OrderDetailView : BaseView
         _thermal.Click += async (_, _) => await PrintThermalAsync();
         _labels.Click += async (_, _) => await RunAsync(OpenLabelsAsync, "Étiquettes");
         _email.Click += async (_, _) => await EmailAsync();
+        _checkOnline.Click += async (_, _) => await CheckOnlineAsync();
         _refund.Click += async (_, _) => await RefundAsync();
         _cancel.Click += async (_, _) => await CancelAsync();
         _setProcessing.Click += async (_, _) => await SetSelectedStatusAsync(ItemStatus.InProgress);
@@ -202,6 +250,53 @@ public sealed class OrderDetailView : BaseView
         }
 
         Bind(order);
+        await LoadOnlinePaymentsAsync();
+    }
+
+    private async Task LoadOnlinePaymentsAsync()
+    {
+        try
+        {
+            _onlinePayments = await Api.GetOrderOnlinePaymentsAsync(_orderId) ?? [];
+        }
+        catch (ApiException)
+        {
+            _onlinePayments = [];
+        }
+
+        if (!Alive)
+        {
+            return;
+        }
+
+        _onlineGrid.Grid.SetRows(_onlinePayments.Select(p => new OnlinePaymentRow(p)).ToList());
+        _onlineGrid.UpdateEmpty();
+        _onlineCard.Visible = _onlinePayments.Count > 0;
+        _checkOnline.Enabled = _onlinePayments.Any(p => !p.IsFinal || p.Status == OnlinePaymentStatus.Failed);
+        _onlineCard.RequestPageLayout();
+    }
+
+    private async Task CheckOnlineAsync()
+    {
+        int changed = 0;
+        bool ok = await RunAsync(async () =>
+        {
+            foreach (OnlinePaymentDto p in _onlinePayments.Where(p => !p.IsFinal || p.Status == OnlinePaymentStatus.Failed).ToList())
+            {
+                OnlinePaymentDto? updated = await Api.CheckOnlinePaymentAsync(p.Id);
+                if (updated is not null && updated.Status != p.Status)
+                {
+                    changed++;
+                }
+            }
+
+            await ReloadAsync();
+        }, "Vérification du paiement en ligne");
+        if (ok)
+        {
+            Host.Toast(changed > 0 ? "Paiement en ligne mis à jour." : "Aucun changement chez l'opérateur pour le moment.",
+                changed > 0 ? MessageKind.Success : MessageKind.Info);
+        }
     }
 
     // ---- Affichage -----------------------------------------------------------------------
@@ -338,6 +433,7 @@ public sealed class OrderDetailView : BaseView
         if (Alive && order is not null)
         {
             Bind(order);
+            await LoadOnlinePaymentsAsync();
         }
     }
 

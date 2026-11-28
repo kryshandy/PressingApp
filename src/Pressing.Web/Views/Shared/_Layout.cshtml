@@ -18,6 +18,7 @@
     <title>@fullTitle</title>
     <meta name="description" content="@description" />
     <meta name="theme-color" content="#0E1A2B" />
+    @if (ViewData["Refresh"] is string refresh) { <meta http-equiv="refresh" content="@refresh" /> }
     <link rel="icon" href="~/favicon.ico" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

@@ -155,7 +155,73 @@ public sealed class AccountController : Controller
     public async Task<IActionResult> Order(int id, CancellationToken ct)
     {
         var order = await Api.GetPortalOrderAsync(id, ct);
-        return order is null ? NotFound() : View(new OrderDetailViewModel(order));
+        if (order is null) return NotFound();
+
+        // Bouton « Payer en ligne » : seulement s'il reste un solde sur une commande non annulée et que le service est actif.
+        bool canPay = false, simulated = false;
+        if (order.Balance > 0 && order.Status != OrderStatus.Cancelled)
+        {
+            try
+            {
+                var config = await Api.GetOnlinePaymentConfigAsync(ct);
+                canPay = config?.Enabled == true;
+                simulated = config?.Provider == "simulated";
+            }
+            catch (ApiException)
+            {
+                // Service de paiement indisponible : la page reste utilisable sans le bouton.
+            }
+        }
+
+        return View(new OrderDetailViewModel(order, canPay, simulated));
+    }
+
+    // ---------------------------------------------------------------- Paiement en ligne
+
+    [HttpPost("commandes/{id:int}/payer")]
+    public async Task<IActionResult> Pay(int id, CancellationToken ct)
+    {
+        try
+        {
+            var started = await Api.StartPortalPaymentAsync(id, ct: ct) ?? throw EmptyResponse();
+            return Redirect($"/compte/paiements/{started.Id}/payer");
+        }
+        catch (ApiException ex) when (IsFormError(ex))
+        {
+            TempData["Error"] = ex.Message;
+            return Redirect($"/compte/commandes/{id}");
+        }
+    }
+
+    /// <summary>
+    /// Page intermédiaire vers la page de paiement de l'agrégateur : la CSP du site (form-action 'self') interdit de
+    /// rediriger directement la réponse d'un formulaire vers un autre domaine ; une redirection de page, elle, est permise.
+    /// </summary>
+    [HttpGet("paiements/{id:int}/payer")]
+    public async Task<IActionResult> GoToPayment(int id, CancellationToken ct)
+    {
+        var payment = await Api.GetPortalPaymentAsync(id, refresh: false, ct);
+        if (payment is null) return NotFound();
+        if (payment.IsFinal || !Uri.TryCreate(payment.PayUrl, UriKind.Absolute, out var target) ||
+            (target.Scheme != Uri.UriSchemeHttps && target.Scheme != Uri.UriSchemeHttp))
+        {
+            return Redirect($"/compte/paiements/{id}/retour");
+        }
+
+        ViewData["Refresh"] = "0;url=" + target.AbsoluteUri;
+        return View("GoToPayment", target.AbsoluteUri);
+    }
+
+    [HttpGet("paiements/{id:int}/retour")]
+    public async Task<IActionResult> PaymentReturn(int id, CancellationToken ct)
+    {
+        var payment = await Api.GetPortalPaymentAsync(id, refresh: true, ct);
+        if (payment is null) return NotFound();
+
+        var order = await Api.GetPortalOrderAsync(payment.OrderId, ct);
+        var config = await Api.GetOnlinePaymentConfigAsync(ct);
+        if (!payment.IsFinal) ViewData["Refresh"] = "5";
+        return View(new PaymentReturnViewModel(payment, order, config?.Provider == "simulated"));
     }
 
     [HttpGet("commandes/{id:int}/recu")]

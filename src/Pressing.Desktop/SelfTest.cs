@@ -3,6 +3,7 @@ using System.Text;
 using Pressing.Client;
 using Pressing.Core;
 using Pressing.Core.Dtos;
+using Pressing.Core.Entities;
 using Pressing.Core.Security;
 using Pressing.Desktop.Dialogs;
 using Pressing.Desktop.Forms;
@@ -852,6 +853,42 @@ internal static class SelfTest
             await Capture(dashboard, screensDir, "view-dashboard-satisfaction");
             hostForm.Controls.Remove(dashboard);
             dashboard.Dispose();
+        });
+
+        await Step("Paiement en ligne (passerelle simulée) : encaissement unique, relectures répétées, affichage dans le détail", async () =>
+        {
+            using PressingApiClient portal = new(apiUrl);
+            await portal.LoginClientAsync("+225 07 11 22 33 44", "Client@2026!");
+            OnlinePaymentConfigDto? config = await portal.GetOnlinePaymentConfigAsync();
+            if (config is not { Enabled: true, Provider: "simulated" })
+            {
+                Write("       paiement en ligne simulé non activé sur cette API : étape ignorée");
+                return;
+            }
+
+            OrderSummaryDto target = (await portal.GetPortalOrdersAsync())!.First(o => o.Balance > 0 && o.Status != OrderStatus.Cancelled);
+            StartOnlinePaymentResponse? started = await portal.StartPortalPaymentAsync(target.Id, "orange_money");
+            Check(started is not null && !string.IsNullOrWhiteSpace(started.PayUrl), "adresse de paiement attendue");
+            OnlinePaymentDto? paid = await portal.GetPortalPaymentAsync(started!.Id);
+            Check(paid is { Status: OnlinePaymentStatus.Completed }, "paiement simulé non confirmé");
+            await portal.GetPortalPaymentAsync(started.Id);
+            await api.CheckOnlinePaymentAsync(started.Id);
+
+            OrderDto detail = (await api.GetOrderAsync(target.Id))!;
+            Check(detail.Payments.Count(p => p.Method == PaymentMethod.MobileMoney && p.Reference == paid!.TransactionUuid) == 1,
+                "un seul encaissement Mobile Money attendu");
+            Check(detail.Balance == 0, "commande soldée attendue");
+            List<OnlinePaymentDto> online = (await api.GetOrderOnlinePaymentsAsync(target.Id))!;
+            Check(online.Count == 1 && online[0].PaymentId is not null, "paiement en ligne rattaché");
+            Check((await api.GetOnlinePaymentsAsync())!.Total >= 1, "liste des paiements en ligne");
+
+            OrderDetailView view = new(fake, target.Id);
+            hostForm.Controls.Add(view);
+            view.Dock = DockStyle.Fill;
+            await view.LoadAsync();
+            await Capture(view, screensDir, "view-order-detail-online-payment");
+            hostForm.Controls.Remove(view);
+            view.Dispose();
         });
 
         // Coque complète à plusieurs tailles de fenêtre (px logiques, DESIGN.md §6) : PRESSING_TEST_SIZES="1280x760,1600x900".
