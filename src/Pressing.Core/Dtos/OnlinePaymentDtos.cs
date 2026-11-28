@@ -38,7 +38,7 @@ public record OnlinePaymentDto(
 public record StartOnlinePaymentResponse(int Id, string PayUrl, OnlinePaymentStatus Status);
 
 /// <summary>Paiement en ligne disponible ? (le site masque le bouton sinon) ; « simulated » = démonstration sans argent réel.</summary>
-public record OnlinePaymentConfigDto(bool Enabled, string Provider, IReadOnlyList<PaymentProviderDto>? Providers = null, bool Simulated = false);
+public record OnlinePaymentConfigDto(bool Enabled, string Provider, IReadOnlyList<PaymentProviderDto>? Providers = null, bool Simulated = false, string? PaymentLinkUrl = null);
 
 /// <summary>Page « Payer le solde » ouverte par QR code : ce que le jeton « pay » permet de voir (jamais les coordonnées du client).</summary>
 public record PayLinkInfoDto(
@@ -47,7 +47,8 @@ public record PayLinkInfoDto(
     string Currency,
     bool CanPay,
     string? Message,
-    IReadOnlyList<PaymentProviderDto> Providers);
+    IReadOnlyList<PaymentProviderDto> Providers,
+    bool Simulated = false);
 
 /// <summary>Demande de paiement par jeton « pay » : fournisseur choisi (facultatif s'il n'y en a qu'un).</summary>
 public record StartPayLinkRequest(string Token, string? Provider = null);
@@ -63,7 +64,8 @@ public record PayLinkPaymentDto(
     string Provider,
     string ProviderLabel,
     bool NeedsManualConfirmation,
-    string? FailureReason);
+    string? FailureReason,
+    bool Simulated = false);
 
 /// <summary>Adresse stable du QR « payer le solde » d'une commande (null si rien à payer ou paiement en ligne inactif).</summary>
 public record PayLinkUrlDto(string? Url);

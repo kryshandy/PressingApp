@@ -46,10 +46,10 @@ public static class OnlinePaymentServiceCollectionExtensions
         services.AddSingleton<SimulatedPaymentGateway>();
         services.AddHostedService<OnlinePaymentStartupLog>();
 
-        // Une passerelle par fournisseur actif ; en mode « fournisseurs simulés », la simulation remplace ceux sans identifiants.
+        // Une passerelle par fournisseur actif ; en mode « fournisseurs simulés », la simulation remplace tous les fournisseurs.
         foreach (string provider in options.ActiveProviders)
         {
-            bool real = options.HasRealCredentials(provider);
+            bool real = !options.SimulateMissing && options.HasRealCredentials(provider);
             switch (provider)
             {
                 case PaymentProviders.CamerPay when real:

@@ -153,6 +153,9 @@ public static class OnlinePaymentEndpoints
             return Results.Ok(new { payUrl = started.PayUrl, id = started.Id, status = started.Status });
         }).RequireAuthorization("StaffOnly");
 
+        staff.MapGet("/online-payments/config", (OnlinePaymentService payments) => Results.Ok(payments.GetConfig(forStaff: true)))
+            .RequireAuthorization("StaffOnly");
+
         staff.MapPost("/online-payments/{id:int}/confirm", async (
             int id, ConfirmManualPaymentRequest request, CurrentUser current, OnlinePaymentService payments, CancellationToken ct) =>
         {

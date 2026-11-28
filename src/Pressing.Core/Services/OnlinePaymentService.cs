@@ -84,14 +84,16 @@ public class OnlinePaymentService
         _logger = logger;
     }
 
-    public OnlinePaymentConfigDto GetConfig() => new(
+    /// <param name="forStaff">Le personnel reçoit aussi l'adresse du lien SasPay fixe (QR du comptoir).</param>
+    public OnlinePaymentConfigDto GetConfig(bool forStaff = false) => new(
         _options.IsEnabled,
         _options.ActiveProviders.FirstOrDefault() ?? _options.Provider.ToLowerInvariant(),
         _options.ActiveProviders
             .Select(p => new PaymentProviderDto(p, ProviderChoiceLabel(p), PaymentProviders.Description(p),
                 PaymentProviders.RequiresManualConfirmation(p)))
             .ToList(),
-        _options.SimulationEnabled && (_options.Provider == PaymentProviders.Simulated || _options.SimulateMissing));
+        _options.SimulationEnabled && (_options.Provider == PaymentProviders.Simulated || _options.SimulateMissing),
+        forStaff && _options.IsProviderActive(PaymentProviders.SasPayLink) && _options.SasPay.HasPaymentLink ? _options.SasPay.PaymentLinkUrl : null);
 
     /// <summary>Libellé de choix : « CamerPay — Orange Money / MTN », « SasPay — Mobile Money / carte », « Lien SasPay ».</summary>
     public static string ProviderChoiceLabel(string provider) => provider switch
@@ -177,6 +179,14 @@ public class OnlinePaymentService
         if (PaymentProviders.RequiresManualConfirmation(provider))
         {
             // Lien SasPay fixe : aucune notification vers l'application, le personnel confirmera le paiement reçu.
+            if (!_options.SasPay.HasPaymentLink)
+            {
+                payment.Status = OnlinePaymentStatus.Failed;
+                payment.FailureReason = "Le lien de paiement SasPay n'est pas configuré.";
+                await _db.SaveChangesAsync(ct);
+                throw new InvalidOperationException(payment.FailureReason);
+            }
+
             payment.PayUrl = _options.SasPay.PaymentLinkUrl;
             payment.Status = OnlinePaymentStatus.Pending;
             payment.UpdatedAt = DateTime.Now;

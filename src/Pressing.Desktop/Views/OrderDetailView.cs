@@ -35,6 +35,7 @@ public sealed class OrderDetailView : BaseView
             Source = p;
             Date = Fmt.DateTime(p.CreatedAt);
             Status = string.IsNullOrWhiteSpace(p.FailureReason) ? p.StatusLabel : $"{p.StatusLabel} — {p.FailureReason}";
+            Provider = p.ProviderLabel;
             Method = OnlinePaymentLabels.MethodLabel(p.Method) is { Length: > 0 } m ? m : "Mobile Money";
             Reference = p.InvoiceId;
             Amount = Fmt.Money(p.Amount);
@@ -43,6 +44,7 @@ public sealed class OrderDetailView : BaseView
         public OnlinePaymentDto Source { get; }
         public string Date { get; }
         public string Status { get; }
+        public string Provider { get; }
         public string Method { get; }
         public string Reference { get; }
         public string Amount { get; }
@@ -86,6 +88,10 @@ public sealed class OrderDetailView : BaseView
     private readonly GridCard _onlineGrid = new("Aucun paiement en ligne.");
     private readonly TitledCard _onlineCard;
     private readonly FlatButton _checkOnline = new() { Text = "Vérifier le paiement en ligne", Kind = ButtonKind.Secondary, Height = Theme.S(32) };
+    private readonly FlatButton _confirmManual = new() { Text = "Confirmer le paiement reçu", Kind = ButtonKind.Secondary, Height = Theme.S(32), Visible = false };
+    private readonly FlatButton _qrPay = new() { Text = "Paiement par QR code", Kind = ButtonKind.Secondary, IconGlyph = Icons.Money };
+    private readonly FlatButton _qrLink = new() { Text = "QR du lien SasPay", Kind = ButtonKind.Secondary, IconGlyph = Icons.Money };
+    private OnlinePaymentConfigDto? _onlineConfig;
     private readonly GridCard _pickupsGrid = new("Aucun retrait pour le moment.");
     private readonly TitledCard _pickupsCard;
     private readonly InfoList _clientInfo = new();
@@ -105,7 +111,7 @@ public sealed class OrderDetailView : BaseView
         _header.SetLeading(back);
         _header.AddTitleAdornment(_statusPill);
         _header.AddTitleAdornment(_expressPill);
-        List<FlatButton> actions = new() { _email, _labels, _thermal, _receipt };
+        List<FlatButton> actions = new() { _email, _labels, _thermal, _receipt, _qrLink, _qrPay };
         if (Session.IsManagerOrAdmin)
         {
             actions.Insert(0, _cancel);
@@ -170,15 +176,20 @@ public sealed class OrderDetailView : BaseView
 
         ThemedGrid online = _onlineGrid.Grid;
         online.AddText("date", "DATE", nameof(OnlinePaymentRow.Date), fixedWidth: 148);
-        online.AddText("status", "STATUT", nameof(OnlinePaymentRow.Status), 45, minWidth: 140);
-        online.AddText("method", "MODE", nameof(OnlinePaymentRow.Method), 20, minWidth: 100);
+        online.AddText("status", "STATUT", nameof(OnlinePaymentRow.Status), 40, minWidth: 140);
+        online.AddText("provider", "FOURNISSEUR", nameof(OnlinePaymentRow.Provider), 20, minWidth: 130);
+        online.AddText("method", "MODE", nameof(OnlinePaymentRow.Method), 20, minWidth: 120);
         online.AddText("reference", "RÉFÉRENCE", nameof(OnlinePaymentRow.Reference), 35, minWidth: 130);
         online.AddText("amount", "MONTANT", nameof(OnlinePaymentRow.Amount), right: true, fixedWidth: 120);
         online.SetOptional("reference", "method");
         _onlineGrid.AutoHeightRows = 1;
         _onlineGrid.MaxRows = 6;
-        _onlineCard = new TitledCard("Paiements en ligne", _onlineGrid, "Orange Money, MTN… payés depuis le site", flushContent: true) { Visible = false };
+        _onlineCard = new TitledCard("Paiements en ligne", _onlineGrid, "CamerPay, SasPay… payés depuis le site ou par QR code", flushContent: true) { Visible = false };
         _onlineCard.AddAction(_checkOnline);
+        if (Session.IsManagerOrAdmin)
+        {
+            _onlineCard.AddAction(_confirmManual);
+        }
 
         ThemedGrid pick = _pickupsGrid.Grid;
         pick.AddText("when", "DATE", nameof(PickupRow.When), fixedWidth: 148);
@@ -227,6 +238,9 @@ public sealed class OrderDetailView : BaseView
         _labels.Click += async (_, _) => await RunAsync(OpenLabelsAsync, "Étiquettes");
         _email.Click += async (_, _) => await EmailAsync();
         _checkOnline.Click += async (_, _) => await CheckOnlineAsync();
+        _confirmManual.Click += async (_, _) => await ConfirmManualAsync();
+        _qrPay.Click += async (_, _) => await QrPayAsync();
+        _qrLink.Click += async (_, _) => await QrLinkAsync();
         _refund.Click += async (_, _) => await RefundAsync();
         _cancel.Click += async (_, _) => await CancelAsync();
         _photos.Click += async (_, _) => await PhotosAsync();
@@ -254,7 +268,17 @@ public sealed class OrderDetailView : BaseView
         }
 
         Bind(order);
+        try
+        {
+            _onlineConfig = await Api.GetStaffOnlinePaymentConfigAsync();
+        }
+        catch (ApiException)
+        {
+            _onlineConfig = null;
+        }
+
         await LoadOnlinePaymentsAsync();
+        UpdateButtons();
     }
 
     private async Task LoadOnlinePaymentsAsync()
@@ -277,7 +301,50 @@ public sealed class OrderDetailView : BaseView
         _onlineGrid.UpdateEmpty();
         _onlineCard.Visible = _onlinePayments.Count > 0;
         _checkOnline.Enabled = _onlinePayments.Any(p => !p.IsFinal || p.Status == OnlinePaymentStatus.Failed);
+        _confirmManual.Visible = _onlinePayments.Any(p => p.NeedsManualConfirmation);
         _onlineCard.RequestPageLayout();
+    }
+
+    private async Task QrPayAsync()
+    {
+        if (_order is null || _onlineConfig?.Providers is not { } providers)
+        {
+            return;
+        }
+
+        using OnlinePaymentQrDialog dialog = new(Api, _order, providers);
+        dialog.ShowDialog(FindForm());
+        await RunAsync(ReloadAsync);
+    }
+
+    private async Task QrLinkAsync()
+    {
+        if (_order is null || string.IsNullOrWhiteSpace(_onlineConfig?.PaymentLinkUrl))
+        {
+            return;
+        }
+
+        using SasPayLinkQrDialog dialog = new(Api, _onlineConfig.PaymentLinkUrl, _order, Session.IsManagerOrAdmin);
+        dialog.ShowDialog(FindForm());
+        await RunAsync(ReloadAsync);
+    }
+
+    private async Task ConfirmManualAsync()
+    {
+        OnlinePaymentDto? target = _onlineGrid.Grid.SelectedItem<OnlinePaymentRow>()?.Source is { NeedsManualConfirmation: true } sel
+            ? sel
+            : _onlinePayments.FirstOrDefault(p => p.NeedsManualConfirmation);
+        if (target is null)
+        {
+            return;
+        }
+
+        using ConfirmSasPayDialog dialog = new(Api, target);
+        if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
+        {
+            await RunAsync(ReloadAsync);
+            Host.Toast("Paiement confirmé et encaissé.", MessageKind.Success);
+        }
     }
 
     private async Task CheckOnlineAsync()
@@ -409,6 +476,11 @@ public sealed class OrderDetailView : BaseView
         OrderDto? o = _order;
         bool cancelled = o?.Status == OrderStatus.Cancelled;
         _pay.Enabled = o is not null && !cancelled && o.Balance > 0;
+        bool online = _onlineConfig is { Enabled: true } && o is not null && !cancelled && o.Balance > 0;
+        _qrPay.Visible = _onlineConfig?.Providers?.Any(p => !p.ManualConfirmation) == true;
+        _qrPay.Enabled = online;
+        _qrLink.Visible = !string.IsNullOrWhiteSpace(_onlineConfig?.PaymentLinkUrl);
+        _qrLink.Enabled = online;
         _pickup.Enabled = o is not null && !cancelled && o.Items.Any(i => i.Status == ItemStatus.Ready && i.RemainingQuantity > 0);
         _receipt.Enabled = o is not null;
         _thermal.Enabled = o is not null;

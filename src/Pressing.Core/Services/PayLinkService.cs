@@ -71,7 +71,7 @@ public class PayLinkService
         else if (balance <= 0.005m) message = "Cette commande est déjà soldée. Merci !";
         else if (!_options.IsEnabled) message = "Le paiement en ligne n'est pas disponible pour le moment.";
         bool can = message is null;
-        return new PayLinkInfoDto(order.TicketNumber, balance, currency, can, message, can ? _payments.GetConfig().Providers ?? [] : []);
+        return new PayLinkInfoDto(order.TicketNumber, balance, currency, can, message, can ? _payments.GetConfig().Providers ?? [] : [], _payments.GetConfig().Simulated);
     }
 
     public async Task<(StartOnlinePaymentResponse Started, string Token)> StartAsync(
@@ -96,6 +96,7 @@ public class PayLinkService
         return dto is null
             ? null
             : new PayLinkPaymentDto(dto.Id, dto.TicketNumber, dto.Amount, dto.Status, dto.StatusLabel, dto.IsFinal,
-                dto.Provider, dto.ProviderLabel, dto.NeedsManualConfirmation, dto.FailureReason);
+                dto.Provider, dto.ProviderLabel, dto.NeedsManualConfirmation, dto.FailureReason,
+                _payments.GetConfig().Simulated);
     }
 }

@@ -38,6 +38,10 @@ public sealed partial class PressingApiClient
     public Task<StartOnlinePaymentResponse?> StartStaffOnlinePaymentAsync(int orderId, string? provider, CancellationToken ct = default) =>
         PostAsync<StartOnlinePaymentResponse>($"api/orders/{orderId}/online-payments", new StartOnlinePaymentRequest(Provider: provider), ct);
 
+    /// <summary>Configuration vue par le personnel : fournisseurs actifs et adresse du lien SasPay fixe.</summary>
+    public Task<OnlinePaymentConfigDto?> GetStaffOnlinePaymentConfigAsync(CancellationToken ct = default) =>
+        GetAsync<OnlinePaymentConfigDto>("api/online-payments/config", ct);
+
     /// <summary>Confirme un paiement par lien SasPay reçu (responsable ou administrateur) : référence SasPay obligatoire.</summary>
     public Task<OnlinePaymentDto?> ConfirmOnlinePaymentAsync(int id, string reference, CancellationToken ct = default) =>
         PostAsync<OnlinePaymentDto>($"api/online-payments/{id}/confirm", new ConfirmManualPaymentRequest(reference), ct);

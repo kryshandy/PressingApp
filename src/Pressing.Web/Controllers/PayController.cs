@@ -22,8 +22,7 @@ public sealed class PayController : Controller
         try
         {
             PayLinkInfoDto? info = await _portal.Api.GetPayLinkInfoAsync(token, ct);
-            var config = info is { CanPay: true } ? await _portal.Api.GetOnlinePaymentConfigAsync(ct) : null;
-            return new PayLinkViewModel(token, info, error, config?.Simulated == true);
+            return new PayLinkViewModel(token, info, error, info?.Simulated == true);
         }
         catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
         {
@@ -89,7 +88,6 @@ public sealed class PayController : Controller
 
         if (payment is null) return View("PayReturn", new PayLinkReturnViewModel(token ?? "", null, false));
         if (!payment.IsFinal) ViewData["Refresh"] = "5";
-        var config = await _portal.Api.GetOnlinePaymentConfigAsync(ct);
-        return View("PayReturn", new PayLinkReturnViewModel(token!, payment, config?.Simulated == true));
+        return View("PayReturn", new PayLinkReturnViewModel(token!, payment, payment.Simulated));
     }
 }

@@ -59,7 +59,8 @@ public sealed class OnlinePaymentOptions
 
     /// <summary>
     /// Mode « fournisseurs simulés » : la liste contient « simulated » ET d'autres fournisseurs, et la simulation est
-    /// autorisée. Les fournisseurs listés sans identifiants sont alors remplacés par la passerelle simulée (démonstration, E2E).
+    /// autorisée. Tous les fournisseurs listés sont alors remplacés par la passerelle simulée, même si des identifiants
+    /// existent : aucun appel réseau réel (démonstration, E2E, autotest).
     /// </summary>
     public bool SimulateMissing => SimulationEnabled && Providers.Count > 1 && Providers.Contains(PaymentProviders.Simulated);
 
@@ -84,7 +85,7 @@ public sealed class OnlinePaymentOptions
                 {
                     if (SimulationEnabled && Providers.Count == 1) active.Add(p);
                 }
-                else if (HasRealCredentials(p) || (SimulateMissing && PaymentProviders.IsKnown(p)))
+                else if (PaymentProviders.IsKnown(p) && (SimulateMissing || HasRealCredentials(p)))
                 {
                     active.Add(p);
                 }

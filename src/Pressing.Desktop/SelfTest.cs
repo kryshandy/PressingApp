@@ -901,7 +901,7 @@ internal static class SelfTest
             using PressingApiClient portal = new(apiUrl);
             await portal.LoginClientAsync("+225 07 11 22 33 44", "Client@2026!");
             OnlinePaymentConfigDto? config = await portal.GetOnlinePaymentConfigAsync();
-            if (config is not { Enabled: true, Provider: "simulated" })
+            if (config is not { Enabled: true, Simulated: true })
             {
                 Write("       paiement en ligne simulé non activé sur cette API : étape ignorée");
                 return;
@@ -928,6 +928,74 @@ internal static class SelfTest
             view.Dock = DockStyle.Fill;
             await view.LoadAsync();
             await Capture(view, screensDir, "view-order-detail-online-payment");
+            hostForm.Controls.Remove(view);
+            view.Dispose();
+        });
+
+        await Step("Paiement par QR code : dialogue, QR de l'adresse de paiement, sondage, encaissement unique, QR du lien SasPay", async () =>
+        {
+            OnlinePaymentConfigDto? cfg = await api.GetStaffOnlinePaymentConfigAsync();
+            if (cfg is not { Enabled: true, Simulated: true } || cfg.Providers is null)
+            {
+                Write("       paiement en ligne simulé non activé sur cette API : étape ignorée");
+                return;
+            }
+
+            CreateOrderRequest NewRequest() => new(
+                client.Id,
+                new[] { new CreateOrderItemRequest(category.Id, price.ServiceType, 1, null, false, null, null, null) },
+                false, null, DeliveryType.StorePickup, null, 0, 0, null, 0, null, 0, PaymentMethod.Cash, null);
+            OrderDto qrOrder = (await api.CreateOrderAsync(NewRequest()))!;
+            Check(qrOrder.Balance > 0, "commande avec solde attendue");
+
+            using (OnlinePaymentQrDialog qr = new(api, qrOrder, cfg.Providers))
+            {
+                await qr.StartAsync();
+                Check(qr.Payment is not null && !string.IsNullOrWhiteSpace(qr.QrContent), "QR code créé");
+                OnlinePaymentDto created = (await api.GetOrderOnlinePaymentsAsync(qrOrder.Id))!.Single();
+                Check(created.Amount == qrOrder.Balance, "montant du QR = solde exact");
+                Check(qr.QrContent == created.PayUrl, "contenu du QR = adresse de paiement");
+                Check(!qr.Paid, "en attente avant la première relecture");
+                await Capture(qr, screensDir, "dialog-online-payment-qr");
+                await qr.PollOnceAsync();
+                await qr.PollOnceAsync();
+                Check(qr.Paid, "paiement reçu après relecture");
+                await Capture(qr, screensDir, "dialog-online-payment-qr-paid");
+            }
+
+            OrderDto paidOrder = (await api.GetOrderAsync(qrOrder.Id))!;
+            Check(paidOrder.Balance == 0 && paidOrder.Payments.Count(p => p.Method == PaymentMethod.MobileMoney) == 1,
+                "un seul encaissement après plusieurs relectures");
+
+            string linkUrl = cfg.PaymentLinkUrl ?? "https://link.saspay.me/demo-autotest";
+            OrderDto linkOrder = (await api.CreateOrderAsync(NewRequest()))!;
+            using SasPayLinkQrDialog link = new(api, linkUrl, linkOrder, canConfirm: true, registerPayment: false);
+            Check(link.QrContent == linkUrl, "QR du lien = adresse du lien SasPay");
+            await Capture(link, screensDir, "dialog-saspay-link-qr");
+            await link.InitAsync();
+            Check(link.Payment is { NeedsManualConfirmation: true }, "paiement par lien en attente de confirmation");
+            OnlinePaymentDto confirmed = (await api.ConfirmOnlinePaymentAsync(link.Payment!.Id, "SP-AUTOTEST-001"))!;
+            Check(confirmed.Status == OnlinePaymentStatus.Completed, "lien confirmé par le personnel");
+            try
+            {
+                await api.ConfirmOnlinePaymentAsync(link.Payment.Id, "SP-AUTOTEST-002");
+                Check(false, "une seconde confirmation doit être refusée");
+            }
+            catch (ApiException)
+            {
+                // attendu : déjà encaissé
+            }
+
+            OrderDto linkPaid = (await api.GetOrderAsync(linkOrder.Id))!;
+            Check(linkPaid.Payments.Count(p => p.Method == PaymentMethod.MobileMoney) == 1, "lien SasPay encaissé une seule fois");
+
+            OrderDto detailOrder = (await api.CreateOrderAsync(NewRequest()))!;
+            await api.StartStaffOnlinePaymentAsync(detailOrder.Id, "saspay-link");
+            OrderDetailView view = new(fake, detailOrder.Id);
+            hostForm.Controls.Add(view);
+            view.Dock = DockStyle.Fill;
+            await view.LoadAsync();
+            await Capture(view, screensDir, "view-order-detail-online-card");
             hostForm.Controls.Remove(view);
             view.Dispose();
         });
