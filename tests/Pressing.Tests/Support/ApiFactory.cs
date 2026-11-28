@@ -23,7 +23,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         "RESEND_API_KEY", "SMTP_HOST", "SMTP_USER", "SMTP_APP_PASSWORD",
         "REMINDERS_ENABLED", "WHATSAPP_PROVIDER", "BACKUP_SCHEDULE_ENABLED",
         "PAYMENT_PROVIDER", "PAYMENT_SIMULATION_ENABLED", "CAMERPAY_API_TOKEN", "CAMERPAY_WEBHOOK_SECRET",
-        "CAMERPAY_BASE_URL", "ONLINE_PAYMENT_RECONCILE_ENABLED", "PRESSING_PHOTOS_PATH"
+        "CAMERPAY_BASE_URL", "ONLINE_PAYMENT_RECONCILE_ENABLED", "PRESSING_PHOTOS_PATH",
+        "PRESSING_PUBLIC_WEBHOOK_URL"
     ];
 
     private readonly Dictionary<string, string?> _previous = new();
@@ -68,6 +69,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("CAMERPAY_WEBHOOK_SECRET", WebhookSecret);
         Environment.SetEnvironmentVariable("CAMERPAY_BASE_URL", "http://127.0.0.1:9/api");
         Environment.SetEnvironmentVariable("ONLINE_PAYMENT_RECONCILE_ENABLED", "false");
+        Environment.SetEnvironmentVariable("PRESSING_PUBLIC_WEBHOOK_URL", null);
     }
 
     /// <summary>Secret de l'exemple officiel de la documentation CamerPay (vecteur de test de la signature).</summary>

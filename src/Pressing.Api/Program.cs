@@ -250,6 +250,7 @@ app.MapOrderEndpoints();
 app.MapPortalEndpoints();
 app.MapDashboardEndpoints();
 app.MapAdminEndpoints();
+app.MapServerInfoEndpoints();
 app.MapAssistantEndpoints();
 app.MapCashClosingEndpoints();
 app.MapWorkshopEndpoints();

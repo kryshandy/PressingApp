@@ -82,3 +82,9 @@ public record UpdateSettingsRequest(Dictionary<string, string> Values);
 public record TestEmailRequest(string To);
 
 public record SendEmailRequest(string To, string Subject, string Body);
+
+/// <summary>Adresse complète d'un webhook à déclarer chez un fournisseur de paiement.</summary>
+public record WebhookAddressDto(string Provider, string Url);
+
+/// <summary>Adresses publiques effectives des webhooks (GET /api/admin/server-info).</summary>
+public record ServerInfoDto(string WebhookBaseUrl, string WebhookSource, bool IsPublicHttps, IReadOnlyList<WebhookAddressDto> Webhooks);

@@ -25,7 +25,8 @@ public static class OnlinePaymentServiceCollectionExtensions
             SimulationEnabled = environment.IsDevelopment() ||
                 string.Equals(Environment.GetEnvironmentVariable("PAYMENT_SIMULATION_ENABLED"), "true", StringComparison.OrdinalIgnoreCase),
             WebUrl = EnvOr("PRESSING_WEB_URL", "http://localhost:5181"),
-            PublicApiUrl = EnvOr("PRESSING_PUBLIC_API_URL", "http://localhost:5180")
+            PublicApiUrl = EnvOr("PRESSING_PUBLIC_API_URL", "http://localhost:5180"),
+            PublicWebhookUrl = EnvOr("PRESSING_PUBLIC_WEBHOOK_URL", string.Empty)
         };
 
         services.AddSingleton(options);

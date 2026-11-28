@@ -332,6 +332,9 @@ public sealed partial class PressingApiClient : IDisposable
     public Task<MessageResponse?> SetStaffPasswordAsync(int id, string password, CancellationToken ct = default) =>
         PostAsync<MessageResponse>($"api/staff/{id}/password", new StaffPasswordRequest(password), ct);
 
+    public Task<ServerInfoDto?> GetServerInfoAsync(CancellationToken ct = default) =>
+        GetAsync<ServerInfoDto>("api/admin/server-info", ct);
+
     public Task<SettingsDto?> GetSettingsAsync(CancellationToken ct = default) =>
         GetAsync<SettingsDto>("api/settings", ct);
 
