@@ -70,6 +70,21 @@
                             @it.CategoryName
                             @if (!string.IsNullOrWhiteSpace(it.Description)) { <small class="cell-sub">@it.Description</small> }
                             @if (!string.IsNullOrWhiteSpace(it.Notes)) { <small class="cell-sub">@it.Notes</small> }
+                            @{ var itemPhotos = (Model.Photos ?? []).Where(p => p.OrderItemId == it.Id).ToList(); }
+                            @if (itemPhotos.Count > 0)
+                            {
+                                <ul class="photo-strip" aria-label="Photos de l'état au dépôt">
+                                    @foreach (var ph in itemPhotos)
+                                    {
+                                        <li>
+                                            <a href="/compte/photos/@ph.Id" target="_blank" rel="noopener" title="@(string.IsNullOrWhiteSpace(ph.Caption) ? "Photo de l'état au dépôt" : ph.Caption)">
+                                                <img src="/compte/photos/@ph.Id" loading="lazy" alt="@(string.IsNullOrWhiteSpace(ph.Caption) ? "Photo de l'article au dépôt" : "Photo de l'article au dépôt : " + ph.Caption)" />
+                                            </a>
+                                            @if (!string.IsNullOrWhiteSpace(ph.Caption)) { <small>@ph.Caption</small> }
+                                        </li>
+                                    }
+                                </ul>
+                            }
                         </th>
                         <td data-label="Service">@it.ServiceLabel@if (it.IsExpress) { <span class="tag-express" title="Express">@Icons.Svg("bolt", size: 14)</span> }</td>
                         <td data-label="Statut">

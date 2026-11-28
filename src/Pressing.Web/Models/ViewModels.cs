@@ -171,7 +171,11 @@ public record OrdersViewModel(
     int CountActive,
     int CountDone);
 
-public record OrderDetailViewModel(OrderDto Order, bool CanPayOnline = false, bool PayOnlineSimulated = false);
+public record OrderDetailViewModel(
+    OrderDto Order,
+    bool CanPayOnline = false,
+    bool PayOnlineSimulated = false,
+    IReadOnlyList<ItemPhotoDto>? Photos = null);
 
 public record PaymentReturnViewModel(OnlinePaymentDto Payment, OrderDto? Order, bool Simulated);
 

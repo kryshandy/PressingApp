@@ -173,7 +173,32 @@ public sealed class AccountController : Controller
             }
         }
 
-        return View(new OrderDetailViewModel(order, canPay, simulated));
+        // Photos de l'état des articles au dépôt (facultatives : leur absence ne bloque pas la page).
+        IReadOnlyList<ItemPhotoDto> photos = [];
+        if (order.Items.Any(i => i.PhotoCount > 0))
+        {
+            try
+            {
+                photos = await Api.GetPortalOrderPhotosAsync(id, ct) ?? [];
+            }
+            catch (ApiException)
+            {
+            }
+        }
+
+        return View(new OrderDetailViewModel(order, canPay, simulated, photos));
+    }
+
+    /// <summary>Photo d'un article du client connecté, relayée depuis l'API (le navigateur ne parle qu'au site).</summary>
+    [HttpGet("photos/{id:int}")]
+    public async Task<IActionResult> Photo(int id, CancellationToken ct)
+    {
+        var photo = await Api.GetPortalPhotoAsync(id, ct);
+        if (photo is null) return NotFound();
+
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers.CacheControl = "private, max-age=3600";
+        return File(photo.Bytes, photo.ContentType);
     }
 
     // ---------------------------------------------------------------- Paiement en ligne

@@ -651,3 +651,10 @@ body.has-tabbar { padding-bottom: 72px; }
 .pay-result.is-fail .pay-icon { background: #FBEDE9; color: #8A2E1C; }
 .pay-result .pay-amount { font-size: 2rem; font-weight: 600; margin: .5rem 0 1rem; }
 .pay-result .form-actions { justify-content: center; margin-top: 1.25rem; }
+
+/* Photos de l'état des articles au dépôt (espace client) */
+.photo-strip { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .6rem; }
+.photo-strip li { display: flex; flex-direction: column; gap: .2rem; max-width: 96px; }
+.photo-strip img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--line-soft); display: block; }
+.photo-strip a:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; border-radius: 10px; display: block; }
+.photo-strip small { font-size: .72rem; color: var(--muted); line-height: 1.2; }

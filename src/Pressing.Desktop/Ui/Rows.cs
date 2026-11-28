@@ -140,6 +140,7 @@ public sealed class ItemRow : IPillRow
         Total = Fmt.Money(i.LineTotal);
         Due = i.DueDate.HasValue ? Fmt.Date(i.DueDate.Value) : "—";
         PickedUp = i.PickedUpQuantity > 0 ? $"{i.PickedUpQuantity} / {i.Quantity}" : "—";
+        Photos = i.PhotoCount > 0 ? i.PhotoCount.ToString() : "—";
     }
 
     public OrderItemDto Source { get; }
@@ -151,6 +152,7 @@ public sealed class ItemRow : IPillRow
     public string Total { get; }
     public string Due { get; }
     public string PickedUp { get; }
+    public string Photos { get; }
 
     public (string Text, Color Color)? GetPill(string columnName) => columnName == "status"
         ? (Source.StatusLabel, Theme.StatusColor(Source.Status))

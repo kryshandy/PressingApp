@@ -76,6 +76,7 @@ public sealed class OrderDetailView : BaseView
 
     private readonly GridCard _itemsGrid = new("Aucun article.");
     private readonly TitledCard _itemsCard;
+    private readonly FlatButton _photos = new() { Text = "Photos", Kind = ButtonKind.Secondary, Height = Theme.S(32) };
     private readonly FlatButton _setProcessing = new() { Text = "En traitement", Kind = ButtonKind.Secondary };
     private readonly FlatButton _setReady = new() { Text = "Prêt", Kind = ButtonKind.Secondary, IconGlyph = Icons.Check };
     private readonly SelectBox _bulkStatus = new() { Width = Theme.S(160), Height = Theme.S(32) };
@@ -126,6 +127,7 @@ public sealed class OrderDetailView : BaseView
         items.AddText("unit", "PRIX UNIT.", nameof(ItemRow.UnitPrice), right: true, fixedWidth: 108);
         items.AddText("total", "TOTAL", nameof(ItemRow.Total), right: true, fixedWidth: 108);
         items.AddPill("status", "STATUT", fixedWidth: 136);
+        items.AddText("photos", "PHOTOS", nameof(ItemRow.Photos), right: true, fixedWidth: 84);
         items.AddText("picked", "RETIRÉ", nameof(ItemRow.PickedUp), right: true, fixedWidth: 84);
         items.SetOptional("picked", "unit", "service");
         items.SelectionChanged += (_, _) => UpdateItemButtons();
@@ -149,6 +151,7 @@ public sealed class OrderDetailView : BaseView
             .Add(new Padded(itemTools, new Padding(Theme.CardPadding - 1, 0, Theme.CardPadding - 1, 0)))
             .Add(_itemsGrid);
         _itemsCard = new TitledCard("Articles", itemsContent, "Sélectionnez un article pour changer son statut", flushContent: true);
+        _itemsCard.AddAction(_photos);
         _itemsCard.AddAction(_setProcessing);
         _itemsCard.AddAction(_setReady);
 
@@ -226,6 +229,7 @@ public sealed class OrderDetailView : BaseView
         _checkOnline.Click += async (_, _) => await CheckOnlineAsync();
         _refund.Click += async (_, _) => await RefundAsync();
         _cancel.Click += async (_, _) => await CancelAsync();
+        _photos.Click += async (_, _) => await PhotosAsync();
         _setProcessing.Click += async (_, _) => await SetSelectedStatusAsync(ItemStatus.InProgress);
         _setReady.Click += async (_, _) => await SetSelectedStatusAsync(ItemStatus.Ready);
         _bulkApply.Click += async (_, _) => await BulkStatusAsync();
@@ -417,9 +421,26 @@ public sealed class OrderDetailView : BaseView
         UpdateItemButtons();
     }
 
+    private async Task PhotosAsync()
+    {
+        ItemRow? row = _itemsGrid.Grid.SelectedItem<ItemRow>();
+        if (row is null || _order is null)
+        {
+            return;
+        }
+
+        using PhotosDialog dialog = new(Api, _order, row.Source, Session.IsManagerOrAdmin);
+        dialog.ShowDialog(FindForm());
+        if (dialog.Changed)
+        {
+            await RunAsync(ReloadAsync);
+        }
+    }
+
     private void UpdateItemButtons()
     {
         ItemRow? row = _itemsGrid.Grid.SelectedItem<ItemRow>();
+        _photos.Enabled = row is not null && _order is not null;
         bool editable = row is not null && _order is { Status: not (OrderStatus.Cancelled or OrderStatus.Completed) } &&
                         row.Source.Status is not (ItemStatus.PickedUp or ItemStatus.Cancelled);
         _setProcessing.Enabled = editable && row!.Source.Status != ItemStatus.InProgress;
