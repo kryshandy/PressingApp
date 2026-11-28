@@ -32,10 +32,7 @@ public sealed class StationConfigDialog : DialogForm
         _grid.AddField("Adresse IP ou nom du serveur *", _host);
         _grid.AddField("Port de l'API", _port);
 
-        Body.Controls.Add(_choice);
-        Body.Controls.Add(_grid);
-        Body.Controls.Add(_test);
-        Body.Controls.Add(_result);
+        // Le corps empile les blocs du dernier ajouté (en haut) au premier : on ajoute donc de bas en haut.
         if (!string.IsNullOrWhiteSpace(envOverrideUrl))
         {
             Body.Controls.Add(new TextLabel
@@ -46,6 +43,11 @@ public sealed class StationConfigDialog : DialogForm
                 Text = $"Le fichier .env impose l'adresse {envOverrideUrl} (PRESSING_PUBLIC_API_URL) : elle reste prioritaire pour la connexion. Retirez cette ligne du .env pour utiliser ce choix."
             });
         }
+
+        Body.Controls.Add(_result);
+        Body.Controls.Add(_test);
+        Body.Controls.Add(_grid);
+        Body.Controls.Add(_choice);
 
         _choice.SelectionChanged += (_, _) => ApplyMode();
         _test.Click += async (_, _) => await TestAsync();
@@ -147,7 +149,7 @@ public sealed class StationModeChoice : Control
     {
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw
                  | ControlStyles.Selectable, true);
-        Height = Theme.S(176);
+        Height = Theme.S(212);
         TabStop = true;
         AccessibleRole = AccessibleRole.RadioButton;
         AccessibleName = "Rôle de ce poste";

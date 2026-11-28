@@ -878,6 +878,13 @@ public sealed class SettingsView : BaseView
 
     private async Task LoadServerAsync()
     {
+        // Données lues AVANT de reconstruire la liste : deux chargements concurrents ne dupliquent plus les lignes.
+        ServerInfoDto? info = await Api.GetServerInfoAsync();
+        if (!Alive || info is null)
+        {
+            return;
+        }
+
         ServerHost? server = ServerHost.Current;
         _serverState.Clear();
         if (server is null)
@@ -896,12 +903,6 @@ public sealed class SettingsView : BaseView
             _serverState.Add("ngrok", server.Ngrok == ComponentState.Disabled
                 ? "Désactivé (NGROK_ENABLED=true dans le .env pour l'activer)"
                 : Describe(server.Ngrok, server.PublicUrl ?? "aucune adresse publique"), Colour(server.Ngrok));
-        }
-
-        ServerInfoDto? info = await Api.GetServerInfoAsync();
-        if (!Alive || info is null)
-        {
-            return;
         }
 
         _serverState.Add("Source de l'adresse", info.WebhookSource);

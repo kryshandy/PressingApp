@@ -17,40 +17,20 @@ public sealed class ServerConfigDialog : DialogForm
         _installDir = installDir;
         Primary.Text = "Importer un fichier .env…";
         Primary.IconGlyph = Icons.Save;
-        Secondary.Text = "Continuer avec la configuration par défaut";
+        Secondary.Text = "Configuration par défaut";
 
-        Body.Controls.Add(new TextLabel
-        {
-            Wrap = true,
-            Font = Theme.F(10f),
-            ForeColor = Theme.Text,
-            Text = "Le fichier .env contient les réglages et les clés du serveur (paiements CamerPay et SasPay, WhatsApp, e-mails, mot de passe administrateur)."
-        });
-        Body.Controls.Add(new TextLabel
-        {
-            Wrap = true,
-            Font = Theme.F(10f),
-            ForeColor = Theme.TextMuted,
-            Text = "Importer un fichier .env : choisissez le fichier (par exemple sur une clé USB). Il est copié dans le dossier de l'application ; son contenu n'est jamais affiché."
-        });
-        Body.Controls.Add(new TextLabel
-        {
-            Wrap = true,
-            Font = Theme.F(10f),
-            ForeColor = Theme.TextMuted,
-            Text = "Continuer avec la configuration par défaut : paiements, WhatsApp et e-mails sont simulés (rien ne part). Vous pourrez déposer un .env plus tard à côté de l'application."
-        });
-        Body.Controls.Add(new TextLabel
-        {
-            Wrap = true,
-            Font = Theme.F(9.5f),
-            ForeColor = Theme.Amber,
-            Text = "Les postes clients n'ont jamais besoin de .env : ils utilisent seulement l'adresse du serveur."
-        });
+        // Le corps empile les blocs du dernier ajouté (en haut) au premier : on ajoute donc de bas en haut.
+        Body.Controls.Add(Paragraph("Les postes clients n'ont jamais besoin de .env : ils utilisent seulement l'adresse du serveur.", Theme.Amber, 9.5f));
+        Body.Controls.Add(Paragraph("Configuration par défaut : paiements, WhatsApp et e-mails sont simulés (rien ne part). Vous pourrez déposer un .env plus tard à côté de l'application.", Theme.TextMuted, 10f));
+        Body.Controls.Add(Paragraph("Importer un fichier .env : choisissez le fichier (par exemple sur une clé USB). Il est copié dans le dossier de l'application ; son contenu n'est jamais affiché.", Theme.TextMuted, 10f));
+        Body.Controls.Add(Paragraph("Le fichier .env contient les réglages et les clés du serveur (paiements CamerPay et SasPay, WhatsApp, e-mails, mot de passe administrateur).", Theme.Text, 10f));
 
         Primary.Click += (_, _) => Import();
-        // « Continuer » = bouton Annuler : le dialogue se ferme sans importer.
+        // « Configuration par défaut » = bouton Annuler : le dialogue se ferme sans importer.
     }
+
+    private static TextLabel Paragraph(string text, Color color, float size) =>
+        new() { Wrap = true, Font = Theme.F(size), ForeColor = color, Text = text };
 
     private void Import()
     {
