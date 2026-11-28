@@ -21,7 +21,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         "PRESSING_ADMIN_USERNAME", "PRESSING_ADMIN_PASSWORD",
         "EMAIL_PROVIDER", "EMAIL_BACKGROUND_ENABLED",
         "RESEND_API_KEY", "SMTP_HOST", "SMTP_USER", "SMTP_APP_PASSWORD",
-        "REMINDERS_ENABLED", "WHATSAPP_PROVIDER", "BACKUP_SCHEDULE_ENABLED"
+        "REMINDERS_ENABLED", "WHATSAPP_PROVIDER", "BACKUP_SCHEDULE_ENABLED",
+        "PAYMENT_PROVIDER", "PAYMENT_SIMULATION_ENABLED", "CAMERPAY_API_TOKEN", "CAMERPAY_WEBHOOK_SECRET",
+        "CAMERPAY_BASE_URL", "ONLINE_PAYMENT_RECONCILE_ENABLED"
     ];
 
     private readonly Dictionary<string, string?> _previous = new();
@@ -58,7 +60,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("WHATSAPP_PROVIDER", "simulated");
         // Les sauvegardes planifiées sont testées directement (ScheduledBackupTests) : pas de tâche de fond ici.
         Environment.SetEnvironmentVariable("BACKUP_SCHEDULE_ENABLED", "false");
+        // Paiement en ligne : passerelle simulée, jamais le vrai CamerPay (un .env du dépôt ne peut rien y changer).
+        Environment.SetEnvironmentVariable("PAYMENT_PROVIDER", "simulated");
+        Environment.SetEnvironmentVariable("PAYMENT_SIMULATION_ENABLED", "true");
+        Environment.SetEnvironmentVariable("CAMERPAY_API_TOKEN", "jeton-de-test-inutilise");
+        Environment.SetEnvironmentVariable("CAMERPAY_WEBHOOK_SECRET", WebhookSecret);
+        Environment.SetEnvironmentVariable("CAMERPAY_BASE_URL", "http://127.0.0.1:9/api");
+        Environment.SetEnvironmentVariable("ONLINE_PAYMENT_RECONCILE_ENABLED", "false");
     }
+
+    /// <summary>Secret de l'exemple officiel de la documentation CamerPay (vecteur de test de la signature).</summary>
+    public const string WebhookSecret = "test_secret_key_123";
 
     public const string AdminPassword = "Admin@2026!";
     public const string ManagerPassword = "Manager@2026!";

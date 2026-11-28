@@ -94,7 +94,10 @@ public static class Mappings
         payment.PaidAt,
         payment.Reference,
         payment.Note,
-        payment.StaffUser?.FullName);
+        payment.StaffUser?.FullName ??
+        (payment.StaffUserId is null && payment.Note?.StartsWith("Paiement en ligne", StringComparison.Ordinal) == true
+            ? "Paiement en ligne"
+            : null));
 
     public static PickupDto ToDto(this Pickup pickup) => new(
         pickup.Id,
