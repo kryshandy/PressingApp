@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Test fonctionnel REEL du moteur LLM local (llama.cpp 127.0.0.1:8081).
 .DESCRIPTION

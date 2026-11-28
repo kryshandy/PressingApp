@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Recupere le catalogue reel via l'API publique existante et ecrit les indices de vocabulaire IA.
 .DESCRIPTION

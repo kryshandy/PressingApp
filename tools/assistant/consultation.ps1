@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   T1.6 : consultation en lecture seule, affichee a l'ecran.
 .DESCRIPTION

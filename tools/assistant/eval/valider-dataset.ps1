@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Valide la verite terrain d'un jeu JSONL avant toute execution du banc.
 .DESCRIPTION

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Mesure reelement les phases de latence du LLM local sur un jeu fixe de six phrases.
 .DESCRIPTION

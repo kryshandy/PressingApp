@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Génère un jeu de 150 scénarios SYNTHÉTIQUES étiquetés, avec vérité terrain figée.
 .DESCRIPTION

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Mesure seul le serveur whisper.cpp local (127.0.0.1:8082) sur des phrases TTS.
 .DESCRIPTION

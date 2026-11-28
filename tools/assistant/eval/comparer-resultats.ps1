@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Compare deux resumes du banc d'evaluation (avant/apres) et ecrit un tableau Markdown.
 .DESCRIPTION

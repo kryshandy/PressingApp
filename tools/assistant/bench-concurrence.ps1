@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Test live de N requêtes envoyées en même temps aux deux moteurs locaux.
 .DESCRIPTION

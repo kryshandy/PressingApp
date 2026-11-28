@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Compare les configurations de modeles locales sans inventer de resultat.
 .DESCRIPTION

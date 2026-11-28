@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Démarre llama-server (8081) et whisper-server (8082) sur 127.0.0.1 uniquement.
 .DESCRIPTION

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Installe les moteurs IA locaux et les modèles vérifiés dans %LOCALAPPDATA%\Pressing\ai.
 .DESCRIPTION

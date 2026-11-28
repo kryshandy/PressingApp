@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Arrête les serveurs IA locaux démarrés par start-ai.ps1.
 #>

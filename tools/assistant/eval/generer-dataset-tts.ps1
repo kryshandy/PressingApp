@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Génère 150 WAV par synthèse vocale Windows et le jeu `dataset-tts.jsonl`.
 .DESCRIPTION

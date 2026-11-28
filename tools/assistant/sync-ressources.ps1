@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Copie exacte des ressources IA du depot vers %LOCALAPPDATA%\Pressing\ai\.
 .DESCRIPTION

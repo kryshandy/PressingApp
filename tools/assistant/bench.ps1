@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Mesure le banc d'essai IA local à partir d'enregistrements réels annotés.
 .DESCRIPTION
