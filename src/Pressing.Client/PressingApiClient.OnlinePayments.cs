@@ -12,8 +12,35 @@ public sealed partial class PressingApiClient
         GetAsync<OnlinePaymentConfigDto>("api/portal/payments/config", ct);
 
     /// <summary>Démarre le paiement du solde d'une commande du client connecté ; retourne l'adresse de la page de paiement.</summary>
-    public Task<StartOnlinePaymentResponse?> StartPortalPaymentAsync(int orderId, string? method = null, string? payerPhone = null, CancellationToken ct = default) =>
-        PostAsync<StartOnlinePaymentResponse>($"api/portal/orders/{orderId}/pay", new StartOnlinePaymentRequest(method, payerPhone), ct);
+    public Task<StartOnlinePaymentResponse?> StartPortalPaymentAsync(int orderId, string? method = null, string? payerPhone = null, CancellationToken ct = default, string? provider = null) =>
+        PostAsync<StartOnlinePaymentResponse>($"api/portal/orders/{orderId}/pay", new StartOnlinePaymentRequest(method, payerPhone, provider), ct);
+
+    /// <summary>Adresse stable du QR « payer le solde » de la commande d'un client connecté (null si rien à payer).</summary>
+    public Task<PayLinkUrlDto?> GetPortalPayLinkAsync(int orderId, CancellationToken ct = default) =>
+        GetAsync<PayLinkUrlDto>($"api/portal/orders/{orderId}/pay-link", ct);
+
+    /// <summary>Page « payer le solde » ouverte par le jeton du QR ; 400 si le lien est invalide ou expiré.</summary>
+    public Task<PayLinkInfoDto?> GetPayLinkInfoAsync(string token, CancellationToken ct = default) =>
+        GetAsync<PayLinkInfoDto>("api/public/pay" + Query(("token", token)), ct);
+
+    /// <summary>Démarre le paiement du solde depuis le jeton du QR (sans connexion).</summary>
+    public Task<StartOnlinePaymentResponse?> StartPayLinkAsync(string token, string? provider, CancellationToken ct = default) =>
+        PostAsync<StartOnlinePaymentResponse>("api/public/pay", new StartPayLinkRequest(token, provider), ct, anonymous: true);
+
+    /// <summary>Suivi d'un paiement démarré depuis le QR (relit le statut chez le fournisseur).</summary>
+    public async Task<PayLinkPaymentDto?> GetPayLinkPaymentAsync(string token, int id, CancellationToken ct = default)
+    {
+        try { return await GetAsync<PayLinkPaymentDto>($"api/public/pay/payments/{id}" + Query(("token", token)), ct); }
+        catch (ApiException ex) when (ex.IsNotFound) { return null; }
+    }
+
+    /// <summary>Paiement du solde démarré par le personnel (QR code au comptoir) ; retourne l'adresse de la page de paiement.</summary>
+    public Task<StartOnlinePaymentResponse?> StartStaffOnlinePaymentAsync(int orderId, string? provider, CancellationToken ct = default) =>
+        PostAsync<StartOnlinePaymentResponse>($"api/orders/{orderId}/online-payments", new StartOnlinePaymentRequest(Provider: provider), ct);
+
+    /// <summary>Confirme un paiement par lien SasPay reçu (responsable ou administrateur) : référence SasPay obligatoire.</summary>
+    public Task<OnlinePaymentDto?> ConfirmOnlinePaymentAsync(int id, string reference, CancellationToken ct = default) =>
+        PostAsync<OnlinePaymentDto>($"api/online-payments/{id}/confirm", new ConfirmManualPaymentRequest(reference), ct);
 
     /// <summary>Paiement en ligne du client connecté (relit le statut chez l'agrégateur si besoin) ; <c>null</c> si introuvable.</summary>
     public async Task<OnlinePaymentDto?> GetPortalPaymentAsync(int id, bool refresh = true, CancellationToken ct = default)

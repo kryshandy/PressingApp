@@ -1,0 +1,21 @@
+@model SasPayLinkViewModel
+@{
+    bool account = Model.Token is null;
+    Layout = account ? "_AccountLayout" : "_Layout";
+    ViewData["Title"] = "Payer par lien SasPay";
+    if (account) { ViewData["Section"] = "orders"; } else { ViewData["BodyClass"] = "auth-page"; }
+    string back = account ? $"/compte/paiements/{Model.PaymentId}/retour" : $"/payer/retour/{Model.PaymentId}?t={Uri.EscapeDataString(Model.Token!)}";
+}
+
+<section class="panel pay-result">
+    <span class="pay-icon" aria-hidden="true">@Icons.Svg("wallet", size: 30)</span>
+    <h1 class="display-2">Payer par lien SasPay</h1>
+    <p class="muted">Sur la page SasPay, saisissez <strong>exactement</strong> ce montant, puis indiquez le numéro de ticket de votre commande.</p>
+    <p class="pay-amount" data-testid="saspay-link-amount">@Fmt.Money(Model.Amount)</p>
+    <p>Ticket à indiquer : <strong data-testid="saspay-link-ticket">@Model.TicketNumber</strong></p>
+    <p class="muted"><small>Ce lien ne prévient pas automatiquement le pressing : votre paiement sera confirmé par notre équipe, en général dans la journée.</small></p>
+    <div class="form-actions">
+        <a class="btn btn-brass" href="@Model.LinkUrl" target="_blank" rel="noopener noreferrer">@Icons.Svg("arrow-right", size: 18)Ouvrir le lien SasPay</a>
+        <a class="btn btn-ink" href="@back">J'ai payé</a>
+    </div>
+</section>

@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using Pressing.Core.Data;
 using Pressing.Core.Dtos;
 using Pressing.Core.Entities;
 using Pressing.Core.Options;
@@ -80,7 +82,83 @@ public static class OnlinePaymentEndpoints
             return Results.Text("OK");
         }).WithTags("Public").RequireRateLimiting("webhook");
 
+        // Webhook SasPay : anonyme mais signé (HMAC-SHA256 de « horodatage.corps brut », tolérance de 5 minutes), limité en
+        // débit. Le contenu n'est jamais cru sur parole : un webhook valide déclenche la relecture du statut chez SasPay.
+        app.MapPost("/api/public/payments/saspay/webhook", async (
+            HttpRequest request,
+            OnlinePaymentOptions options,
+            OnlinePaymentService payments,
+            ILoggerFactory loggerFactory,
+            CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(options.SasPay.WebhookSecret))
+                return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            if (request.ContentLength is > 65_536) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+
+            using var buffer = new MemoryStream();
+            await request.Body.CopyToAsync(buffer, ct);
+            if (buffer.Length > 65_536) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+            byte[] raw = buffer.ToArray();
+
+            if (!SasPaySignature.IsValid(options.SasPay.WebhookSecret, request.Headers[SasPaySignature.TimestampHeader].ToString(),
+                    raw, request.Headers[SasPaySignature.SignatureHeader].ToString(), DateTimeOffset.UtcNow))
+                return Results.Unauthorized();
+
+            ILogger logger = loggerFactory.CreateLogger("OnlinePayments");
+            string evt = Clean(request.Headers[SasPaySignature.EventHeader].ToString());
+            if (evt.StartsWith("transaction.", StringComparison.Ordinal))
+            {
+                int changed = await payments.HandleSasPayWebhookAsync(ct);
+                logger.LogInformation("Webhook SasPay accepté (événement {Event}) : {Count} paiement(s) mis à jour.", evt, changed);
+            }
+            else
+            {
+                logger.LogInformation("Webhook SasPay accepté (événement {Event}) : rien à faire.", evt);
+            }
+
+            return Results.Text("OK");
+        }).WithTags("Public").RequireRateLimiting("webhook");
+
+        // QR « Scannez pour payer le solde » : routes publiques protégées par le jeton « pay » (30 jours, une seule commande).
+        var pay = app.MapGroup("/api/public/pay").WithTags("Public");
+        pay.MapGet("/", async (string? token, PayLinkService links, CancellationToken ct) =>
+            Results.Ok(await links.GetInfoAsync(token, ct))).RequireRateLimiting("tracking");
+        pay.MapPost("/", async (StartPayLinkRequest request, PayLinkService links, CancellationToken ct) =>
+        {
+            (StartOnlinePaymentResponse started, _) = await links.StartAsync(request.Token, request.Provider, ct);
+            return Results.Ok(new { payUrl = started.PayUrl, id = started.Id, status = started.Status });
+        }).RequireRateLimiting("tracking");
+        pay.MapGet("/payments/{id:int}", async (int id, string? token, PayLinkService links, CancellationToken ct) =>
+        {
+            PayLinkPaymentDto? dto = await links.GetPaymentAsync(token, id, ct);
+            return dto is null ? Results.NotFound(new { message = "Paiement introuvable." }) : Results.Ok(dto);
+        }).RequireRateLimiting("tracking");
+
+        portal.MapGet("/orders/{id:int}/pay-link", async (
+            int id, CurrentUser current, PressingDbContext db, PayLinkBuilder builder, CancellationToken ct) =>
+        {
+            if (!current.ClientId.HasValue) return Results.Unauthorized();
+            Order? order = await db.Orders.AsNoTracking()
+                .FirstOrDefaultAsync(o => o.Id == id && o.ClientId == current.ClientId.Value, ct);
+            return order is null ? Results.NotFound() : Results.Ok(new PayLinkUrlDto(builder.BuildUrl(order)));
+        });
+
         var staff = app.MapGroup("/api").WithTags("Paiement en ligne");
+
+        // Paiement du solde par QR code au comptoir : le personnel démarre le paiement du client de la commande.
+        staff.MapPost("/orders/{orderId:int}/online-payments", async (
+            int orderId, StartOnlinePaymentRequest? request, CurrentUser current, OnlinePaymentService payments, CancellationToken ct) =>
+        {
+            StartOnlinePaymentResponse started = await payments.StartForStaffAsync(orderId, request, current, ct);
+            return Results.Ok(new { payUrl = started.PayUrl, id = started.Id, status = started.Status });
+        }).RequireAuthorization("StaffOnly");
+
+        staff.MapPost("/online-payments/{id:int}/confirm", async (
+            int id, ConfirmManualPaymentRequest request, CurrentUser current, OnlinePaymentService payments, CancellationToken ct) =>
+        {
+            await payments.ConfirmManualAsync(id, request.Reference, current, ct);
+            return Results.Ok(await payments.GetDtoAsync(id, ct));
+        }).RequireAuthorization("ManagerOrAdmin");
 
         staff.MapGet("/online-payments", async (
             OnlinePaymentStatus? status, int? page, int? pageSize, OnlinePaymentService payments, CancellationToken ct) =>

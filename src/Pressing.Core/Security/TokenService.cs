@@ -15,6 +15,7 @@ public class TokenOptions
     public int ClientDays { get; set; } = 7;
     public int MfaPendingMinutes { get; set; } = 5;
     public int FeedbackDays { get; set; } = 14;
+    public int PayDays { get; set; } = 30;
 }
 
 public class TokenService
@@ -114,6 +115,39 @@ public class TokenService
         };
 
         return Write(claims, DateTime.UtcNow.AddDays(_options.FeedbackDays));
+    }
+
+    public const string PayType = "pay";
+
+    /// <summary>
+    /// Jeton du lien « Scannez pour payer le solde » (30 jours) : il désigne une commande et son client, rien d'autre.
+    /// Type « pay » : refusé par toute route d'authentification, il n'ouvre que les routes /api/public/pay.
+    /// </summary>
+    public string CreatePayToken(int orderId, int clientId)
+    {
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, orderId.ToString()),
+            new("order_id", orderId.ToString()),
+            new("client_id", clientId.ToString()),
+            new("token_type", PayType)
+        };
+
+        return Write(claims, DateTime.UtcNow.AddDays(_options.PayDays));
+    }
+
+    /// <summary>Lit un jeton « pay » valide (signature, expiration, type) ; <c>null</c> pour tout autre jeton.</summary>
+    public (int OrderId, int ClientId)? ReadPayToken(string? token)
+    {
+        ClaimsPrincipal? principal = string.IsNullOrWhiteSpace(token) ? null : Validate(token);
+        if (principal?.FindFirst("token_type")?.Value != PayType ||
+            !int.TryParse(principal.FindFirst("order_id")?.Value, out int orderId) ||
+            !int.TryParse(principal.FindFirst("client_id")?.Value, out int clientId))
+        {
+            return null;
+        }
+
+        return (orderId, clientId);
     }
 
     public string CreateUnsubscribeToken(int clientId)

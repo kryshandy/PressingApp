@@ -13,11 +13,18 @@ public sealed class SimulatedPaymentGateway : IPaymentGateway
     private readonly OnlinePaymentOptions _options;
     private readonly ConcurrentDictionary<string, Tx> _transactions = new();
 
-    public SimulatedPaymentGateway(OnlinePaymentOptions options) => _options = options;
+    private readonly string _provider;
+
+    /// <param name="provider">Nom du fournisseur imité (simulated, ou camerpay/saspay en mode « fournisseurs simulés »).</param>
+    public SimulatedPaymentGateway(OnlinePaymentOptions options, string provider = PaymentProviders.Simulated)
+    {
+        _options = options;
+        _provider = provider;
+    }
 
     private sealed record Tx(decimal Amount, string Status, string? Method, string? Reason, decimal? PaidAmount);
 
-    public string Provider => "simulated";
+    public string Provider => _provider;
 
     /// <summary>Statut imposé à la prochaine relecture de la transaction (pending, failed, completed…).</summary>
     public void Force(string transactionUuid, string status, string? reason = null, decimal? paidAmount = null)

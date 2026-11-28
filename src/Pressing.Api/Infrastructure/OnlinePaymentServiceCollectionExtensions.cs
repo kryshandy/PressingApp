@@ -14,7 +14,7 @@ public static class OnlinePaymentServiceCollectionExtensions
     {
         var options = new OnlinePaymentOptions
         {
-            Provider = EnvOr("PAYMENT_PROVIDER", "simulated").ToLowerInvariant(),
+            Providers = ParseProviders(),
             BaseUrl = EnvOr("CAMERPAY_BASE_URL", "https://camerpay.biz/api"),
             ApiToken = EnvOr("CAMERPAY_API_TOKEN", string.Empty),
             WebhookSecret = EnvOr("CAMERPAY_WEBHOOK_SECRET", string.Empty),
@@ -25,28 +25,75 @@ public static class OnlinePaymentServiceCollectionExtensions
             SimulationEnabled = environment.IsDevelopment() ||
                 string.Equals(Environment.GetEnvironmentVariable("PAYMENT_SIMULATION_ENABLED"), "true", StringComparison.OrdinalIgnoreCase),
             WebUrl = EnvOr("PRESSING_WEB_URL", "http://localhost:5181"),
-            PublicApiUrl = EnvOr("PRESSING_PUBLIC_API_URL", "http://localhost:5180")
+            PublicApiUrl = EnvOr("PRESSING_PUBLIC_API_URL", "http://localhost:5180"),
+            SasPay = new SasPayOptions
+            {
+                Environment = EnvOr("SASPAY_ENVIRONMENT", "sandbox").ToLowerInvariant(),
+                ApiKey = EnvOr("SASPAY_API_KEY", string.Empty),
+                WebhookSecret = EnvOr("SASPAY_WEBHOOK_SECRET", string.Empty),
+                Country = EnvOr("SASPAY_COUNTRY", "CM").ToUpperInvariant(),
+                Currency = EnvOr("SASPAY_CURRENCY", "XAF").ToUpperInvariant(),
+                PaymentLinkUrl = EnvOr("SASPAY_PAYMENT_LINK_URL", string.Empty),
+                FallbackEmail = EnvOr("SASPAY_FALLBACK_EMAIL", string.Empty),
+                PublicWebhookUrl = EnvOr("PRESSING_PUBLIC_WEBHOOK_URL", string.Empty)
+            }
         };
+
+        // Garde-fou : clé de test refusée en production (le serveur ne démarre pas), environnement inconnu refusé.
+        if (options.Providers.Any(p => p is PaymentProviders.SasPay or PaymentProviders.SasPayLink)) options.SasPay.Validate();
 
         services.AddSingleton(options);
         services.AddSingleton<SimulatedPaymentGateway>();
-        if (options.IsCamerPay)
+        services.AddHostedService<OnlinePaymentStartupLog>();
+
+        // Une passerelle par fournisseur actif ; en mode « fournisseurs simulés », la simulation remplace ceux sans identifiants.
+        foreach (string provider in options.ActiveProviders)
         {
-            services.AddHttpClient<CamerPayGateway>(c => c.Timeout = TimeSpan.FromSeconds(25));
-            services.AddTransient<IPaymentGateway>(sp => sp.GetRequiredService<CamerPayGateway>());
-        }
-        else
-        {
-            services.AddSingleton<IPaymentGateway>(sp => sp.GetRequiredService<SimulatedPaymentGateway>());
+            bool real = options.HasRealCredentials(provider);
+            switch (provider)
+            {
+                case PaymentProviders.CamerPay when real:
+                    services.AddHttpClient<CamerPayGateway>(c => c.Timeout = TimeSpan.FromSeconds(25));
+                    services.AddTransient<IPaymentGateway>(sp => sp.GetRequiredService<CamerPayGateway>());
+                    break;
+                case PaymentProviders.SasPay when real:
+                    services.AddHttpClient<SasPayGateway>(c => c.Timeout = TimeSpan.FromSeconds(25));
+                    services.AddTransient<IPaymentGateway>(sp => sp.GetRequiredService<SasPayGateway>());
+                    break;
+                case PaymentProviders.SasPayLink when real:
+                    break; // pas de passerelle : confirmation manuelle par le personnel
+                case PaymentProviders.Simulated:
+                    services.AddSingleton<IPaymentGateway>(sp => sp.GetRequiredService<SimulatedPaymentGateway>());
+                    break;
+                default:
+                    string name = provider;
+                    services.AddSingleton<IPaymentGateway>(sp =>
+                        new SimulatedPaymentGateway(sp.GetRequiredService<OnlinePaymentOptions>(), name));
+                    break;
+            }
         }
 
         services.AddScoped<OnlinePaymentService>();
+        services.AddSingleton<PayLinkBuilder>();
+        services.AddScoped<PayLinkService>();
         if (options.ReconcileEnabled)
         {
             services.AddHostedService<OnlinePaymentReconcileService>();
         }
 
         return services;
+    }
+
+    /// <summary>PAYMENT_PROVIDERS (liste séparée par des virgules) ; à défaut, PAYMENT_PROVIDER seul (comportement historique).</summary>
+    private static IReadOnlyList<string> ParseProviders()
+    {
+        string raw = EnvOr("PAYMENT_PROVIDERS", EnvOr("PAYMENT_PROVIDER", "simulated"));
+        List<string> list = raw.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(p => p.ToLowerInvariant())
+            .Where(PaymentProviders.IsKnown)
+            .Distinct()
+            .ToList();
+        return list.Count == 0 ? [PaymentProviders.Simulated] : list;
     }
 
     private static string EnvOr(string name, string fallback)

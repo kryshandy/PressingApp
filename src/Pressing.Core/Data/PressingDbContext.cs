@@ -255,6 +255,7 @@ public class PressingDbContext : DbContext
         modelBuilder.Entity<OnlinePayment>(entity =>
         {
             entity.Property(p => p.Status).HasConversion<string>().HasDefaultValue(OnlinePaymentStatus.Pending);
+            entity.Property(p => p.Provider).HasDefaultValue("camerpay");
             entity.HasIndex(p => p.InvoiceId).IsUnique();
             entity.HasIndex(p => p.TransactionUuid).IsUnique();
             // Un paiement en ligne ne produit qu'un seul encaissement.

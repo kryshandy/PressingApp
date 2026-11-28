@@ -1,6 +1,7 @@
 using System.Globalization;
 using Pressing.Core.Entities;
 using Pressing.Core.Options;
+using Pressing.Core.Payments;
 using Pressing.Core.Services;
 using QRCoder;
 using QuestPDF.Fluent;
@@ -14,25 +15,28 @@ public class ReceiptService
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
     private readonly SettingsService _settings;
     private readonly EmailOptions _options;
+    private readonly PayLinkBuilder? _payLinks;
 
     static ReceiptService()
     {
         QuestPDF.Settings.License = LicenseType.Community;
     }
 
-    public ReceiptService(SettingsService settings, EmailOptions options)
+    public ReceiptService(SettingsService settings, EmailOptions options, PayLinkBuilder? payLinks = null)
     {
         _settings = settings;
         _options = options;
+        _payLinks = payLinks;
     }
 
     public async Task<byte[]> GeneratePdfAsync(Order order, CancellationToken ct = default)
     {
         ShopInfo shop = await _settings.GetShopInfoAsync(ct);
-        return GeneratePdf(order, shop);
+        return GeneratePdf(order, shop, _payLinks?.BuildUrl(order));
     }
 
-    public byte[] GeneratePdf(Order order, ShopInfo shop)
+    /// <param name="payUrl">Adresse « payer le solde » : si elle est fournie, le reçu porte un QR « Scannez pour payer le solde ».</param>
+    public byte[] GeneratePdf(Order order, ShopInfo shop, string? payUrl = null)
     {
         return Document.Create(container =>
         {
@@ -44,7 +48,7 @@ public class ReceiptService
 
                 page.Header().Element(header => ComposeHeader(header, shop, order));
                 page.Content().PaddingVertical(10).Element(content => ComposeContent(content, shop, order));
-                page.Footer().Element(footer => ComposeFooter(footer, shop, order));
+                page.Footer().Element(footer => ComposeFooter(footer, shop, order, payUrl));
             });
         }).GeneratePdf();
     }
@@ -195,7 +199,7 @@ public class ReceiptService
         });
     }
 
-    private static void ComposeFooter(IContainer container, ShopInfo shop, Order order)
+    private static void ComposeFooter(IContainer container, ShopInfo shop, Order order, string? payUrl)
     {
         container.Column(column =>
         {
@@ -207,6 +211,15 @@ public class ReceiptService
                     info.Item().Text($"Horaires : {shop.OpeningHours} · {shop.Phone}").FontSize(7).FontColor(Colors.Grey.Medium);
                     info.Item().PaddingTop(4).Text($"Document généré le {DateTime.Now:dd/MM/yyyy HH:mm}").FontSize(6.5f).FontColor(Colors.Grey.Medium);
                 });
+
+                if (!string.IsNullOrWhiteSpace(payUrl))
+                {
+                    row.ConstantItem(86).AlignRight().Column(pay =>
+                    {
+                        pay.Item().AlignCenter().Width(58).Image(PaymentQr.Png(payUrl, 6));
+                        pay.Item().AlignCenter().Text("Scannez pour payer le solde").FontSize(6).Bold().FontColor("#312e81");
+                    });
+                }
 
                 row.ConstantItem(58).AlignRight().Column(qr =>
                 {

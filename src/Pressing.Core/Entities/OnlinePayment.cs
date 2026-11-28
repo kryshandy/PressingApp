@@ -40,6 +40,10 @@ public class OnlinePayment
     [MaxLength(100)]
     public string? TransactionUuid { get; set; }
 
+    /// <summary>Fournisseur : camerpay (défaut des lignes existantes), saspay, saspay-link ou simulated.</summary>
+    [MaxLength(30)]
+    public string Provider { get; set; } = "camerpay";
+
     public OnlinePaymentStatus Status { get; set; } = OnlinePaymentStatus.Pending;
 
     [MaxLength(1000)]

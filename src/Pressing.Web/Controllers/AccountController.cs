@@ -159,13 +159,22 @@ public sealed class AccountController : Controller
 
         // Bouton « Payer en ligne » : seulement s'il reste un solde sur une commande non annulée et que le service est actif.
         bool canPay = false, simulated = false;
+        IReadOnlyList<PaymentProviderDto> providers = [];
+        string? payQr = null;
         if (order.Balance > 0 && order.Status != OrderStatus.Cancelled)
         {
             try
             {
                 var config = await Api.GetOnlinePaymentConfigAsync(ct);
                 canPay = config?.Enabled == true;
-                simulated = config?.Provider == "simulated";
+                simulated = config?.Simulated == true || config?.Provider == "simulated";
+                providers = config?.Providers ?? [];
+                if (canPay)
+                {
+                    // Le même QR que sur le reçu PDF : payer depuis un autre téléphone.
+                    string? url = (await Api.GetPortalPayLinkAsync(id, ct))?.Url;
+                    if (!string.IsNullOrWhiteSpace(url)) payQr = Pressing.Core.Payments.PaymentQr.DataUri(url);
+                }
             }
             catch (ApiException)
             {
@@ -186,7 +195,7 @@ public sealed class AccountController : Controller
             }
         }
 
-        return View(new OrderDetailViewModel(order, canPay, simulated, photos));
+        return View(new OrderDetailViewModel(order, canPay, simulated, photos, providers, payQr));
     }
 
     /// <summary>Photo d'un article du client connecté, relayée depuis l'API (le navigateur ne parle qu'au site).</summary>
@@ -204,11 +213,11 @@ public sealed class AccountController : Controller
     // ---------------------------------------------------------------- Paiement en ligne
 
     [HttpPost("commandes/{id:int}/payer")]
-    public async Task<IActionResult> Pay(int id, CancellationToken ct)
+    public async Task<IActionResult> Pay(int id, string? provider, CancellationToken ct)
     {
         try
         {
-            var started = await Api.StartPortalPaymentAsync(id, ct: ct) ?? throw EmptyResponse();
+            var started = await Api.StartPortalPaymentAsync(id, ct: ct, provider: provider) ?? throw EmptyResponse();
             return Redirect($"/compte/paiements/{started.Id}/payer");
         }
         catch (ApiException ex) when (IsFormError(ex))
@@ -227,6 +236,12 @@ public sealed class AccountController : Controller
     {
         var payment = await Api.GetPortalPaymentAsync(id, refresh: false, ct);
         if (payment is null) return NotFound();
+        if (payment.NeedsManualConfirmation && !payment.IsFinal && !string.IsNullOrWhiteSpace(payment.PayUrl))
+        {
+            // Lien SasPay fixe : on affiche d'abord le montant exact à saisir et le ticket à indiquer.
+            return View("SasPayLink", new SasPayLinkViewModel(payment.TicketNumber, payment.Amount, payment.PayUrl, payment.Id, null));
+        }
+
         if (payment.IsFinal || !Uri.TryCreate(payment.PayUrl, UriKind.Absolute, out var target) ||
             (target.Scheme != Uri.UriSchemeHttps && target.Scheme != Uri.UriSchemeHttp))
         {
@@ -246,7 +261,7 @@ public sealed class AccountController : Controller
         var order = await Api.GetPortalOrderAsync(payment.OrderId, ct);
         var config = await Api.GetOnlinePaymentConfigAsync(ct);
         if (!payment.IsFinal) ViewData["Refresh"] = "5";
-        return View(new PaymentReturnViewModel(payment, order, config?.Provider == "simulated"));
+        return View(new PaymentReturnViewModel(payment, order, config?.Simulated == true || config?.Provider == "simulated"));
     }
 
     [HttpGet("commandes/{id:int}/recu")]
