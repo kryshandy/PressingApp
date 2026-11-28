@@ -30,6 +30,7 @@ public class PressingDbContext : DbContext
     public DbSet<CashClosing> CashClosings => Set<CashClosing>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<OnlinePayment> OnlinePayments => Set<OnlinePayment>();
+    public DbSet<ItemPhoto> ItemPhotos => Set<ItemPhoto>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -271,6 +272,20 @@ public class PressingDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(p => p.PaymentId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ItemPhoto>(entity =>
+        {
+            entity.HasIndex(p => p.OrderItemId);
+            entity.HasIndex(p => p.StoredFileName).IsUnique();
+            entity.HasOne(p => p.OrderItem)
+                .WithMany(i => i.Photos)
+                .HasForeignKey(p => p.OrderItemId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(p => p.TakenByStaff)
+                .WithMany()
+                .HasForeignKey(p => p.TakenByStaffId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<AppSetting>(entity =>

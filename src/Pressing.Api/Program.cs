@@ -97,6 +97,7 @@ builder.Services.AddReminders(builder.Configuration);
 builder.Services.AddAssistant();
 builder.Services.AddStaffSecurity(databaseOptions.Path);
 builder.Services.AddOnlinePayments(builder.Environment);
+builder.Services.AddItemPhotos(databaseOptions.Path);
 
 if (emailOptions.EffectiveProvider == "resend")
 {
@@ -255,6 +256,7 @@ app.MapWorkshopEndpoints();
 app.MapWorkshopLoadEndpoints();
 app.MapPrintingEndpoints();
 app.MapOnlinePaymentEndpoints();
+app.MapPhotoEndpoints();
 
 await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
 {

@@ -23,7 +23,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         "RESEND_API_KEY", "SMTP_HOST", "SMTP_USER", "SMTP_APP_PASSWORD",
         "REMINDERS_ENABLED", "WHATSAPP_PROVIDER", "BACKUP_SCHEDULE_ENABLED",
         "PAYMENT_PROVIDER", "PAYMENT_SIMULATION_ENABLED", "CAMERPAY_API_TOKEN", "CAMERPAY_WEBHOOK_SECRET",
-        "CAMERPAY_BASE_URL", "ONLINE_PAYMENT_RECONCILE_ENABLED"
+        "CAMERPAY_BASE_URL", "ONLINE_PAYMENT_RECONCILE_ENABLED", "PRESSING_PHOTOS_PATH"
     ];
 
     private readonly Dictionary<string, string?> _previous = new();
@@ -60,6 +60,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("WHATSAPP_PROVIDER", "simulated");
         // Les sauvegardes planifiées sont testées directement (ScheduledBackupTests) : pas de tâche de fond ici.
         Environment.SetEnvironmentVariable("BACKUP_SCHEDULE_ENABLED", "false");
+        Environment.SetEnvironmentVariable("PRESSING_PHOTOS_PATH", PhotosPath);
         // Paiement en ligne : passerelle simulée, jamais le vrai CamerPay (un .env du dépôt ne peut rien y changer).
         Environment.SetEnvironmentVariable("PAYMENT_PROVIDER", "simulated");
         Environment.SetEnvironmentVariable("PAYMENT_SIMULATION_ENABLED", "true");
@@ -79,6 +80,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public string Directory { get; }
     public string DbPath { get; }
+    public string PhotosPath => Path.Combine(Directory, "Photos");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

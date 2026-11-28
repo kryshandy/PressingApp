@@ -80,7 +80,8 @@ public static class Mappings
         item.PickedUpQuantity,
         item.RemainingQuantity,
         item.LineTotal,
-        item.Notes);
+        item.Notes,
+        item.Photos.Count);
 
     public static PaymentDto ToDto(this Payment payment) => new(
         payment.Id,

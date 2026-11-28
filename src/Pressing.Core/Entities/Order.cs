@@ -115,6 +115,8 @@ public class OrderItem
     [MaxLength(500)]
     public string? Notes { get; set; }
 
+    public ICollection<ItemPhoto> Photos { get; set; } = new List<ItemPhoto>();
+
     [NotMapped]
     public decimal LineTotal => (UnitPrice + (IsExpress ? ExpressSupplement : 0m)) * Quantity;
 
