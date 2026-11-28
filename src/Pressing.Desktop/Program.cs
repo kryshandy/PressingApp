@@ -58,19 +58,18 @@ static class Program
     private static int CaptureStationDialogs(string directory)
     {
         Directory.CreateDirectory(directory);
-        (string Name, StationConfig? Config, string? Env)[] cases =
+        (string Name, Func<Form> Create)[] cases =
         {
-            ("station-serveur", null, null),
-            ("station-client", new StationConfig(StationMode.Client, "192.168.1.20", 5180), null)
+            ("station-serveur", () => new StationConfigDialog(null, null)),
+            ("station-client", () => new StationConfigDialog(new StationConfig(StationMode.Client, "192.168.1.20", 5180), null)),
+            ("serveur-config-env", () => new ServerConfigDialog(Path.GetTempPath()))
         };
-        foreach ((string name, StationConfig? config, string? env) in cases)
+        foreach ((string name, Func<Form> create) in cases)
         {
-            using StationConfigDialog dialog = new(config, env)
-            {
-                StartPosition = FormStartPosition.Manual,
-                Location = new Point(-5000, -5000),
-                ShowInTaskbar = false
-            };
+            using Form dialog = create();
+            dialog.StartPosition = FormStartPosition.Manual;
+            dialog.Location = new Point(-5000, -5000);
+            dialog.ShowInTaskbar = false;
             dialog.Show();
             Application.DoEvents();
             Thread.Sleep(400);
@@ -182,6 +181,7 @@ static class Program
     /// <summary>Démarre l'API, le site et ngrok ; les avertissements non bloquants deviennent la note de l'écran de connexion.</summary>
     private static ServerHost StartServer(out string? notice)
     {
+        EnsureServerConfiguration();
         ServerHost host = new(ServerPorts.Api, ServerPorts.Web);
         ServerHost.Current = host;
         using FrmStartup startup = new(host);
@@ -199,6 +199,37 @@ static class Program
         }
 
         return host;
+    }
+
+    /// <summary>
+    /// Paquet installé (dossier api\ à côté de l'exe) sans .env : propose de l'importer ou de continuer avec la configuration
+    /// par défaut. Le choix « par défaut » est mémorisé (un .env déposé plus tard sera pris en compte au lancement suivant).
+    /// </summary>
+    private static void EnsureServerConfiguration()
+    {
+        string installDir = ServerHost.InstallDirectory;
+        string marker = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PressingEclat", "serveur-sans-env.txt");
+        if (!Directory.Exists(Path.Combine(installDir, "api")) || File.Exists(Path.Combine(installDir, ".env")) || File.Exists(marker))
+        {
+            return;
+        }
+
+        using ServerConfigDialog dialog = new(installDir) { StartPosition = FormStartPosition.CenterScreen };
+        if (dialog.ShowDialog() == DialogResult.OK)
+        {
+            EnvFile.LoadFile(Path.Combine(installDir, ".env"));
+            return;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(marker)!);
+            File.WriteAllText(marker, "Configuration par défaut choisie : supprimez ce fichier pour revoir la proposition d'import du .env.");
+        }
+        catch
+        {
+            // La proposition sera simplement refaite au prochain lancement.
+        }
     }
 
     /// <summary>« Arrêter aussi le serveur ? » : Oui arrête (par PID) ce que ce Desktop a lancé ; Non laisse tout tourner.</summary>

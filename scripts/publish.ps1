@@ -29,6 +29,11 @@
   Ne lance pas les tests avant la publication.
 .PARAMETER SansZip
   Ne crée pas l'archive zip.
+.PARAMETER Installeur
+  Exige la création de l'installeur Inno Setup (PressingEclat-Setup-<version>.exe) : échoue si ISCC.exe est introuvable.
+  Sans cette option, l'installeur est créé automatiquement si ISCC.exe est trouvé (PATH ou dossiers d'installation).
+.PARAMETER SansInstalleur
+  Ne crée pas l'installeur, même si Inno Setup est installé.
 .EXAMPLE
   .\scripts\publish.ps1
   .\scripts\publish.ps1 -DependantDuFramework
@@ -41,7 +46,9 @@ param(
     [switch]$AutonomeComplet,
     [switch]$DependantDuFramework,
     [switch]$SansTests,
-    [switch]$SansZip
+    [switch]$SansZip,
+    [switch]$Installeur,
+    [switch]$SansInstalleur
 )
 
 $ErrorActionPreference = 'Stop'
@@ -140,8 +147,9 @@ $lisezMoi = @"
 PRESSING ÉCLAT — INSTALLATION (version $Version)
 ==================================================
 
-Contenu de ce dossier
-  PressingEclat.exe   l'application Windows du personnel (à lancer sur TOUS les postes)
+Contenu de l'archive : PressingEclat-Setup-$Version.exe (installeur), le dossier portable PressingEclat\ et ce fichier.
+Contenu du dossier PressingEclat\
+  PressingEclat.exe  l'application Windows du personnel (à lancer sur TOUS les postes)
   api\                l'API (base de données, e-mails, sauvegardes) : lancée par PressingEclat.exe sur le serveur
   web\                le site web des clients : lancé par PressingEclat.exe sur le serveur
   scripts\            install-service.ps1 : installation avancée en services Windows (facultatif)
@@ -151,9 +159,16 @@ PRÉREQUIS
 $prerequis
 
 1. LE POSTE SERVEUR (un seul ordinateur, allumé pendant les heures d'ouverture)
-  1. Copiez tout le dossier PressingEclat\ sur le poste serveur, par exemple dans C:\PressingEclat\
-     (ou dézippez PressingEclat-$Version-win-x64.zip).
-  2. Copiez .env.example en .env (dans le même dossier que PressingEclat.exe) et ouvrez-le. Vérifiez au minimum :
+  1. Installez : lancez PressingEclat-Setup-$Version.exe (installation pour l'utilisateur courant ou pour tous, au choix),
+     ou copiez le dossier portable PressingEclat\ du zip, par exemple dans C:\PressingEclat\.
+  2. Fichier .env du serveur (clés CamerPay, SasPay, WhatsApp, e-mails, mot de passe administrateur). Il n'est JAMAIS
+     dans le setup ni dans le zip. Trois façons de le fournir, sur le poste SERVEUR uniquement :
+       - dans le setup, page « Fichier de configuration du serveur » : choisissez votre .env (par exemple sur une clé USB) ;
+       - au premier lancement en mode serveur, si aucun .env n'est trouvé, l'application propose « Importer un fichier .env »
+         (ou « Continuer avec la configuration par défaut » : paiements, WhatsApp et e-mails simulés) ;
+       - à la main : copiez .env.example en .env, dans le même dossier que PressingEclat.exe, puis complétez-le.
+     Un .env déjà présent n'est jamais écrasé (une mise à jour conserve la configuration) ni supprimé à la désinstallation.
+     Il reste modifiable à la main ; Paramètres, « Serveur et webhooks » affiche son emplacement. Vérifiez au minimum :
        PRESSING_ADMIN_PASSWORD   un mot de passe long et unique (lu une seule fois, à la création de la base)
        PRESSING_SEED_DEMO=false  pas de données de démonstration en production
        BACKUP_COPY_PATH          un second disque ou une clé USB pour la copie des sauvegardes
@@ -172,7 +187,9 @@ $prerequis
   Le serveur doit garder la même adresse : réservez-la dans le routeur.
 
 2. LES AUTRES POSTES (comptoir)
-  1. Copiez PressingEclat.exe seul sur le poste (le dossier api\ et web\ n'y sont pas nécessaires).
+  Un poste client n'a JAMAIS besoin de fichier .env : seulement l'adresse du serveur, enregistrée par l'application.
+  1. Installez avec le setup (laissez vide la page « Fichier de configuration du serveur »), ou copiez PressingEclat.exe seul
+     sur le poste (les dossiers api\ et web\ n'y sont pas nécessaires).
   2. Lancez-le. Dans « Configuration du poste », choisissez « Se connecter au serveur », saisissez l'adresse IP (ou le nom)
      du poste serveur et le port (5180), cliquez « Tester la connexion » (message vert attendu), puis « Enregistrer ».
   3. Pour changer plus tard : écran de connexion, lien « Changer de serveur ».
@@ -226,11 +243,45 @@ $lisezMoi = ($lisezMoi -replace "`r`n", "`n") -replace "`n", "`r`n"
 $interdits = @(Get-ChildItem $cible -Recurse -Force -File | Where-Object { $_.Name -in @('.env', '.env.local', 'jwt.key') -or $_.Extension -in @('.db', '.db-wal', '.db-shm') })
 if ($interdits.Count -gt 0) { throw "Fichier sensible dans la livraison : $($interdits[0].FullName)" }
 
+# Installeur Inno Setup (facultatif) : le setup ne contient que le dossier publié (donc jamais de .env).
+$setup = Join-Path $versionDossier "PressingEclat-Setup-$Version.exe"
+$iscc = $null
+if (-not $SansInstalleur) {
+    $candidats = @(
+        (Get-Command ISCC.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1),
+        (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe'),
+        (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+        (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+    ) | Where-Object { $_ -and (Test-Path $_) }
+    $iscc = $candidats | Select-Object -First 1
+    if (-not $iscc -and $Installeur) { throw "Inno Setup (ISCC.exe) est introuvable : installez-le (https://jrsoftware.org/isdl.php) ou retirez -Installeur." }
+}
+if ($iscc) {
+    Write-Host "==> Installeur Inno Setup" -ForegroundColor Cyan
+    & $iscc "/DAppVersion=$Version" "/DSourceDir=$cible" "/DOutputDir=$versionDossier" "/Q" (Join-Path $root 'installer\PressingEclat.iss')
+    if ($LASTEXITCODE -ne 0) { throw "La compilation de l'installeur a échoué." }
+} elseif (-not $SansInstalleur) {
+    Write-Host "    Inno Setup introuvable : installeur non créé (voir LISEZMOI / README, section Déploiement)." -ForegroundColor Yellow
+}
+
 if (-not $SansZip) {
+    # Archive finale : setup (si créé), dossier portable PressingEclat\ et LISEZMOI à la racine.
     Write-Host "==> Archive zip" -ForegroundColor Cyan
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     if (Test-Path $zip) { Remove-Item -Force $zip }
-    [System.IO.Compression.ZipFile]::CreateFromDirectory($cible, $zip, [System.IO.Compression.CompressionLevel]::Optimal, $true)
+    # Entrées écrites une à une avec des « / » (Windows PowerShell 5.1 écrirait des « \ », non standard).
+    $archive = [System.IO.Compression.ZipFile]::Open($zip, 'Create')
+    try {
+        $prefixe = $cible.TrimEnd('\') + '\'
+        foreach ($fichier in Get-ChildItem $cible -Recurse -File -Force) {
+            $nom = 'PressingEclat/' + $fichier.FullName.Substring($prefixe.Length).Replace('\', '/')
+            [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $fichier.FullName, $nom, [System.IO.Compression.CompressionLevel]::Optimal)
+        }
+        [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, (Join-Path $cible 'LISEZMOI-INSTALLATION.txt'), 'LISEZMOI-INSTALLATION.txt')
+        if (Test-Path $setup) {
+            [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $setup, (Split-Path $setup -Leaf), [System.IO.Compression.CompressionLevel]::NoCompression)
+        }
+    } finally { $archive.Dispose() }
 }
 
 $octets = (Get-ChildItem $cible -Recurse -File | Measure-Object -Property Length -Sum).Sum
@@ -242,4 +293,5 @@ foreach ($p in $projets) {
 }
 $exe = Get-Item (Join-Path $cible 'PressingEclat.exe')
 Write-Host ("  {0,-8} {1,8:N1} Mo (PressingEclat.exe)" -f 'desktop', ($exe.Length / 1MB))
+if (Test-Path $setup) { Write-Host ("  setup    {0,8:N1} Mo ({1})" -f ((Get-Item $setup).Length / 1MB), $setup) }
 if (-not $SansZip) { Write-Host ("  zip      {0,8:N1} Mo ({1})" -f ((Get-Item $zip).Length / 1MB), $zip) }

@@ -817,8 +817,25 @@ public sealed class SettingsView : BaseView
     private readonly InputBox _sasPayUrl = new() { ReadOnly = true, PlaceholderText = "Adresse du webhook SasPay" };
     private readonly TextLabel _webhookWarning = new() { Wrap = true, ForeColor = Theme.Amber, Font = Theme.F(9.5f), Visible = false };
 
+    private readonly ActionBar _envActions = new(alignRight: false);
+
     private Control BuildServerPage()
     {
+        FlatButton openFolder = new() { Text = "Ouvrir le dossier du .env", Kind = ButtonKind.Secondary, IconGlyph = Icons.Pdf };
+        openFolder.Click += (_, _) =>
+        {
+            try
+            {
+                string env = Path.Combine(ServerHost.InstallDirectory, ".env");
+                Process.Start(new ProcessStartInfo("explorer.exe", File.Exists(env) ? $"/select,\"{env}\"" : $"\"{ServerHost.InstallDirectory}\"") { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                AppDialogs.Error(this, "Le dossier n'a pas pu être ouvert : " + ex.Message);
+            }
+        };
+        _envActions.Add(openFolder);
+        _envActions.Visible = false;
         TextLabel help = new()
         {
             Text = "Déclarez ces adresses dans les tableaux de bord CamerPay et SasPay pour être prévenu immédiatement d'un paiement. " +
@@ -828,7 +845,7 @@ public sealed class SettingsView : BaseView
             Font = Theme.F(9.5f)
         };
         return ScrollPage(
-            Card("Ce poste", "Mode du poste et état des composants lancés par le Desktop.", _serverState),
+            Card("Ce poste", "Mode du poste et état des composants lancés par le Desktop.", new VStack(16).Add(_serverState).Add(_envActions)),
             Card("Webhook CamerPay", "Adresse complète à déclarer dans le tableau de bord CamerPay.", WebhookBlock(_camerPayUrl, "CamerPay")),
             Card("Webhook SasPay", "Adresse complète à déclarer dans le tableau de bord SasPay.", WebhookBlock(_sasPayUrl, "SasPay")),
             new VStack(8).Add(_webhookWarning).Add(help));
@@ -871,6 +888,9 @@ public sealed class SettingsView : BaseView
         else
         {
             _serverState.Add("Mode du poste", "Serveur du pressing", Theme.Accent, true);
+            string envFile = Path.Combine(ServerHost.InstallDirectory, ".env");
+            _serverState.Add("Fichier .env", File.Exists(envFile) ? envFile : "Absent : configuration par défaut (" + envFile + ")");
+            _envActions.Visible = true;
             _serverState.Add("API", Describe(server.Api, $"port {server.ApiPort}"), Colour(server.Api));
             _serverState.Add("Site web", Describe(server.Web, $"port {server.WebPort}"), Colour(server.Web));
             _serverState.Add("ngrok", server.Ngrok == ComponentState.Disabled
