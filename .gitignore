@@ -33,3 +33,7 @@ Thumbs.db
 
 run/
 dataprotection-keys/
+
+# Photos des articles (données des clients, jamais dans le dépôt)
+Photos/
+/photos/

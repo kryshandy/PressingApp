@@ -96,6 +96,8 @@ builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddReminders(builder.Configuration);
 builder.Services.AddAssistant();
 builder.Services.AddStaffSecurity(databaseOptions.Path);
+builder.Services.AddOnlinePayments(builder.Environment);
+builder.Services.AddItemPhotos(databaseOptions.Path);
 
 if (emailOptions.EffectiveProvider == "resend")
 {
@@ -166,6 +168,15 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions
         {
             PermitLimit = 12,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+    options.AddPolicy("webhook", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 120,
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0,
             AutoReplenishment = true
@@ -244,6 +255,8 @@ app.MapCashClosingEndpoints();
 app.MapWorkshopEndpoints();
 app.MapWorkshopLoadEndpoints();
 app.MapPrintingEndpoints();
+app.MapOnlinePaymentEndpoints();
+app.MapPhotoEndpoints();
 
 await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
 {

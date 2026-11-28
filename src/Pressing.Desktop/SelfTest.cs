@@ -3,6 +3,7 @@ using System.Text;
 using Pressing.Client;
 using Pressing.Core;
 using Pressing.Core.Dtos;
+using Pressing.Core.Entities;
 using Pressing.Core.Security;
 using Pressing.Desktop.Dialogs;
 using Pressing.Desktop.Forms;
@@ -893,6 +894,116 @@ internal static class SelfTest
             await Capture(dashboard, screensDir, "view-dashboard-satisfaction");
             hostForm.Controls.Remove(dashboard);
             dashboard.Dispose();
+        });
+
+        await Step("Paiement en ligne (passerelle simulée) : encaissement unique, relectures répétées, affichage dans le détail", async () =>
+        {
+            using PressingApiClient portal = new(apiUrl);
+            await portal.LoginClientAsync("+225 07 11 22 33 44", "Client@2026!");
+            OnlinePaymentConfigDto? config = await portal.GetOnlinePaymentConfigAsync();
+            if (config is not { Enabled: true, Provider: "simulated" })
+            {
+                Write("       paiement en ligne simulé non activé sur cette API : étape ignorée");
+                return;
+            }
+
+            OrderSummaryDto target = (await portal.GetPortalOrdersAsync())!.First(o => o.Balance > 0 && o.Status != OrderStatus.Cancelled);
+            StartOnlinePaymentResponse? started = await portal.StartPortalPaymentAsync(target.Id, "orange_money");
+            Check(started is not null && !string.IsNullOrWhiteSpace(started.PayUrl), "adresse de paiement attendue");
+            OnlinePaymentDto? paid = await portal.GetPortalPaymentAsync(started!.Id);
+            Check(paid is { Status: OnlinePaymentStatus.Completed }, "paiement simulé non confirmé");
+            await portal.GetPortalPaymentAsync(started.Id);
+            await api.CheckOnlinePaymentAsync(started.Id);
+
+            OrderDto detail = (await api.GetOrderAsync(target.Id))!;
+            Check(detail.Payments.Count(p => p.Method == PaymentMethod.MobileMoney && p.Reference == paid!.TransactionUuid) == 1,
+                "un seul encaissement Mobile Money attendu");
+            Check(detail.Balance == 0, "commande soldée attendue");
+            List<OnlinePaymentDto> online = (await api.GetOrderOnlinePaymentsAsync(target.Id))!;
+            Check(online.Count == 1 && online[0].PaymentId is not null, "paiement en ligne rattaché");
+            Check((await api.GetOnlinePaymentsAsync())!.Total >= 1, "liste des paiements en ligne");
+
+            OrderDetailView view = new(fake, target.Id);
+            hostForm.Controls.Add(view);
+            view.Dock = DockStyle.Fill;
+            await view.LoadAsync();
+            await Capture(view, screensDir, "view-order-detail-online-payment");
+            hostForm.Controls.Remove(view);
+            view.Dispose();
+        });
+
+        await Step("Photos des articles : ajout, refus, vignettes, agrandissement, droits et suppression", async () =>
+        {
+            OrderDto target = (await api.GetOrderAsync(order.Id))!;
+            OrderItemDto item = target.Items[0];
+            byte[] ImagePng(string text, Color from, Color to)
+            {
+                using Bitmap bitmap = new(640, 420);
+                using (Graphics g = Graphics.FromImage(bitmap))
+                using (System.Drawing.Drawing2D.LinearGradientBrush brush = new(new Rectangle(0, 0, 640, 420), from, to, 45f))
+                using (Font font = new("Segoe UI", 28f, FontStyle.Bold))
+                {
+                    g.FillRectangle(brush, 0, 0, 640, 420);
+                    g.DrawString(text, font, Brushes.White, 30, 170);
+                }
+
+                using MemoryStream stream = new();
+                bitmap.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
+                return stream.ToArray();
+            }
+
+            ItemPhotoDto first = (await api.UploadItemPhotoAsync(target.Id, item.Id, ImagePng("Tache de vin", Color.DarkSlateBlue, Color.Firebrick), "tache.png", "tache de vin"))!;
+            Check(first.ContentType == "image/png" && first.Caption == "tache de vin", "photo enregistrée avec sa légende");
+            try
+            {
+                await api.UploadItemPhotoAsync(target.Id, item.Id, Encoding.ASCII.GetBytes("pas une image"), "faux.jpg");
+                Check(false, "un fichier qui n'est pas une image doit être refusé");
+            }
+            catch (ApiException ex)
+            {
+                Check(ex.StatusCode == System.Net.HttpStatusCode.BadRequest, "fichier non image : 400 attendu");
+            }
+
+            using PressingApiClient cashier = new(apiUrl);
+            await cashier.LoginStaffAsync("caisse", "Caisse@2026!");
+            try
+            {
+                await cashier.DeletePhotoAsync(first.Id);
+                Check(false, "la suppression d'une photo est réservée au responsable");
+            }
+            catch (ApiException ex)
+            {
+                Check(ex.IsForbidden, "caissier : 403 attendu à la suppression");
+            }
+
+            string temp = Path.Combine(Path.GetTempPath(), "pressing-selftest-photo-" + Guid.NewGuid().ToString("N") + ".png");
+            await File.WriteAllBytesAsync(temp, ImagePng("Accroc manche", Color.DarkGreen, Color.Goldenrod));
+            try
+            {
+                OrderDto withPhoto = (await api.GetOrderAsync(target.Id))!;
+                Check(withPhoto.Items[0].PhotoCount == 1, "compteur de photos de l'article");
+                using PhotosDialog dialog = new(api, withPhoto, withPhoto.Items[0], true);
+                await dialog.LoadAsync();
+                Check(dialog.PhotoCount == 1, "le dialogue affiche la photo existante");
+                await dialog.AddFilesAsync(new[] { temp });
+                Check(dialog.PhotoCount == 2 && dialog.Changed, "ajout depuis un fichier par le dialogue");
+                await Capture(dialog, screensDir, "dialog-photos");
+            }
+            finally
+            {
+                File.Delete(temp);
+            }
+
+            OrderDetailView view = new(fake, target.Id);
+            hostForm.Controls.Add(view);
+            view.Dock = DockStyle.Fill;
+            await view.LoadAsync();
+            await Capture(view, screensDir, "view-order-detail-photos");
+            hostForm.Controls.Remove(view);
+            view.Dispose();
+
+            await api.DeletePhotoAsync(first.Id);
+            Check((await api.GetItemPhotosAsync(target.Id, item.Id))!.Count == 1, "une photo supprimée, une conservée");
         });
 
         // Coque complète à plusieurs tailles de fenêtre (px logiques, DESIGN.md §6) : PRESSING_TEST_SIZES="1280x760,1600x900".

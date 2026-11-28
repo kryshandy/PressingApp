@@ -421,6 +421,54 @@ namespace Pressing.Core.Data.Migrations
                     b.ToTable("Feedbacks");
                 });
 
+            modelBuilder.Entity("Pressing.Core.Entities.ItemPhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Caption")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("OrderItemId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TakenByName")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("TakenByStaffId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderItemId");
+
+                    b.HasIndex("StoredFileName")
+                        .IsUnique();
+
+                    b.HasIndex("TakenByStaffId");
+
+                    b.ToTable("ItemPhotos");
+                });
+
             modelBuilder.Entity("Pressing.Core.Entities.LoyaltyTransaction", b =>
                 {
                     b.Property<int>("Id")
@@ -455,6 +503,83 @@ namespace Pressing.Core.Data.Migrations
                     b.HasIndex("OrderId");
 
                     b.ToTable("LoyaltyTransactions");
+                });
+
+            modelBuilder.Entity("Pressing.Core.Entities.OnlinePayment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ClientId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("InvoiceId")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastCheckedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Method")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PayUrl")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("PaymentId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Pending");
+
+                    b.Property<string>("TransactionUuid")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("InvoiceId")
+                        .IsUnique();
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("PaymentId")
+                        .IsUnique();
+
+                    b.HasIndex("TransactionUuid")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.ToTable("OnlinePayments");
                 });
 
             modelBuilder.Entity("Pressing.Core.Entities.Order", b =>
@@ -1010,6 +1135,24 @@ namespace Pressing.Core.Data.Migrations
                     b.Navigation("Order");
                 });
 
+            modelBuilder.Entity("Pressing.Core.Entities.ItemPhoto", b =>
+                {
+                    b.HasOne("Pressing.Core.Entities.OrderItem", "OrderItem")
+                        .WithMany("Photos")
+                        .HasForeignKey("OrderItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Pressing.Core.Entities.StaffUser", "TakenByStaff")
+                        .WithMany()
+                        .HasForeignKey("TakenByStaffId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("OrderItem");
+
+                    b.Navigation("TakenByStaff");
+                });
+
             modelBuilder.Entity("Pressing.Core.Entities.LoyaltyTransaction", b =>
                 {
                     b.HasOne("Pressing.Core.Entities.Client", "Client")
@@ -1026,6 +1169,32 @@ namespace Pressing.Core.Data.Migrations
                     b.Navigation("Client");
 
                     b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("Pressing.Core.Entities.OnlinePayment", b =>
+                {
+                    b.HasOne("Pressing.Core.Entities.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Pressing.Core.Entities.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Pressing.Core.Entities.Payment", "Payment")
+                        .WithMany()
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Client");
+
+                    b.Navigation("Order");
+
+                    b.Navigation("Payment");
                 });
 
             modelBuilder.Entity("Pressing.Core.Entities.Order", b =>
@@ -1168,6 +1337,11 @@ namespace Pressing.Core.Data.Migrations
                     b.Navigation("Payments");
 
                     b.Navigation("Pickups");
+                });
+
+            modelBuilder.Entity("Pressing.Core.Entities.OrderItem", b =>
+                {
+                    b.Navigation("Photos");
                 });
 
             modelBuilder.Entity("Pressing.Core.Entities.Pickup", b =>

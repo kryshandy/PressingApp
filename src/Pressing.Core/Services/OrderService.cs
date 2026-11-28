@@ -687,6 +687,7 @@ public class OrderService
         .Include(o => o.Client)
         .Include(o => o.CreatedByStaff)
         .Include(o => o.Items).ThenInclude(i => i.Category)
+        .Include(o => o.Items).ThenInclude(i => i.Photos)
         .Include(o => o.Payments).ThenInclude(p => p.StaffUser)
         .Include(o => o.Pickups).ThenInclude(p => p.StaffUser)
         .Include(o => o.Pickups).ThenInclude(p => p.Items).ThenInclude(i => i.OrderItem).ThenInclude(i => i.Category);

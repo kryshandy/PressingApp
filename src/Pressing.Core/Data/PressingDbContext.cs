@@ -29,6 +29,8 @@ public class PressingDbContext : DbContext
     public DbSet<ReminderLog> ReminderLogs => Set<ReminderLog>();
     public DbSet<CashClosing> CashClosings => Set<CashClosing>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
+    public DbSet<OnlinePayment> OnlinePayments => Set<OnlinePayment>();
+    public DbSet<ItemPhoto> ItemPhotos => Set<ItemPhoto>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -247,6 +249,42 @@ public class PressingDbContext : DbContext
             entity.HasOne<StaffUser>()
                 .WithMany()
                 .HasForeignKey(c => c.ValidatedByStaffId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<OnlinePayment>(entity =>
+        {
+            entity.Property(p => p.Status).HasConversion<string>().HasDefaultValue(OnlinePaymentStatus.Pending);
+            entity.HasIndex(p => p.InvoiceId).IsUnique();
+            entity.HasIndex(p => p.TransactionUuid).IsUnique();
+            // Un paiement en ligne ne produit qu'un seul encaissement.
+            entity.HasIndex(p => p.PaymentId).IsUnique();
+            entity.HasIndex(p => new { p.Status, p.CreatedAt });
+            entity.HasOne(p => p.Order)
+                .WithMany()
+                .HasForeignKey(p => p.OrderId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(p => p.Client)
+                .WithMany()
+                .HasForeignKey(p => p.ClientId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(p => p.Payment)
+                .WithMany()
+                .HasForeignKey(p => p.PaymentId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ItemPhoto>(entity =>
+        {
+            entity.HasIndex(p => p.OrderItemId);
+            entity.HasIndex(p => p.StoredFileName).IsUnique();
+            entity.HasOne(p => p.OrderItem)
+                .WithMany(i => i.Photos)
+                .HasForeignKey(p => p.OrderItemId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(p => p.TakenByStaff)
+                .WithMany()
+                .HasForeignKey(p => p.TakenByStaffId)
                 .OnDelete(DeleteBehavior.SetNull);
         });
 

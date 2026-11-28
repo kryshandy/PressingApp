@@ -23,6 +23,8 @@ Les trois partagent **la même base SQLite** à travers l'API : un dépôt enreg
 - **Suivi des articles** : statut individuel *Déposé → En traitement → Prêt → Retiré* (couleurs bleu, orange, vert, gris) ; le statut de la commande se déduit de ses articles.
 - **Paiements** en plusieurs fois (espèces, Mobile Money, carte, virement), solde calculé automatiquement.
 - **Retraits** totaux ou **partiels** (choix des articles et quantités), avec encaissement du reste ; retrait refusé tant que le solde n'est pas réglé (paramétrable).
+- **Photos des défauts** au dépôt (taches, accrocs) : ajout depuis le détail de commande (fichiers ou glisser-déposer, légende), visibles du client ; le reçu PDF en indique le nombre (§7.3).
+- **Paiement en ligne** du solde par le client (Orange Money, MTN MoMo via CamerPay) : encaissement automatique, une seule fois (§6.7).
 - **Reçu PDF** (A5, QR code) à imprimer ou envoyer par e-mail.
 - **Caisse** : encaissements de la période par mode de paiement ; **clôture de caisse journalière** (« Z de caisse ») : fond de caisse, espèces comptées, écart calculé en direct (commentaire obligatoire en cas d'écart), validation par un Manager ou un Administrateur (la clôture validée n'est plus modifiable), historique et PDF. **Impayés** : liste et total des soldes.
 - **Tarifs** : grille catégorie × service, supplément express, délai.
@@ -287,7 +289,7 @@ automatiques voulus (confirmation, commande prête, reçu).
 - Pour tout couper : `REMINDERS_ENABLED=false`.
 
 Pas encore disponibles (v3 en cours, voir `docs/Bilan-integration-et-attentes.pdf`) : l'assistant vocal IA, les
-étiquettes QR, le ticket thermique, la clôture de caisse et le paiement en ligne.
+étiquettes QR, le ticket thermique et la clôture de caisse. Le paiement en ligne est décrit en 6.7.
 
 ### 6.6 Dépannage
 
@@ -300,6 +302,58 @@ Pas encore disponibles (v3 en cours, voir `docs/Bilan-integration-et-attentes.pd
 | Les e-mails restent « simulés » | aucune clé Resend ni hôte SMTP dans `.env`, ou API non redémarrée après la modification |
 | Le mot de passe admin du `.env` ne marche pas | la base existait déjà : le mot de passe n'est lu qu'à sa création ; changez-le dans Desktop → **Mon compte** |
 | `dotnet` introuvable ou « SDK not found » | installer le .NET SDK 10+ puis rouvrir le terminal |
+
+### 6.7 Paiement en ligne CamerPay (Orange Money, MTN MoMo)
+
+Un client peut payer le **solde** d'une commande depuis son espace (bouton « Payer le solde en ligne », page
+`/compte/commandes/<n>`). Le paiement est traité par l'agrégateur **CamerPay** ; Pressing Éclat ne voit jamais de numéro de carte
+ni de code secret. Quand CamerPay confirme, un paiement **Mobile Money** normal apparaît dans la commande (caisse, reçu,
+points de fidélité), encaissé « Paiement en ligne », **une seule fois** même si l'information arrive plusieurs fois.
+
+**Configuration** (fichier `.env`, redémarrer l'API ensuite ; toutes les variables sont dans `.env.example`) :
+
+| Variable | Rôle |
+| --- | --- |
+| `PAYMENT_PROVIDER` | `simulated` (défaut : démonstration, aucun argent) ou `camerpay` |
+| `CAMERPAY_BASE_URL` | `https://camerpay.biz/api` (le suffixe `/api` est ajouté s'il manque) |
+| `CAMERPAY_API_TOKEN` | jeton d'API du compte marchand (**sandbox** pour les essais). Jamais dans Git |
+| `CAMERPAY_WEBHOOK_SECRET` | secret HMAC du webhook (tableau de bord CamerPay). Sans lui, le webhook est refusé (503) |
+| `CAMERPAY_CURRENCY` | `XAF` |
+| `CAMERPAY_INVOICE_PREFIX` | préfixe facultatif des identifiants de facture si plusieurs bases partagent le compte |
+| `ONLINE_PAYMENT_RECONCILE_ENABLED` | `true` (défaut) : relecture automatique toutes les 2 min |
+| `PAYMENT_SIMULATION_ENABLED` | `true` autorise `simulated` hors développement (démonstration) ; jamais en production |
+
+Le bouton n'apparaît que si le paiement en ligne est utilisable : `camerpay` avec un jeton, ou `simulated` en développement.
+En mode `simulated`, la page de retour confirme tout de suite le paiement (« mode démonstration »).
+
+**Deux façons de savoir qu'un paiement est confirmé** (le Desktop et le site affichent le même résultat) :
+
+1. **Relecture du statut** (sans rien exposer sur Internet, suffisante en local) : à l'arrivée du client sur la page de retour,
+   toutes les 2 minutes en tâche de fond (paiements en attente de moins de 24 h) et à la demande avec le bouton
+   **Vérifier le paiement en ligne** du détail de commande (Desktop).
+2. **Webhook** (confirmation immédiate) : CamerPay appelle `POST <PRESSING_PUBLIC_API_URL>/api/public/payments/camerpay/webhook`.
+   Cela exige une adresse **publique en https** (reverse proxy du serveur, ou tunnel `cloudflared` / `ngrok` en essai). Dans le
+   tableau de bord CamerPay, générez le **secret HMAC** et copiez-le dans `CAMERPAY_WEBHOOK_SECRET`. Chaque appel est signé :
+   HMAC-SHA256 hexadécimal minuscule de `uuid|invoice_id|status|amount` ; l'API compare à temps constant, refuse (401) toute
+   signature fausse et répond `200 OK` immédiatement quand elle est valide. Un même événement rejoué ne crée jamais un
+   deuxième paiement.
+
+**Adresses envoyées à CamerPay** : retour du client `PRESSING_WEB_URL/compte/paiements/<n>/retour` et webhook
+`PRESSING_PUBLIC_API_URL/api/public/payments/camerpay/webhook`. Vérifié en sandbox le 28/11/2026 : CamerPay **accepte**
+des adresses `http://localhost…` à la création du paiement (aucun refus 422) ; seuls le retour automatique du navigateur et le
+webhook ne peuvent pas atteindre un poste local. Si votre compte les refuse (message « merci de fournir des adresses https
+publiques » dans le site), lancez un tunnel et mettez son adresse dans `PRESSING_WEB_URL` et `PRESSING_PUBLIC_API_URL`.
+
+**Cas particuliers gérés** : un paiement « échec » puis « confirmé » (reprise côté opérateur) est encaissé une fois ; un montant
+reçu inférieur au montant demandé n'est **pas** encaissé (statut « Montant insuffisant » et alerte au personnel) ; un paiement
+reçu alors que la commande a été soldée autrement n'est pas encaissé une seconde fois (alerte « à rembourser ») ; un paiement
+remboursé chez CamerPay déclenche une alerte (le remboursement en caisse reste manuel). Montants Orange/MTN : 100 à 1 000 000 XAF.
+
+**Essai en sandbox** : la page de simulation de CamerPay (`/sandbox/simulate/…`) est protégée par une vérification de
+navigateur de l'hébergeur qui bloque les navigateurs automatisés : le scénario de bout en bout
+(`tests/Pressing.E2E/CamerPaySandboxTests.cs`, uniquement si `CAMERPAY_API_TOKEN` est défini, jamais en CI) s'arrête alors après
+la création du paiement ; avec `SANDBOX_HANDOFF_DIR`, il dépose l'adresse à ouvrir dans un navigateur ordinaire, où l'on clique
+« Simuler un paiement réussi » ou « Simuler un échec », puis il vérifie l'encaissement unique.
 
 ## 7. Données et sauvegardes
 
@@ -350,6 +404,19 @@ nom `pressing-auto-AAAAMMJJ-HHmmss.db`. Réglages dans le `.env` (modèle : `.en
 Procédure testée sur une base jetable (28/11/2026) : base de démonstration (8 clients) → sauvegarde via l'API →
 ajout d'un client (9) → arrêt de l'API → remplacement de `pressing.db` par la sauvegarde, suppression de `-wal`/`-shm` →
 redémarrage : **8 clients**, le client ajouté après la sauvegarde a disparu, comme attendu.
+
+### 7.3 Photos des articles au dépôt
+
+Depuis le détail d'une commande (Desktop), sélectionnez un article puis **Photos** : ajout par sélection de fichiers ou **glisser-déposer**,
+légende facultative (« tache de vin », « accroc manche »), vignettes, agrandissement (double-clic) et suppression (Manager / Admin). À créer
+**juste après le dépôt** : l'écran Nouveau dépôt ne prend pas de photos. Le client les retrouve dans le détail de sa commande sur le site, et le reçu PDF
+indique « N photo(s) de l'état au dépôt » pour chaque article concerné. Formats JPEG, PNG et WEBP vérifiés par leur contenu, 5 Mo et 10 photos par article au
+maximum ; les images sont stockées telles quelles (pas de redimensionnement côté serveur).
+
+- **Où** : `PRESSING_PHOTOS_PATH`, par défaut le dossier `Photos` à côté de `pressing.db` (jamais dans le dépôt Git).
+- **Sauvegardes** : la sauvegarde de la base (7.1) **n'inclut pas** les photos. Copiez le dossier `Photos` en même temps que la sauvegarde (ou
+  placez-le dans un dossier déjà synchronisé) ; sans lui, les lignes restent en base mais les images s'affichent comme introuvables.
+- **Vie privée** : une photo n'est visible que du personnel connecté et du client propriétaire de la commande.
 
 ## 8. Architecture
 

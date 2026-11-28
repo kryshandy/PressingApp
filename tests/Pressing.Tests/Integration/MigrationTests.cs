@@ -176,6 +176,74 @@ public sealed class MigrationTests : IDisposable
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 
+    [Fact]
+    public async Task Base_a_EnqueteSatisfaction_passe_a_PaiementEnLigne_sans_perte()
+    {
+        await using (var previous = NewContext())
+        {
+            string target = previous.Database.GetMigrations().Single(m => m.EndsWith("_EnqueteSatisfaction", StringComparison.Ordinal));
+            await previous.GetService<IMigrator>().MigrateAsync(target);
+        }
+
+        await InsertClientAsync();
+        await ExecuteAsync("INSERT INTO Orders (TicketNumber, ClientId, CreatedAt, DueDate, Status, DeliveryType, DeliveryFee, Subtotal, ExpressTotal, DiscountAmount, PromotionDiscount, LoyaltyPointsRedeemed, LoyaltyDiscount, Total, PaidAmount, IsExpress, UpdatedAt) " +
+                           "VALUES ('PRESS-2026-00001', 1, '2026-11-02 09:00:00', '2026-11-05 09:00:00', 'Deposited', 'StorePickup', 0, 500000, 0, 0, 0, 0, 0, 500000, 100000, 0, '2026-11-02 09:00:00');");
+
+        await InitializeAsync();
+
+        await using var db = NewContext();
+        Assert.Contains(await db.Database.GetAppliedMigrationsAsync(), m => m.EndsWith("_PaiementEnLigne", StringComparison.Ordinal));
+        Assert.Empty(await db.Database.GetPendingMigrationsAsync());
+        Order order = await db.Orders.SingleAsync();
+        Assert.Equal(5000m, order.Total);
+        Assert.Equal(1000m, order.PaidAmount);
+        Assert.Empty(await db.OnlinePayments.ToListAsync());
+
+        // Statut par défaut « Pending » (jamais ""), identifiant de facture et transaction uniques.
+        await ExecuteAsync("INSERT INTO OnlinePayments (OrderId, ClientId, Amount, InvoiceId, TransactionUuid, CreatedAt, UpdatedAt) " +
+                           "VALUES (1, 1, 400000, 'PRESS-2026-00001-P01', 'uuid-1', '2026-11-02 10:00:00', '2026-11-02 10:00:00');");
+        Assert.Equal(OnlinePaymentStatus.Pending, (await db.OnlinePayments.AsNoTracking().SingleAsync()).Status);
+        await Assert.ThrowsAnyAsync<SqliteException>(() => ExecuteAsync(
+            "INSERT INTO OnlinePayments (OrderId, ClientId, Amount, InvoiceId, CreatedAt, UpdatedAt) " +
+            "VALUES (1, 1, 1, 'PRESS-2026-00001-P01', '2026-11-02 10:00:00', '2026-11-02 10:00:00');"));
+        await Assert.ThrowsAnyAsync<SqliteException>(() => ExecuteAsync(
+            "INSERT INTO OnlinePayments (OrderId, ClientId, Amount, InvoiceId, TransactionUuid, CreatedAt, UpdatedAt) " +
+            "VALUES (1, 1, 1, 'PRESS-2026-00001-P02', 'uuid-1', '2026-11-02 10:00:00', '2026-11-02 10:00:00');"));
+    }
+
+    [Fact]
+    public async Task Base_a_PaiementEnLigne_passe_a_PhotosArticles_sans_perte()
+    {
+        await using (var previous = NewContext())
+        {
+            string target = previous.Database.GetMigrations().Single(m => m.EndsWith("_PaiementEnLigne", StringComparison.Ordinal));
+            await previous.GetService<IMigrator>().MigrateAsync(target);
+        }
+
+        await InsertClientAsync();
+        await ExecuteAsync("INSERT INTO Orders (TicketNumber, ClientId, CreatedAt, DueDate, Status, DeliveryType, DeliveryFee, Subtotal, ExpressTotal, DiscountAmount, PromotionDiscount, LoyaltyPointsRedeemed, LoyaltyDiscount, Total, PaidAmount, IsExpress, UpdatedAt) " +
+                           "VALUES ('PRESS-2026-00001', 1, '2026-11-02 09:00:00', '2026-11-05 09:00:00', 'Deposited', 'StorePickup', 0, 500000, 0, 0, 0, 0, 0, 500000, 100000, 0, '2026-11-02 09:00:00');");
+        await ExecuteAsync("INSERT INTO OnlinePayments (OrderId, ClientId, Amount, InvoiceId, TransactionUuid, CreatedAt, UpdatedAt) " +
+                           "VALUES (1, 1, 400000, 'PRESS-2026-00001-P01', 'uuid-1', '2026-11-02 10:00:00', '2026-11-02 10:00:00');");
+
+        await InitializeAsync();
+
+        await using var db = NewContext();
+        Assert.Contains(await db.Database.GetAppliedMigrationsAsync(), m => m.EndsWith("_PhotosArticles", StringComparison.Ordinal));
+        Assert.Empty(await db.Database.GetPendingMigrationsAsync());
+        Assert.Equal(5000m, (await db.Orders.SingleAsync()).Total);
+        Assert.Equal("uuid-1", (await db.OnlinePayments.SingleAsync()).TransactionUuid);
+        Assert.Empty(await db.ItemPhotos.ToListAsync());
+
+        // Le nom de fichier stocké est unique.
+        await ExecuteAsync("INSERT INTO OrderItems (OrderId, CategoryId, ServiceType, Quantity, UnitPrice, ExpressSupplement, IsExpress, Status, PickedUpQuantity) " +
+                           "SELECT 1, Id, 'Washing', 1, 100000, 0, 0, 'Deposited', 0 FROM Categories LIMIT 1;");
+        const string columns = "OrderItemId, StoredFileName, ContentType, SizeBytes, CreatedAt";
+        await ExecuteAsync($"INSERT INTO ItemPhotos ({columns}) VALUES (1, 'a.jpg', 'image/jpeg', 10, '2026-11-02 10:00:00');");
+        await Assert.ThrowsAnyAsync<SqliteException>(() =>
+            ExecuteAsync($"INSERT INTO ItemPhotos ({columns}) VALUES (1, 'a.jpg', 'image/jpeg', 10, '2026-11-02 10:00:00');"));
+    }
+
     /// <summary>Une ligne insérée sans statut reçoit « Draft » (jamais ""), et l'index unique ne vise que les clôtures validées.</summary>
     private async Task AssertCashClosingSchemaAsync()
     {

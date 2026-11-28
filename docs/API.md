@@ -338,6 +338,49 @@ Un article « Prêt » ou « Retiré » est refusé (400). L'annulation recule d
 toujours au statut `fromStatus` ; un retour en arrière ne retire pas l'e-mail « prête » déjà mis en file.
 Chaque scan et chaque annulation est inscrit dans le journal d'audit (`scan`, `scan-undo`).
 
+## Photos des articles au dépôt
+
+| Méthode | Route | Politique | Corps / query | Réponse |
+| --- | --- | --- | --- | --- |
+| POST | `/api/orders/{orderId}/items/{itemId}/photos` | StaffOnly | `multipart/form-data` : `file` (JPEG, PNG ou WEBP), `caption` (facultatif, 200 caractères) | `201` `ItemPhotoDto` · 400 (format refusé, plus de 5 Mo, fichier vide, 10 photos déjà présentes, légende trop longue) · 404 (article inconnu ou d'une autre commande) |
+| GET | `/api/orders/{orderId}/items/{itemId}/photos` | StaffOnly | | `ItemPhotoDto[]` (ordre d'ajout) · 404 |
+| GET | `/api/orders/{orderId}/photos` | StaffOnly | | `ItemPhotoDto[]` de toute la commande · 404 |
+| GET | `/api/photos/{id}` | StaffOnly | | octets de l'image (`image/jpeg`, `image/png` ou `image/webp`, `X-Content-Type-Options: nosniff`) · 404 |
+| DELETE | `/api/photos/{id}` | ManagerOrAdmin | | `204` (ligne et fichier supprimés) · 404 |
+| GET | `/api/portal/orders/{orderId}/photos` | ClientOnly | | `ItemPhotoDto[]` · 404 si la commande n'est pas celle du client |
+| GET | `/api/portal/photos/{id}` | ClientOnly | | octets de l'image · 404 si la photo n'appartient pas à une commande du client |
+
+`ItemPhotoDto` : `id`, `orderId`, `orderItemId`, `contentType`, `sizeBytes`, `caption`, `takenByName`, `createdAt`. `OrderItemDto.photoCount` donne le
+nombre de photos d'un article. Le format est reconnu par la **signature des octets** (JPEG `FF D8 FF`, PNG, WEBP), jamais par l'extension ni
+l'en-tête envoyé ; les fichiers sont stockés dans `PRESSING_PHOTOS_PATH` sous un nom généré (32 caractères hexadécimaux + extension), le nom fourni
+n'est jamais conservé ni utilisé dans un chemin. Les images sont stockées telles quelles (aucune bibliothèque de redimensionnement côté API) : les clients
+calculent leurs miniatures. Ajout et suppression sont inscrits dans le journal d'audit (`photo-add`, `photo-delete`). Le reçu PDF indique « N photo(s) de
+l'état au dépôt » sous chaque article concerné (jamais les images).
+
+## Paiement du solde en ligne (CamerPay)
+
+| Méthode | Route | Politique | Corps / query | Réponse |
+| --- | --- | --- | --- | --- |
+| GET | `/api/portal/payments/config` | ClientOnly | | `OnlinePaymentConfigDto` — `enabled`, `provider` (`simulated` ou `camerpay`) ; le site masque le bouton si `enabled` est faux |
+| POST | `/api/portal/orders/{id}/pay` | ClientOnly | `StartOnlinePaymentRequest` (facultatif) — `method` (`orange_money`, `mtn_momo`, `stripe`, `paypal` ; vide = le payeur choisit sur la page de l'agrégateur), `payerPhone` | `{ payUrl, id, status }` · 404 (commande d'un autre client) · 400 (solde nul, commande annulée, mode inconnu, refus de l'agrégateur : message français) · 503 (paiement non configuré). Un paiement récent encore en attente pour le même montant est **réutilisé** (même `id`) |
+| GET | `/api/portal/payments/{id}` | ClientOnly | `?refresh=true` (défaut : relit le statut chez l'agrégateur si le paiement n'est pas définitif, au plus toutes les 2 s) | `OnlinePaymentDto` · 404 (paiement d'un autre client) |
+| POST | `/api/public/payments/camerpay/webhook` | anonyme, signé, limité en débit (`webhook`, 120/min) | formulaire `application/x-www-form-urlencoded` : `uuid`, `invoice_id`, `status`, `amount`, `signature` (ou en-tête `X-CamerPay-Signature`) | `200 OK` (texte) · 401 (signature fausse ou absente) · 503 (`CAMERPAY_WEBHOOK_SECRET` non configuré) · 400 (corps non formulaire) |
+| GET | `/api/online-payments` | ManagerOrAdmin | `?status=&page=&pageSize=` | `PagedResult<OnlinePaymentDto>` |
+| GET | `/api/orders/{orderId}/online-payments` | StaffOnly | | `OnlinePaymentDto[]` (détail de commande du Desktop) |
+| POST | `/api/online-payments/{id}/check` | StaffOnly | | `OnlinePaymentDto` — relit le statut chez l'agrégateur et applique le résultat · 404 |
+
+`OnlinePaymentDto` : `id`, `orderId`, `ticketNumber`, `clientId`, `clientName`, `amount`, `invoiceId` (identifiant marchand, ex. `PRESS-2026-00012-P01`),
+`transactionUuid`, `status` (`Pending`, `Processing`, `Completed`, `Failed`, `Cancelled`, `Refunded`, `AmountMismatch`), `statusLabel`, `payUrl`, `method`,
+`failureReason`, `paymentId` (lien vers le `Payment` créé), `createdAt`, `updatedAt`, `completedAt`, `isFinal`.
+
+**Règles** : le montant demandé est toujours le solde restant de la commande. Le `Payment` (mode Mobile Money, référence = `transaction_uuid`,
+note « Paiement en ligne … », encaissé par « Paiement en ligne ») n'est créé **qu'une seule fois**, à la confirmation `completed`, quelle qu'en soit la source
+(webhook, page de retour, tâche de fond toutes les 2 min, bouton du Desktop) : verrou de processus, statut relu sous verrou, lien unique `OnlinePayment.PaymentId`.
+Un `failed` suivi d'un `completed` (reprise) est encaissé une fois ; un `failed` tardif ne défait rien. Montant reçu inférieur au montant demandé : statut
+`AmountMismatch`, aucun encaissement, notification d'alerte au personnel. Statut distant `refunded` : statut `Refunded` et alerte (le remboursement en caisse reste manuel).
+Signature du webhook : HMAC-SHA256 hexadécimal minuscule de `uuid|invoice_id|status|amount` (montant tel que reçu, ex. `10000.00`), secret `CAMERPAY_WEBHOOK_SECRET`,
+comparaison à temps constant. Sans webhook public (poste local), la réconciliation par relecture `GET /payment/{uuid}/status` suffit.
+
 ## Règles métier clés (implémentées dans `Pressing.Core/Services`)
 
 - Ticket unique généré à la création d'une commande.

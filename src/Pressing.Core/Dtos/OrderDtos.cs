@@ -66,7 +66,8 @@ public record OrderItemDto(
     int PickedUpQuantity,
     int RemainingQuantity,
     decimal LineTotal,
-    string? Notes);
+    string? Notes,
+    int PhotoCount = 0);
 
 public record PaymentDto(
     int Id,

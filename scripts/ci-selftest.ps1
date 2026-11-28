@@ -74,6 +74,11 @@ $variables = [ordered]@{
     'REMINDERS_ENABLED'        = 'false'
     'BACKUP_SCHEDULE_ENABLED'  = 'false'
     'WHATSAPP_PROVIDER'        = 'simulated'
+    'PAYMENT_PROVIDER'         = 'simulated'
+    'PAYMENT_SIMULATION_ENABLED' = 'true'
+    'CAMERPAY_API_TOKEN'       = 'jeton-de-test-inutilise'
+    'CAMERPAY_WEBHOOK_SECRET'  = 'ci-selftest-webhook-secret'
+    'ONLINE_PAYMENT_RECONCILE_ENABLED' = 'false'
     'PRESSING_PUBLIC_API_URL'  = $url
     'PRESSING_DPI_UNAWARE'     = '1'
 }
