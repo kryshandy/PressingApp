@@ -7,7 +7,7 @@ public static class ReminderServiceCollectionExtensions
 {
     /// <summary>
     /// Enregistre la messagerie et les rappels : options WhatsApp (section « WhatsApp » puis variables du .env),
-    /// transport (Meta ou simulé), <see cref="ReminderService"/> et, sauf REMINDERS_ENABLED=false, la tâche de fond.
+    /// transport (Meta, GREEN-API ou simulé), <see cref="ReminderService"/> et, sauf REMINDERS_ENABLED=false, la tâche de fond.
     /// </summary>
     public static IServiceCollection AddReminders(this IServiceCollection services, IConfiguration configuration)
     {
@@ -27,12 +27,21 @@ public static class ReminderServiceCollectionExtensions
         whatsAppOptions.TemplateDue = EnvOr("WHATSAPP_TEMPLATE_DUE", whatsAppOptions.TemplateDue);
         whatsAppOptions.TemplateFeedback = EnvOr("WHATSAPP_TEMPLATE_FEEDBACK", whatsAppOptions.TemplateFeedback);
         whatsAppOptions.TemplateLanguage = EnvOr("WHATSAPP_TEMPLATE_LANGUAGE", whatsAppOptions.TemplateLanguage);
+        whatsAppOptions.GreenApiUrl = EnvOr("GREENAPI_API_URL", whatsAppOptions.GreenApiUrl);
+        whatsAppOptions.GreenApiIdInstance = EnvOr("GREENAPI_ID_INSTANCE", whatsAppOptions.GreenApiIdInstance);
+        whatsAppOptions.GreenApiToken = EnvOr("GREENAPI_API_TOKEN", whatsAppOptions.GreenApiToken);
+        whatsAppOptions.DefaultCountryCode = EnvOr("WHATSAPP_DEFAULT_COUNTRY_CODE", whatsAppOptions.DefaultCountryCode);
 
         services.AddSingleton(whatsAppOptions);
 
         if (whatsAppOptions.Provider.Equals("meta", StringComparison.OrdinalIgnoreCase))
         {
             services.AddHttpClient<IWhatsAppTransport, MetaWhatsAppTransport>();
+        }
+        else if (whatsAppOptions.Provider.Equals("greenapi", StringComparison.OrdinalIgnoreCase))
+        {
+            // Compte WhatsApp relié par GREEN-API (démonstration / petit volume, sans modèles Meta).
+            services.AddHttpClient<IWhatsAppTransport, GreenApiWhatsAppTransport>();
         }
         else
         {

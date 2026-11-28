@@ -1,4 +1,4 @@
-namespace Pressing.Core.Messaging;
+﻿namespace Pressing.Core.Messaging;
 
 public sealed class WhatsAppOptions
 {
@@ -38,6 +38,25 @@ public sealed class WhatsAppOptions
 
         return string.IsNullOrWhiteSpace(name) ? null : name.Trim();
     }
+
+    /// <summary>GREEN-API (WHATSAPP_PROVIDER=greenapi) : adresse de l'instance (GREENAPI_API_URL).</summary>
+    public string GreenApiUrl { get; set; } = string.Empty;
+
+    /// <summary>Identifiant de l'instance GREEN-API (GREENAPI_ID_INSTANCE).</summary>
+    public string GreenApiIdInstance { get; set; } = string.Empty;
+
+    /// <summary>Jeton de l'instance GREEN-API (GREENAPI_API_TOKEN). Secret : uniquement dans le .env.</summary>
+    public string GreenApiToken { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Indicatif ajouté aux numéros saisis sans indicatif (WHATSAPP_DEFAULT_COUNTRY_CODE), « 237 » (Cameroun) par défaut.
+    /// </summary>
+    public string DefaultCountryCode { get; set; } = "237";
+
+    public bool IsGreenApiConfigured =>
+        !string.IsNullOrWhiteSpace(GreenApiUrl) &&
+        !string.IsNullOrWhiteSpace(GreenApiIdInstance) &&
+        !string.IsNullOrWhiteSpace(GreenApiToken);
 
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(AccessToken) &&

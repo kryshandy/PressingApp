@@ -258,6 +258,16 @@ automatiques voulus (confirmation, commande prête, reçu).
 - **Écran Rappels** (Desktop, Manager/Admin) : journal des envois (ticket, client, type, canal, résultat ; filtres par
   type, canal et période) et bouton **Relancer le client**, qui envoie une relance manuelle. Elle est refusée si le client
   n'a pas consenti, et journalisée et auditée.
+- **WhatsApp par GREEN-API (le plus rapide pour une démonstration)** : `WHATSAPP_PROVIDER=greenapi`. Un compte WhatsApp
+  ordinaire (de préférence un numéro **dédié** au pressing) est relié par QR code dans https://console.green-api.com,
+  sans validation Meta ni modèles approuvés. Recopiez dans le `.env` les valeurs de la page de l'instance :
+  `GREENAPI_API_URL` (apiUrl), `GREENAPI_ID_INSTANCE` (idInstance), `GREENAPI_API_TOKEN` (apiTokenInstance, secret).
+  Les numéros des clients saisis sans indicatif reçoivent `WHATSAPP_DEFAULT_COUNTRY_CODE` (237 par défaut).
+  **Limites** : le plan gratuit « Developer » ne permet d'écrire qu'à **3 contacts par mois** (au-delà, le rappel est
+  journalisé en échec « limite GREEN-API atteinte ») ; c'est un service non officiel de WhatsApp : pour un vrai
+  pressing avec beaucoup de clients, préférez l'API officielle `meta` ci-dessous ou un plan payant, et n'envoyez que des
+  rappels à des clients consentants (risque de blocage du numéro en cas d'envois massifs). Vérification :
+  l'état de l'instance doit être « authorized » dans la console GREEN-API.
 - **WhatsApp** : par défaut `WHATSAPP_PROVIDER=simulated` (rien ne part, tout est journalisé). Avec `meta`, renseignez
   `WHATSAPP_ACCESS_TOKEN` et `WHATSAPP_PHONE_NUMBER_ID` (Meta for Developers → WhatsApp). En dehors des 24 h qui suivent
   un message du client, Meta n'accepte que des **modèles de messages approuvés** : configurez-les comme ci-dessous.
