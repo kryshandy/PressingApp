@@ -338,6 +338,25 @@ Un article « Prêt » ou « Retiré » est refusé (400). L'annulation recule d
 toujours au statut `fromStatus` ; un retour en arrière ne retire pas l'e-mail « prête » déjà mis en file.
 Chaque scan et chaque annulation est inscrit dans le journal d'audit (`scan`, `scan-undo`).
 
+## Photos des articles au dépôt
+
+| Méthode | Route | Politique | Corps / query | Réponse |
+| --- | --- | --- | --- | --- |
+| POST | `/api/orders/{orderId}/items/{itemId}/photos` | StaffOnly | `multipart/form-data` : `file` (JPEG, PNG ou WEBP), `caption` (facultatif, 200 caractères) | `201` `ItemPhotoDto` · 400 (format refusé, plus de 5 Mo, fichier vide, 10 photos déjà présentes, légende trop longue) · 404 (article inconnu ou d'une autre commande) |
+| GET | `/api/orders/{orderId}/items/{itemId}/photos` | StaffOnly | | `ItemPhotoDto[]` (ordre d'ajout) · 404 |
+| GET | `/api/orders/{orderId}/photos` | StaffOnly | | `ItemPhotoDto[]` de toute la commande · 404 |
+| GET | `/api/photos/{id}` | StaffOnly | | octets de l'image (`image/jpeg`, `image/png` ou `image/webp`, `X-Content-Type-Options: nosniff`) · 404 |
+| DELETE | `/api/photos/{id}` | ManagerOrAdmin | | `204` (ligne et fichier supprimés) · 404 |
+| GET | `/api/portal/orders/{orderId}/photos` | ClientOnly | | `ItemPhotoDto[]` · 404 si la commande n'est pas celle du client |
+| GET | `/api/portal/photos/{id}` | ClientOnly | | octets de l'image · 404 si la photo n'appartient pas à une commande du client |
+
+`ItemPhotoDto` : `id`, `orderId`, `orderItemId`, `contentType`, `sizeBytes`, `caption`, `takenByName`, `createdAt`. `OrderItemDto.photoCount` donne le
+nombre de photos d'un article. Le format est reconnu par la **signature des octets** (JPEG `FF D8 FF`, PNG, WEBP), jamais par l'extension ni
+l'en-tête envoyé ; les fichiers sont stockés dans `PRESSING_PHOTOS_PATH` sous un nom généré (32 caractères hexadécimaux + extension), le nom fourni
+n'est jamais conservé ni utilisé dans un chemin. Les images sont stockées telles quelles (aucune bibliothèque de redimensionnement côté API) : les clients
+calculent leurs miniatures. Ajout et suppression sont inscrits dans le journal d'audit (`photo-add`, `photo-delete`). Le reçu PDF indique « N photo(s) de
+l'état au dépôt » sous chaque article concerné (jamais les images).
+
 ## Paiement du solde en ligne (CamerPay)
 
 | Méthode | Route | Politique | Corps / query | Réponse |

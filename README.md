@@ -23,6 +23,8 @@ Les trois partagent **la même base SQLite** à travers l'API : un dépôt enreg
 - **Suivi des articles** : statut individuel *Déposé → En traitement → Prêt → Retiré* (couleurs bleu, orange, vert, gris) ; le statut de la commande se déduit de ses articles.
 - **Paiements** en plusieurs fois (espèces, Mobile Money, carte, virement), solde calculé automatiquement.
 - **Retraits** totaux ou **partiels** (choix des articles et quantités), avec encaissement du reste ; retrait refusé tant que le solde n'est pas réglé (paramétrable).
+- **Photos des défauts** au dépôt (taches, accrocs) : ajout depuis le détail de commande (fichiers ou glisser-déposer, légende), visibles du client ; le reçu PDF en indique le nombre (§7.3).
+- **Paiement en ligne** du solde par le client (Orange Money, MTN MoMo via CamerPay) : encaissement automatique, une seule fois (§6.7).
 - **Reçu PDF** (A5, QR code) à imprimer ou envoyer par e-mail.
 - **Caisse** : encaissements de la période par mode de paiement ; **clôture de caisse journalière** (« Z de caisse ») : fond de caisse, espèces comptées, écart calculé en direct (commentaire obligatoire en cas d'écart), validation par un Manager ou un Administrateur (la clôture validée n'est plus modifiable), historique et PDF. **Impayés** : liste et total des soldes.
 - **Tarifs** : grille catégorie × service, supplément express, délai.
@@ -402,6 +404,19 @@ nom `pressing-auto-AAAAMMJJ-HHmmss.db`. Réglages dans le `.env` (modèle : `.en
 Procédure testée sur une base jetable (28/11/2026) : base de démonstration (8 clients) → sauvegarde via l'API →
 ajout d'un client (9) → arrêt de l'API → remplacement de `pressing.db` par la sauvegarde, suppression de `-wal`/`-shm` →
 redémarrage : **8 clients**, le client ajouté après la sauvegarde a disparu, comme attendu.
+
+### 7.3 Photos des articles au dépôt
+
+Depuis le détail d'une commande (Desktop), sélectionnez un article puis **Photos** : ajout par sélection de fichiers ou **glisser-déposer**,
+légende facultative (« tache de vin », « accroc manche »), vignettes, agrandissement (double-clic) et suppression (Manager / Admin). À créer
+**juste après le dépôt** : l'écran Nouveau dépôt ne prend pas de photos. Le client les retrouve dans le détail de sa commande sur le site, et le reçu PDF
+indique « N photo(s) de l'état au dépôt » pour chaque article concerné. Formats JPEG, PNG et WEBP vérifiés par leur contenu, 5 Mo et 10 photos par article au
+maximum ; les images sont stockées telles quelles (pas de redimensionnement côté serveur).
+
+- **Où** : `PRESSING_PHOTOS_PATH`, par défaut le dossier `Photos` à côté de `pressing.db` (jamais dans le dépôt Git).
+- **Sauvegardes** : la sauvegarde de la base (7.1) **n'inclut pas** les photos. Copiez le dossier `Photos` en même temps que la sauvegarde (ou
+  placez-le dans un dossier déjà synchronisé) ; sans lui, les lignes restent en base mais les images s'affichent comme introuvables.
+- **Vie privée** : une photo n'est visible que du personnel connecté et du client propriétaire de la commande.
 
 ## 8. Architecture
 
