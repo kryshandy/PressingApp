@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
+using Pressing.Core.Assistant;
 
 namespace Pressing.Core.Dtos;
 
@@ -97,12 +99,14 @@ public record AssistantClientDto(
 /// <summary>
 /// Article cité à l'oral. <see cref="Category"/> et <see cref="Service"/> sont du texte : leur rapprochement avec le
 /// catalogue (synonymes, fautes) est fait par le backend, jamais par le modèle.
+/// <see cref="Quantity"/> et <see cref="Express"/> valent <c>null</c> quand rien n'a été entendu : le backend propose
+/// alors une valeur au caissier avec un avertissement, sans l'écrire dans le DTO.
 /// </summary>
 public record AssistantItemDto(
     [property: JsonPropertyName("category")] string? Category = null,
     [property: JsonPropertyName("service")] string? Service = null,
-    [property: JsonPropertyName("quantity")] int Quantity = 1,
-    [property: JsonPropertyName("express")] bool Express = false);
+    [property: JsonPropertyName("quantity")] int? Quantity = null,
+    [property: JsonPropertyName("express")] bool? Express = null);
 
 /// <summary>
 /// Intention structurée extraite d'une phrase par le modèle de langage (sortie imposée par grammaire JSON).
@@ -246,3 +250,47 @@ public record AssistantStatusDto(
     bool LanguageModelReady,
     double ConfidenceThreshold,
     string? Message);
+
+// ---------------------------------------------------------------------------------------------
+// 4. Pont M1 (contrat JSON figé) <-> M2 (DTO officiel). Aucun champ n'est dupliqué ni inventé.
+// ---------------------------------------------------------------------------------------------
+
+/// <summary>Catalogue transmis au modèle : noms déjà résolus, sans identifiant de base.</summary>
+public sealed record AssistantCatalogHints(
+    IReadOnlyList<string> Categories,
+    IReadOnlyList<string> Services);
+
+/// <summary>Conversion explicite entre le contrat JSON M1 et le DTO officiel T2.1 du Membre 2.</summary>
+public static class AssistantDtoMapping
+{
+    public static AssistantIntentDto ToDto(this IntentPayload payload) => new(
+        Intent: payload.Intent,
+        Client: payload.Client is null ? null : new AssistantClientDto(payload.Client.Name, payload.Client.Phone),
+        Items: payload.Items?.Select(item =>
+            new AssistantItemDto(item.Category, item.Service, item.Quantity, item.Express)).ToArray(),
+        Ticket: payload.Ticket,
+        Amount: payload.Amount,
+        PaymentMethod: payload.PaymentMethod,
+        Deposit: payload.Deposit,
+        PickupDate: ParseDate(payload.PickupDate),
+        ItemStatus: payload.ItemStatus,
+        Confidence: payload.Confidence,
+        Transcript: payload.Transcript);
+
+    public static IntentPayload FromDto(this AssistantIntentDto dto) => new(
+        dto.Intent,
+        new IntentClient(dto.Client?.Name, dto.Client?.Phone),
+        dto.Items?.Select(item =>
+            new IntentItem(item.Category, item.Service, item.Quantity, item.Express)).ToArray() ?? [],
+        dto.Ticket,
+        dto.Amount,
+        dto.PaymentMethod,
+        dto.Deposit,
+        dto.PickupDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        dto.ItemStatus,
+        dto.Confidence,
+        dto.Transcript);
+
+    private static DateOnly? ParseDate(string? value) =>
+        DateOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date) ? date : null;
+}

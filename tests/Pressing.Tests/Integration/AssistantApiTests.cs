@@ -32,8 +32,18 @@ public class AssistantApiTests : IClassFixture<ApiFactory>
         {
             services.RemoveAll<ISpeechToText>();
             services.RemoveAll<IIntentExtractor>();
-            if (stt is not null) services.AddSingleton<ISpeechToText>(stt);
-            if (llm is not null) services.AddSingleton<IIntentExtractor>(llm);
+            services.RemoveAll<IM2SpeechToText>();
+            services.RemoveAll<IM2IntentExtractor>();
+            if (stt is not null)
+            {
+                services.AddSingleton<ISpeechToText>(stt);
+                services.AddSingleton<IM2SpeechToText>(stt);
+            }
+            if (llm is not null)
+            {
+                services.AddSingleton<IIntentExtractor>(llm);
+                services.AddSingleton<IM2IntentExtractor>(llm);
+            }
             if (options is not null) services.AddSingleton(options);
         }));
 
@@ -199,8 +209,8 @@ public class AssistantApiTests : IClassFixture<ApiFactory>
 
         // Le catalogue est fourni au moteur, pas appris par lui.
         Assert.Equal("deux chemises lavage repassage", llm.LastText);
-        Assert.Contains("Chemise", llm.LastHints!.Categories);
-        Assert.Contains("Lavage + repassage", llm.LastHints.Services);
+        Assert.True(llm.LastHints!.ContainsCategory("Chemise"));
+        Assert.True(llm.LastHints.ContainsService("Lavage + repassage"));
     }
 
     [Fact]

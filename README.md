@@ -475,6 +475,40 @@ Guides internes :
   Sans Chromium (ou sans compilation Release), `dotnet test PressingApp.sln` **ignore** ces tests avec un message
   explicatif au lieu d'échouer ; en CI (`CI=true`), leur absence fait échouer l'étape.
 
+## Assistant vocal IA local — Membre 1
+
+Le moteur est **entièrement local** : whisper.cpp transcrit un WAV 16 kHz mono en français sur `127.0.0.1:8082`,
+puis llama.cpp (Qwen2.5-1.5B-Instruct Q4_K_M) extrait une intention JSON sur `127.0.0.1:8081`. Aucune donnée ne sort
+de la machine, aucun modèle n'est versionné et les fichiers audio ne sont jamais écrits sur le disque.
+
+```powershell
+.\tools\assistant\install.ps1          # téléchargements vérifiés par SHA-256 officiel
+.\tools\assistant\update-vocab.ps1     # catalogue réel -> vocabulaire (API publique en lecture seule)
+.\tools\assistant\start-ai.ps1         # 8081 + 8082, journaux dans %LOCALAPPDATA%\Pressing\ai\logs
+.\tools\assistant\stop-ai.ps1
+```
+
+Le contrat JSON M1 est défini dans `src/Pressing.Core/Assistant/AssistantContracts.cs`
+(`IntentPayload`, `IntentClient`, `IntentItem`). Le DTO officiel attendu par le contrat T2.1 du Membre 2 est
+`Pressing.Core.Dtos.AssistantIntentDto`, avec un mapping explicite sans duplication de noms de champs. Le Membre 2
+consomme ce DTO via `IM2IntentExtractor` / `IM2SpeechToText`, sans créer de second DTO concurrent, et transforme le
+brouillon en commande via les routes existantes. Les points d'intégration (`ISpeechToText`, `IIntentExtractor`,
+`IM2*`, `LocalAssistantPipeline`, `AssistantClientFactory`) sont détaillés dans
+[tools/assistant/README.md](tools/assistant/README.md) et [docs/API.md](docs/API.md).
+
+Règles garanties par le code : champs inconnus à `null`, confiance < 0,6 ou intention `unknown` ⇒
+« je n'ai pas compris » + transcription, silences détectés avant inférence, enregistrements limités à 20 s,
+une seule inférence à la fois, lecture seule du catalogue, aucune opération métier déclenchée par l'IA.
+Les routes `/api/assistant/*` ne font que proposer un brouillon : le caissier confirme toujours dans le Desktop.
+
+> **Divergence de documentation à trancher par l'équipe** : `CONTRIBUTING.md` attribue actuellement les
+> notifications WhatsApp/e-mail au « membre 1 », alors que la feuille de route v3 les attribue au **Membre 3**.
+> Ce module suit la feuille de route v3 et n'a pas modifié `CONTRIBUTING.md`.
+
+Aucun WER réel n'est publié : le banc officiel nécessite 150 enregistrements avec consentement, qui n'ont pas été
+fournis. Un banc TTS reproductible de 150 appels a été mesuré ; le p95 reste supérieur à 5 s. Voir
+[tools/assistant/RESULTATS.md](tools/assistant/RESULTATS.md).
+
 ## 10. Suite du projet
 
 État d'avancement, travail attendu de chaque membre et règles pour éviter les conflits :
