@@ -645,6 +645,7 @@ body.has-tabbar { padding-bottom: 72px; }
 /* Paiement en ligne (espace client) */
 .pay-online { margin-bottom: .9rem; }
 .pay-online-note { font-size: .85rem; margin-top: .5rem; text-align: center; }
+.pay-online .btn { white-space: normal; line-height: 1.25; padding-block: .75rem; height: auto; text-align: center; }
 .pay-result { max-width: 640px; text-align: center; }
 .pay-result .pay-icon { width: 64px; height: 64px; border-radius: 50%; display: inline-grid; place-items: center; margin-bottom: 1rem; background: var(--line-soft); color: var(--ink); }
 .pay-result.is-ok .pay-icon { background: #EAF3EE; color: #25503F; }
@@ -653,7 +654,8 @@ body.has-tabbar { padding-bottom: 72px; }
 .pay-result .form-actions { justify-content: center; margin-top: 1.25rem; }
 
 /* Photos de l'état des articles au dépôt (espace client) */
-.photo-strip { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .6rem; }
+.photo-row > td { padding-top: 0 !important; border-top: 0 !important; }
+.photo-strip { list-style: none; margin: .25rem 0 .5rem; padding: 0; display: flex; flex-wrap: wrap; gap: .75rem; }
 .photo-strip li { display: flex; flex-direction: column; gap: .2rem; max-width: 96px; }
 .photo-strip img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--line-soft); display: block; }
 .photo-strip a:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; border-radius: 10px; display: block; }
