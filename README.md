@@ -365,6 +365,63 @@ navigateur de l'hébergeur qui bloque les navigateurs automatisés : le scénari
 la création du paiement ; avec `SANDBOX_HANDOFF_DIR`, il dépose l'adresse à ouvrir dans un navigateur ordinaire, où l'on clique
 « Simuler un paiement réussi » ou « Simuler un échec », puis il vérifie l'encaissement unique.
 
+### 6.8 Paiement en ligne SasPay, lien SasPay et QR code
+
+**Plusieurs fournisseurs à la fois.** `PAYMENT_PROVIDERS=camerpay,saspay,saspay-link` (liste séparée par des virgules, le premier est
+le fournisseur par défaut) remplace `PAYMENT_PROVIDER`, qui garde son comportement quand il est seul. Un fournisseur n'est proposé que
+si ses identifiants sont renseignés. Sur le site, si plusieurs fournisseurs sont actifs, « Payer le solde en ligne » propose le choix
+(« CamerPay — Orange Money / MTN », « SasPay — Mobile Money / carte », « Lien SasPay ») ; avec un seul fournisseur, rien ne change.
+Le fournisseur est mémorisé sur chaque paiement (colonne `Provider`, migration `PaiementMultiFournisseurs`, « camerpay » pour les
+paiements existants) ; la relecture et le webhook sont routés par fournisseur ; l'encaissement reste **unique** quel que soit le fournisseur.
+
+**SasPay (checkout hébergé)** — documentation officielle : <https://docs.saspay.me>. L'API crée une session
+(`POST /checkout-sessions/`, pays `CM`, devise `XAF`), le client paie sur la page `checkout_url`, puis l'application relit
+`GET /checkout-sessions/{id}/status/` et confirme avec `GET /payments/{id}/verify/` (statut `SUCCESS`) avant d'encaisser.
+Réponses lues avec ou sans l'enveloppe `{"success", "data"}`.
+
+1. **Créer un compte SasPay SANDBOX séparé** : sur <https://app.saspay.me>, ouvrez le sélecteur **Sandbox / Live** (en haut du
+   tableau de bord) et créez/ouvrez le compte **Sandbox** ; il a ses propres clés (`sk_test_…`), distinctes du compte Live
+   (`sk_live_…`). En sandbox, le dernier chiffre du numéro de téléphone décide du résultat : 0 succès, 1 échec, 2 solde insuffisant,
+   9 en attente (<https://docs.saspay.me/sandbox>). Aucun argent réel n'est débité.
+2. Renseigner le `.env` : `SASPAY_ENVIRONMENT=sandbox`, `SASPAY_API_KEY=` (clé du compte sandbox), `SASPAY_COUNTRY=CM`,
+   `SASPAY_CURRENCY=XAF`, puis redémarrer l'API. Au démarrage, le journal indique « SasPay : environnement sandbox » (ou
+   « PRODUCTION ») et l'adresse du webhook à déclarer — jamais la clé. **L'adresse de l'API est déduite de
+   `SASPAY_ENVIRONMENT`** (sandbox : `https://sandbox-api.saspay.me/api/v1`, production : `https://api.saspay.me/api/v1`),
+   jamais du préfixe de la clé. Garde-fou : en `production`, l'API **refuse de démarrer** avec une clé `sk_test_`.
+3. **Déclarer le webhook** dans le tableau de bord SasPay (compte sandbox, puis compte Live) avec l'adresse publique de l'API :
+   `<adresse ngrok>/api/public/payments/saspay/webhook` (renseignez `PRESSING_PUBLIC_WEBHOOK_URL` avec l'adresse ngrok, sinon
+   `PRESSING_PUBLIC_API_URL` est utilisée), puis copiez le **secret de signature** du webhook dans `SASPAY_WEBHOOK_SECRET`.
+   Chaque appel est signé (`X-Webhook-Signature` = HMAC-SHA256 hexadécimal de `{X-Webhook-Timestamp}.{corps brut}`, tolérance
+   de 5 minutes, comparaison à temps constant) ; une signature fausse ou périmée donne 401, un secret absent 503. Le webhook ne
+   crédite jamais par lui-même : il déclenche la **relecture du statut chez SasPay**, qui reste la sécurité principale (relecture
+   à l'arrivée du client sur la page de retour, toutes les 2 minutes, et par le bouton « Vérifier le paiement en ligne »).
+4. **Passer en production** : créer/ouvrir le compte **Live**, y créer la clé `sk_live_…` et le webhook, puis
+   `SASPAY_ENVIRONMENT=production` avec la clé live et le secret du webhook Live ; redémarrer ; vérifier « PRODUCTION » dans le
+   journal ; faire un premier encaissement de faible montant.
+
+SasPay n'accepte pas d'en-tête `Idempotency-Key` sur la création d'une session (documentation) et n'a pas de champ d'adresse de
+rappel : le webhook se déclare dans le tableau de bord, et un paiement récent en attente pour le même montant est réutilisé pour
+éviter les doublons. SasPay exige un e-mail client : `SASPAY_FALLBACK_EMAIL` sert pour les clients du comptoir qui n'en ont pas.
+Les frais (`fee_charge_mode`) suivent le réglage de votre compte SasPay ; le montant comparé est le montant demandé.
+
+**Lien de paiement SasPay fixe** (`saspay-link`, `SASPAY_PAYMENT_LINK_URL=https://link.saspay.me/xxxx`) : le client ouvre le lien,
+saisit lui-même le montant (la page du site affiche le **montant exact** et le **ticket** à indiquer) et paie. Ce lien ne prévient
+pas l'application : le paiement reste « à confirmer par le personnel » ; dans le détail de commande du Desktop, un Manager ou
+Administrateur clique **Confirmer le paiement reçu**, saisit la référence SasPay (vérifiée dans le tableau de bord) et l'encaissement
+est créé **une seule fois** (audit « online-payment-manual-confirm »). L'API SasPay expose bien
+`GET /payment-links/{id}/transactions/`, mais le lien fixe ne porte pas le ticket de la commande : rapprocher automatiquement par
+montant risquerait d'encaisser le mauvais ticket ; la confirmation reste donc manuelle (choix volontaire).
+
+**Paiement par QR code** (pour la présentation) :
+- Desktop, détail de commande : **Paiement par QR code** (solde > 0 et fournisseur actif) : choix CamerPay ou SasPay, QR de la page
+  de paiement, montant et ticket affichés, statut relu toutes les 3 s, « Paiement reçu » avec encaissement unique, bouton Annuler.
+- Desktop : **QR du lien SasPay** (détail de commande) et carte « Paiement par lien SasPay » dans Paramètres → Reçus (imprimer et
+  poser au comptoir).
+- Reçu PDF : si un solde reste à payer et que le paiement en ligne est actif, un QR « Scannez pour payer le solde » pointe vers
+  `PRESSING_WEB_URL/payer/<jeton>` (jeton signé de 30 jours, type « pay », propre à une commande, refusé partout ailleurs). La page
+  affiche le solde et le choix du fournisseur ; **le paiement n'est créé qu'à la validation**. La même adresse est affichée en QR
+  sur le détail de commande de l'espace client (pour payer depuis un autre téléphone).
+
 ## 7. Données et sauvegardes
 
 - Base : `%LOCALAPPDATA%\Pressing\pressing.db` (créée automatiquement, mode WAL, catalogue de 20 catégories et tarifs de départ).

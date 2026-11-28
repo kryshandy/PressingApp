@@ -369,6 +369,28 @@ l'état au dépôt » sous chaque article concerné (jamais les images).
 | GET | `/api/orders/{orderId}/online-payments` | StaffOnly | | `OnlinePaymentDto[]` (détail de commande du Desktop) |
 | POST | `/api/online-payments/{id}/check` | StaffOnly | | `OnlinePaymentDto` — relit le statut chez l'agrégateur et applique le résultat · 404 |
 
+### Plusieurs fournisseurs, SasPay, lien SasPay et QR « payer le solde »
+
+`PAYMENT_PROVIDERS` (ex. `camerpay,saspay,saspay-link`) active plusieurs fournisseurs ; `GET /api/portal/payments/config` renvoie en plus
+`providers` : `[{ id, label, description, manualConfirmation }]` (« CamerPay — Orange Money / MTN », « SasPay — Mobile Money / carte »,
+« Lien SasPay ») et `simulated`. `StartOnlinePaymentRequest` accepte `provider` (vide = le premier fournisseur actif ; 400 si inconnu ou inactif).
+`OnlinePaymentDto` porte `provider`, `providerLabel` et `needsManualConfirmation` (lien SasPay en attente).
+
+| Méthode | Route | Politique | Corps / query | Réponse |
+| --- | --- | --- | --- | --- |
+| POST | `/api/public/payments/saspay/webhook` | anonyme, signé, limité en débit (`webhook`) | corps JSON brut `{ "event", "data" }` ; en-têtes `X-Webhook-Signature` (HMAC-SHA256 hexadécimal minuscule de `{X-Webhook-Timestamp}.{corps brut}`), `X-Webhook-Timestamp` (secondes Unix, écart maximal 300 s), `X-Webhook-Event` | `200 OK` (texte) · 401 (signature fausse, absente ou horodatage périmé) · 503 (`SASPAY_WEBHOOK_SECRET` vide) · 413. Un webhook valide **ne crédite rien par lui-même** : il déclenche la relecture du statut chez SasPay |
+| GET | `/api/online-payments/config` | StaffOnly | | `OnlinePaymentConfigDto` avec `paymentLinkUrl` (adresse du lien SasPay fixe, réservée au personnel) |
+| POST | `/api/orders/{orderId}/online-payments` | StaffOnly | `StartOnlinePaymentRequest` (`provider`) | `{ payUrl, id, status }` — paiement du solde pour le client de la commande (QR code du Desktop ; audit) · 404 · 400 |
+| POST | `/api/online-payments/{id}/confirm` | ManagerOrAdmin | `{ "reference": "…" }` (référence SasPay, 3 à 100 caractères) | `OnlinePaymentDto` — confirme un paiement par **lien SasPay** et crée l'encaissement **une seule fois** (audit) · 400 (déjà confirmé, référence déjà utilisée, paiement automatique) · 401 · 403 |
+| GET | `/api/portal/orders/{id}/pay-link` | ClientOnly | | `{ url }` — adresse stable du QR (`PRESSING_WEB_URL/payer/{jeton}`), `null` si rien à payer |
+| GET | `/api/public/pay` | anonyme (`tracking`) | `?token=` jeton « pay » | `PayLinkInfoDto` — `ticketNumber`, `balance`, `currency`, `canPay`, `message`, `providers`, `simulated` · 400 (jeton invalide, expiré ou d'un autre type) |
+| POST | `/api/public/pay` | anonyme (`tracking`) | `{ token, provider }` | `{ payUrl, id, status }` — le paiement est créé ici, pas à l'ouverture de la page ; l'adresse de retour est `/payer/retour/{id}?t=…` |
+| GET | `/api/public/pay/payments/{id}` | anonyme (`tracking`) | `?token=` | `PayLinkPaymentDto` · 404 (paiement d'une autre commande) |
+
+Le **jeton « pay »** (JWT signé, 30 jours, `token_type = pay`, une commande et son client) est refusé par toutes les routes authentifiées
+(401) et par les autres routes publiques à jeton (400) ; seuls les jetons `pay` ouvrent `/api/public/pay`. Le reçu PDF d'une commande avec
+solde porte un QR « Scannez pour payer le solde » vers cette adresse.
+
 `OnlinePaymentDto` : `id`, `orderId`, `ticketNumber`, `clientId`, `clientName`, `amount`, `invoiceId` (identifiant marchand, ex. `PRESS-2026-00012-P01`),
 `transactionUuid`, `status` (`Pending`, `Processing`, `Completed`, `Failed`, `Cancelled`, `Refunded`, `AmountMismatch`), `statusLabel`, `payUrl`, `method`,
 `failureReason`, `paymentId` (lien vers le `Payment` créé), `createdAt`, `updatedAt`, `completedAt`, `isFinal`.
