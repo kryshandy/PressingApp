@@ -157,7 +157,7 @@ public class AssistantService
         Order? order = await FindOrderAsync(intent.Ticket, d, ct);
         await AttachClientAsync(intent, order, d, ct);
 
-        ItemStatus? status = AssistantItemStatuses.ToItemStatus(intent.ItemStatus);
+        ItemStatus? status = Dtos.AssistantItemStatuses.ToItemStatus(intent.ItemStatus);
         d.ItemStatus = status;
         if (status is null)
         {
@@ -425,12 +425,36 @@ public class AssistantService
             string field = $"items[{i}]";
             bool uncertain = false;
 
-            int quantity = heard.Quantity;
-            if (quantity < 1 || quantity > InputLimits.MaxQuantity)
+            // Quantité et express non entendus = null dans le DTO. On ne propose une valeur que dans le
+            // brouillon, avec un avertissement et un surlignage pour confirmation par le caissier.
+            int quantity;
+            if (heard.Quantity is not int heardQuantity)
             {
-                d.Warn($"{label} : quantité invalide ({quantity}), à vérifier.", $"{field}.quantity");
-                quantity = Math.Clamp(quantity, 1, InputLimits.MaxQuantity);
+                d.Warn($"{label} : quantité non entendue (1 proposé), à vérifier.", $"{field}.quantity");
+                quantity = 1;
                 uncertain = true;
+            }
+            else
+            {
+                quantity = heardQuantity;
+                if (quantity < 1 || quantity > InputLimits.MaxQuantity)
+                {
+                    d.Warn($"{label} : quantité invalide ({quantity}), à vérifier.", $"{field}.quantity");
+                    quantity = Math.Clamp(quantity, 1, InputLimits.MaxQuantity);
+                    uncertain = true;
+                }
+            }
+
+            bool express;
+            if (heard.Express is not bool heardExpress)
+            {
+                d.Warn($"{label} : express non entendu (non proposé), à vérifier.", $"{field}.express");
+                express = false;
+                uncertain = true;
+            }
+            else
+            {
+                express = heardExpress;
             }
 
             // Catégorie : rapprochée du catalogue, jamais devinée.
@@ -489,15 +513,15 @@ public class AssistantService
                 else
                 {
                     unitPrice = price.Price;
-                    lineTotal = (price.Price + (heard.Express ? price.ExpressSupplement : 0m)) * quantity;
+                    lineTotal = (price.Price + (express ? price.ExpressSupplement : 0m)) * quantity;
                     quoteItems.Add(new CreateOrderItemRequest(
-                        category.Id, service.Value, quantity, null, heard.Express, null, null, null));
+                        category.Id, service.Value, quantity, null, express, null, null, null));
                 }
             }
 
             d.Items.Add(new OrderDraftItemDto(
                 category?.Id, category?.Name, service, service?.Label(),
-                quantity, heard.Express, unitPrice, lineTotal, heardCategory, uncertain));
+                quantity, express, unitPrice, lineTotal, heardCategory, uncertain));
         }
 
         if (quoteItems.Count == 0) return;
@@ -541,7 +565,7 @@ public class AssistantService
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
 
-        PaymentMethod? method = AssistantPaymentMethods.ToPaymentMethod(raw.Trim());
+        PaymentMethod? method = Dtos.AssistantPaymentMethods.ToPaymentMethod(raw.Trim());
         if (method is null)
         {
             d.Warn($"Mode de paiement non reconnu : « {raw.Trim()} ».", "paymentMethod");

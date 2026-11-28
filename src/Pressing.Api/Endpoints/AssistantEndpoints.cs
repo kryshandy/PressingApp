@@ -49,8 +49,8 @@ public static class AssistantEndpoints
         // État des moteurs : répond même quand l'assistant est désactivé (le Desktop affiche pourquoi).
         group.MapGet("/status", async (HttpContext http, AssistantOptions options, CancellationToken ct) =>
         {
-            ISpeechToText? stt = http.RequestServices.GetService<ISpeechToText>();
-            IIntentExtractor? extractor = http.RequestServices.GetService<IIntentExtractor>();
+            IM2SpeechToText? stt = http.RequestServices.GetService<IM2SpeechToText>();
+            IM2IntentExtractor? extractor = http.RequestServices.GetService<IM2IntentExtractor>();
 
             bool sttReady = options.Enabled && stt is not null && await ProbeAsync(stt.IsReadyAsync, ct);
             bool llmReady = options.Enabled && extractor is not null && await ProbeAsync(extractor.IsReadyAsync, ct);
@@ -72,7 +72,7 @@ public static class AssistantEndpoints
             CancellationToken ct) =>
         {
             if (!options.Enabled) return Unavailable(Disabled);
-            ISpeechToText? stt = http.RequestServices.GetService<ISpeechToText>();
+            IM2SpeechToText? stt = http.RequestServices.GetService<IM2SpeechToText>();
             if (stt is null) return Unavailable(NotInstalled);
 
             byte[] wav = await ReadWavAsync(http.Request, ct);
@@ -106,7 +106,7 @@ public static class AssistantEndpoints
             CancellationToken ct) =>
         {
             if (!options.Enabled) return Unavailable(Disabled);
-            IIntentExtractor? extractor = http.RequestServices.GetService<IIntentExtractor>();
+            IM2IntentExtractor? extractor = http.RequestServices.GetService<IM2IntentExtractor>();
             if (extractor is null) return Unavailable(NotInstalled);
 
             string text = (request.Text ?? string.Empty).Trim();
@@ -124,7 +124,7 @@ public static class AssistantEndpoints
             AssistantIntentDto intent;
             try
             {
-                CatalogHints hints = await BuildHintsAsync(catalog, ct);
+                AssistantCatalogHints hints = await BuildHintsAsync(catalog, ct);
                 intent = await extractor.ExtractAsync(text, hints, ct);
             }
             catch (AssistantUnavailableException ex)
@@ -164,10 +164,10 @@ public static class AssistantEndpoints
         }
     }
 
-    private static async Task<CatalogHints> BuildHintsAsync(CatalogService catalog, CancellationToken ct)
+    private static async Task<AssistantCatalogHints> BuildHintsAsync(CatalogService catalog, CancellationToken ct)
     {
         IReadOnlyList<CategoryDto> categories = await catalog.GetAsync(includeInactive: false, ct);
-        return new CatalogHints(
+        return new AssistantCatalogHints(
             categories.Select(c => c.Name).ToList(),
             Enum.GetValues<ServiceType>().Select(s => s.Label()).ToList());
     }
