@@ -19,6 +19,7 @@ public sealed class FrmLogin : Form
     private readonly Label _error;
     private readonly Label _status;
     private readonly StatusDot _dot;
+    private readonly FlatButton _changeServer = new() { Text = "Changer de serveur", Kind = ButtonKind.Secondary, Height = Theme.S(32), AutoSize = false };
 
     public FrmLogin(PressingApiClient api, string apiUrl, string? notice = null)
     {
@@ -98,7 +99,8 @@ public sealed class FrmLogin : Form
             .Add(_error)
             .Add(_signIn, StackSize.Fixed, 48)
             .Add(new SectionRule())
-            .Add(statusRow);
+            .Add(statusRow)
+            .Add(_changeServer, StackSize.Fixed, 32);
         form.Gap = Theme.S(16);
         right.Controls.Add(form);
         right.Resize += (_, _) => CenterForm(right, form);
@@ -109,6 +111,11 @@ public sealed class FrmLogin : Form
         AcceptButton = _signIn;
         _signIn.Click += async (_, _) => await SignInAsync();
         _retry.Click += async (_, _) => await CheckServerAsync();
+        _changeServer.Click += (_, _) =>
+        {
+            ChangeServerRequested = true;
+            Close();
+        };
         Shown += async (_, _) =>
         {
             if (_username.Text.Length > 0)
@@ -126,6 +133,9 @@ public sealed class FrmLogin : Form
 
     /// <summary>Session ouverte (null si la fenêtre est fermée sans connexion).</summary>
     public AppSession? Session { get; private set; }
+
+    /// <summary>Vrai si l'utilisateur a demandé « Changer de serveur » (la fenêtre se ferme sans session).</summary>
+    public bool ChangeServerRequested { get; private set; }
 
     private static void CenterForm(Control container, Control form)
     {

@@ -36,7 +36,8 @@ public static class OnlinePaymentServiceCollectionExtensions
                 PaymentLinkUrl = EnvOr("SASPAY_PAYMENT_LINK_URL", string.Empty),
                 FallbackEmail = EnvOr("SASPAY_FALLBACK_EMAIL", string.Empty),
                 PublicWebhookUrl = EnvOr("PRESSING_PUBLIC_WEBHOOK_URL", string.Empty)
-            }
+            },
+            PublicWebhookUrl = EnvOr("PRESSING_PUBLIC_WEBHOOK_URL", string.Empty)
         };
 
         // Garde-fou : clé de test refusée en production (le serveur ne démarre pas), environnement inconnu refusé.

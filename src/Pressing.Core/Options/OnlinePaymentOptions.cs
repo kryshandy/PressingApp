@@ -54,6 +54,15 @@ public sealed class OnlinePaymentOptions
     /// <summary>Adresse publique de l'API (adresse du webhook envoyée à l'agrégateur).</summary>
     public string PublicApiUrl { get; set; } = "http://localhost:5180";
 
+    /// <summary>
+    /// Adresse publique de secours des webhooks (PRESSING_PUBLIC_WEBHOOK_URL), par exemple l'adresse https d'un tunnel ngrok
+    /// démarrée par le Desktop. Si elle est renseignée, elle remplace <see cref="PublicApiUrl"/> pour toute URL de webhook.
+    /// </summary>
+    public string PublicWebhookUrl { get; set; } = string.Empty;
+
+    /// <summary>Base des adresses de webhook : PRESSING_PUBLIC_WEBHOOK_URL si définie, sinon PRESSING_PUBLIC_API_URL.</summary>
+    public string WebhookBaseUrl => string.IsNullOrWhiteSpace(PublicWebhookUrl) ? PublicApiUrl : PublicWebhookUrl;
+
     /// <summary>CamerPay est demandé (même sans jeton : il n'est alors pas actif).</summary>
     public bool IsCamerPay => Providers.Contains(PaymentProviders.CamerPay);
 
@@ -103,9 +112,9 @@ public sealed class OnlinePaymentOptions
 
     /// <summary>Adresse publique du webhook SasPay, à déclarer dans le tableau de bord SasPay.</summary>
     public string SasPayWebhookUrl =>
-        $"{(string.IsNullOrWhiteSpace(SasPay.PublicWebhookUrl) ? PublicApiUrl : SasPay.PublicWebhookUrl).TrimEnd('/')}/api/public/payments/saspay/webhook";
+        $"{(string.IsNullOrWhiteSpace(SasPay.PublicWebhookUrl) ? WebhookBaseUrl : SasPay.PublicWebhookUrl).TrimEnd('/')}/api/public/payments/saspay/webhook";
 
     public string ReturnUrl(int onlinePaymentId) => $"{WebUrl.TrimEnd('/')}/compte/paiements/{onlinePaymentId}/retour";
 
-    public string CallbackUrl => $"{PublicApiUrl.TrimEnd('/')}/api/public/payments/camerpay/webhook";
+    public string CallbackUrl => Hosting.WebhookRoutes.Combine(WebhookBaseUrl, Hosting.WebhookRoutes.CamerPay);
 }

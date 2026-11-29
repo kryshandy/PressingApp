@@ -1,6 +1,8 @@
 # Pressing Desktop (Windows Forms, .NET 10)
 
-Application du personnel. API : variable `PRESSING_PUBLIC_API_URL` (défaut `http://localhost:5180`).
+Application du personnel. API : variable `PRESSING_PUBLIC_API_URL` (défaut `http://localhost:5180`), prioritaire sur le
+choix « Configuration du poste » enregistré dans `%LOCALAPPDATA%\PressingEclat\poste.json` (serveur du pressing, ou client
+d'un serveur). En mode serveur, `Services/ServerHost.cs` démarre l'API, le site et ngrok (voir README §11).
 
 ## Ajouter un écran
 1. Créer `Views/MaVue.cs` : `public sealed class MaVue : BaseView` (constructeur `(IAppHost host)`), `Title`, interface construite dans le constructeur, données dans `LoadAsync()` (appels `Api.…Async`, vérifier `Alive` après chaque `await`).

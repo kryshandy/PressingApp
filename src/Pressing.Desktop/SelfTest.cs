@@ -701,7 +701,7 @@ internal static class SelfTest
             hostForm.Controls.Add(settings);
             settings.Dock = DockStyle.Fill;
             await settings.LoadAsync();
-            foreach (string section in new[] { "emails", "receipts", "security", "backups", "audit", "loyalty", "orders", "shop" })
+            foreach (string section in new[] { "emails", "receipts", "security", "backups", "audit", "server", "loyalty", "orders", "shop" })
             {
                 await settings.ShowSectionAsync(section);
                 await Capture(settings, screensDir, "settings-" + section);

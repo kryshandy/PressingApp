@@ -177,6 +177,16 @@ modification et validation sont écrites dans le journal d'audit.
 | GET | `/api/cash-closings/{id}` | StaffOnly | | `CashClosingDto` · 404 |
 | GET | `/api/cash-closings/{id}/pdf` | StaffOnly | | `application/pdf` |
 
+## Serveur et webhooks (administrateur)
+
+| Méthode | Route | Politique | Réponse |
+| --- | --- | --- | --- |
+| GET | `/api/admin/server-info` | AdminOnly | `ServerInfoDto` : `webhookBaseUrl`, `webhookSource`, `isPublicHttps` et `webhooks[]` (`provider`, `url` : adresse complète à déclarer chez CamerPay et SasPay) · 401 · 403 |
+
+Adresse de base des webhooks : `PRESSING_PUBLIC_WEBHOOK_URL` si elle est définie (le Desktop en mode serveur y place
+l'adresse https du tunnel ngrok, qui change à chaque lancement), sinon `PRESSING_PUBLIC_API_URL`. Elle sert à l'URL de
+rappel envoyée à CamerPay (`merchant_callback_url`) et à toute future URL de webhook.
+
 ## Rappels clients (responsable / administrateur)
 
 Les rappels automatiques (WhatsApp / e-mail) ne partent qu'avec un consentement daté et non révoqué. Ces routes

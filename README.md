@@ -176,6 +176,8 @@ Toutes les variables sont documentées dans [`.env.example`](.env.example). Le f
 | `PRESSING_BACKUP_PATH` | dossier des sauvegardes | `Backups` à côté de la base |
 | `PRESSING_API_URL` | **adresse d'écoute** de l'API (serveur uniquement) | `http://0.0.0.0:5180` |
 | `PRESSING_PUBLIC_API_URL` | **adresse publique** de l'API utilisée par le Desktop et le site | `http://localhost:5180` |
+| `PRESSING_PUBLIC_WEBHOOK_URL` | adresse publique des **webhooks** (CamerPay, SasPay) ; remplace `PRESSING_PUBLIC_API_URL` pour ces adresses seulement. Posée automatiquement par le Desktop (mode serveur) avec l'adresse ngrok | vide |
+| `NGROK_ENABLED` / `NGROK_AUTHTOKEN` | le Desktop (mode serveur) démarre ngrok et en lit l'adresse publique ; jeton : `ngrok config add-authtoken` ou cette variable | `false` / vide |
 | `PRESSING_WEB_URL` | adresse publique du site (liens dans les e-mails) | `http://localhost:5181` |
 | `PRESSING_ADMIN_USERNAME` / `PRESSING_ADMIN_PASSWORD` | compte administrateur initial | `admin` / `Admin@2026!` |
 | `PRESSING_SEED_DEMO` | données de démonstration | `true` |
@@ -240,8 +242,10 @@ automatiques voulus (confirmation, commande prête, reçu).
    New-NetFirewallRule -DisplayName "Pressing API" -Direction Inbound -Protocol TCP -LocalPort 5180 -Action Allow -Profile Private
    ```
 
-3. Sur chaque autre poste : installez le .NET SDK (ou le runtime Windows Desktop 10), récupérez le Desktop et placez
-   à côté un `.env` contenant `PRESSING_PUBLIC_API_URL=http://<ip-du-serveur>:5180`.
+3. Sur chaque autre poste : installez `PressingEclat.exe` (setup ou copie, voir §11) ; au premier lancement, choisissez
+   **« Se connecter au serveur »**, saisissez l'adresse IP et le port (5180) puis « Tester la connexion ». Un poste
+   client n'a **jamais** besoin de `.env`. (Ancienne méthode, toujours valable et prioritaire :
+   `PRESSING_PUBLIC_API_URL=http://<ip-du-serveur>:5180` dans un `.env` à côté de l'exe.)
 4. Ne partagez **jamais** le fichier `.db` par le réseau : tous les postes passent par l'API.
 
 ### 6.5 Rappels WhatsApp et e-mail
@@ -575,15 +579,33 @@ fournis. Un banc TTS reproductible de 150 appels a été mesuré ; le p95 reste 
 ## 11. Déploiement
 
 ```powershell
-.\scripts\publish.ps1                    # dist\<version>\ : api\, web\, desktop\, scripts\, .env.example, README, LISEZMOI-INSTALLATION.txt
-.\scripts\publish.ps1 -AutonomeComplet   # variante avec le runtime .NET embarqué (plus volumineuse)
+.\scripts\publish.ps1                    # dist\<version>\PressingEclat\ (exe, api\, web\, scripts\, .env.example, LISEZMOI), le setup si Inno Setup est installé, et le zip
+.\scripts\publish.ps1 -DependantDuFramework   # variante sans runtime .NET embarqué (petite, runtimes à installer)
+.\scripts\publish.ps1 -Installeur        # exige Inno Setup ; -SansInstalleur / -SansZip / -SansTests pour les omettre
 .\scripts\publish.ps1 -WhatIf            # simulation
 ```
 
-- **Choix par défaut : publication dépendante du framework (win-x64).** Le dossier livré est petit et les correctifs de
-  sécurité de .NET arrivent par Windows Update. Il faut installer une fois *ASP.NET Core Runtime 10* sur le serveur et
-  *.NET Desktop Runtime 10* sur les postes (commandes `winget` dans `LISEZMOI-INSTALLATION.txt`). Avec
-  `-AutonomeComplet`, aucun prérequis mais le dossier est bien plus gros. `dist/` est ignoré par Git.
+- **Un exécutable unique pour le Desktop.** `PressingEclat.exe` (self-contained win-x64, un seul fichier) demande au
+  premier lancement le rôle du poste : **serveur du pressing** (il démarre alors, cachés, l'API, le site et, si
+  `NGROK_ENABLED=true`, ngrok depuis `api\` et `web\` à côté de lui) ou **poste client** (adresse IP et port du serveur,
+  bouton « Tester la connexion »). Le choix est dans `%LOCALAPPDATA%\PressingEclat\poste.json` ; lien « Changer de
+  serveur » sur l'écran de connexion. **Ordre de l'adresse de l'API :** `PRESSING_PUBLIC_API_URL` du `.env`, puis
+  `poste.json`, puis `http://localhost:5180`. À la fermeture du serveur, « Arrêter aussi le serveur ? » n'arrête que les
+  processus lancés par ce Desktop (par PID). Ports de test : `PRESSING_SERVER_API_PORT` / `PRESSING_SERVER_WEB_PORT`.
+- **Webhooks et ngrok.** Avec `NGROK_ENABLED=true`, `ngrok.exe` (non fourni : https://ngrok.com/download ; jeton par
+  `ngrok config add-authtoken <jeton>`) est lancé *avant* l'API ; son adresse https (qui change à chaque lancement) est
+  lue sur `http://127.0.0.1:4040/api/tunnels` puis transmise à l'API (`PRESSING_PUBLIC_WEBHOOK_URL`). Desktop → Paramètres →
+  **Serveur et webhooks** : adresse complète de chaque webhook (CamerPay, SasPay) avec bouton « Copier ». Sans ngrok ou en
+  cas d'échec, tout fonctionne (relecture du statut des paiements) avec un avertissement non bloquant.
+- **Installeur** (`installer\PressingEclat.iss`, Inno Setup 6) : installation par utilisateur ou pour tous,
+  raccourcis, page facultative « Fichier de configuration du serveur » qui **copie** un `.env` choisi (jamais embarqué dans
+  le setup, jamais écrasé s'il existe, non supprimé à la désinstallation). Sans `.env`, le Desktop en mode serveur propose
+  « Importer un fichier .env » ou la configuration par défaut (tout simulé). Un poste client n'a jamais besoin de `.env`.
+  `/VERYSILENT /CURRENTUSER /DIR=<dossier> [/ENVFILE=<fichier>]` pour une installation silencieuse.
+- **Pare-feu du serveur** (PowerShell administrateur) : `New-NetFirewallRule -DisplayName "Pressing API" -Direction Inbound -Protocol TCP -LocalPort 5180 -Action Allow -Profile Private` et idem pour 5181 (site).
+- **Choix par défaut : publication autonome (win-x64)** : aucun prérequis sur les postes ; `-DependantDuFramework` donne
+  une livraison plus petite qui exige *ASP.NET Core Runtime 10* (serveur) et *.NET Desktop Runtime 10* (postes).
+  `dist/` est ignoré par Git.
 - **Services Windows** (PowerShell en administrateur, depuis `dist\<version>\`) :
   `.\scripts\install-service.ps1` enregistre `PressingEclatApi` et `PressingEclatWeb` (démarrage automatique,
   redémarrage après 5 s, 5 s puis 30 s en cas d'échec), crée le `.env` (base et sauvegardes dans
@@ -591,7 +613,7 @@ fournis. Un banc TTS reproductible de 150 appels a été mesuré ; le p95 reste 
   (base, sauvegardes et `.env` conservés). Option `-WhatIf` pour simuler.
 - Un service ne tourne pas sous votre profil : renseignez toujours `PRESSING_DB_PATH` / `PRESSING_BACKUP_PATH` dans le
   `.env` (le script le fait à la création) ; l'API et le site retrouvent le `.env` du dossier d'installation.
-- Postes du comptoir : copier `desktop\`, y ajouter un `.env` avec `PRESSING_PUBLIC_API_URL=http://<serveur>:5180`.
+- Postes du comptoir : installer `PressingEclat.exe` et choisir « Se connecter au serveur » (aucun `.env`).
 - Contrôles qualité : `.\scripts\check-encoding.ps1` (accents corrompus, scripts sans BOM) et
   `.\scripts\ci-selftest.ps1` (autotest Desktop sur une API jetable) tournent aussi dans la CI.
 
