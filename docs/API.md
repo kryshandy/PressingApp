@@ -17,6 +17,8 @@ Ce document est **la référence** entre l'API (`src/Pressing.Api`), la biblioth
   compte que si l'appelant est de confiance (boucle locale, ou adresses listées dans `PRESSING_TRUSTED_PROXIES`).
   Un seul hop est accepté (`ForwardLimit = 1`) et `X-Real-IP` n'est pas lu. La limitation de débit (`429`) porte sur
   l'adresse corrigée ; `X-Forwarded-Proto` permet aussi de marquer le cookie `Secure` quand le public est en HTTPS.
+- Connexions : 12 tentatives par minute et par adresse IP par défaut ; `PRESSING_AUTH_RATE_LIMIT` permet de configurer
+  ce plafond.
 - Authentification : `Authorization: Bearer <jwt>`. Le jeton contient la revendication `token_type` = `staff` ou `client`.
 - Erreurs : `application/problem+json` (`ProblemDetails`) — le message lisible est dans `detail`
   (ou `message` pour les routes d'authentification / publiques).

@@ -47,6 +47,7 @@ public sealed class SiteFixture : IAsyncLifetime
                 ["DOTNET_ENVIRONMENT"] = "Production",
                 ["PRESSING_DB_PATH"] = Path.Combine(_workDir, "pressing-e2e.db"),
                 ["PRESSING_BACKUP_PATH"] = Path.Combine(_workDir, "Backups"),
+                ["PRESSING_AUTH_RATE_LIMIT"] = "100",
                 ["PRESSING_JWT_KEY"] = "e2e-jwt-key-0123456789-abcdefghijklmnopqrstuvwxyz-ABCDEF",
                 ["PRESSING_SEED_DEMO"] = "true",
                 ["PRESSING_ADMIN_USERNAME"] = "admin",
