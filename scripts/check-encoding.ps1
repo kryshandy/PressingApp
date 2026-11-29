@@ -5,7 +5,7 @@
   1. Dans les fichiers texte suivis par Git sous src/, tests/, scripts/ et tools/, cherche les séquences de
      double encodage UTF-8 : « Ã », « Â » suivi d'un symbole latin-1 (« » ° © espace insécable...) et « â€ ».
      CONTRIBUTING.md et .github/copilot-instructions.md (qui citent ces séquences en exemple) sont exclus.
-  2. Vérifie que chaque script .ps1 suivi par Git commence par un BOM UTF-8 (Windows PowerShell 5.1 lit un
+  2. Vérifie que chaque script .ps1 suivi par Git commence par un BOM UTF-8 et s'analyse sans erreur de syntaxe (Windows PowerShell 5.1 lit un
      script sans BOM en ANSI et abîme les accents).
   Affiche chaque problème sous la forme fichier:ligne et renvoie le code 1 s'il y en a, sinon 0.
 .EXAMPLE
@@ -71,6 +71,13 @@ foreach ($script in $scripts) {
     try { $lus = $flux.Read($debut, 0, 3) } finally { $flux.Dispose() }
     if ($lus -lt 3 -or $debut[0] -ne 0xEF -or $debut[1] -ne 0xBB -or $debut[2] -ne 0xBF) {
         $problemes.Add(("{0}:1 : script PowerShell sans BOM UTF-8 (Windows PowerShell 5.1 lirait les accents en ANSI)" -f $script))
+    }
+    # Syntaxe : une apostrophe typographique ou une accolade manquante empêche le script de démarrer.
+    $jetons = $null; $erreurs = $null
+    [System.Management.Automation.Language.Parser]::ParseFile($chemin, [ref]$jetons, [ref]$erreurs) | Out-Null
+    foreach ($e in @($erreurs)) {
+        if ($null -eq $e) { continue }
+        $problemes.Add(("{0}:{1} : erreur de syntaxe PowerShell : {2}" -f $script, $e.Extent.StartLineNumber, $e.Message))
     }
 }
 

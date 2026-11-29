@@ -9,7 +9,7 @@
     dist\<version>\PressingEclat\api\                 l'API (Pressing.Api.exe)
     dist\<version>\PressingEclat\web\                 le site client (Pressing.Web.exe)
     dist\<version>\PressingEclat\scripts\             install-service.ps1 (services Windows, installation avancée)
-    dist\<version>\PressingEclat\.env.example, README.md, LISEZMOI-INSTALLATION.txt
+    dist\<version>\PressingEclat\.env.example, README.md, GUIDE-UTILISATION.md, LISEZMOI-INSTALLATION.txt
     dist\<version>\PressingEclat-<version>-win-x64.zip
   Le fichier .env réel n'est JAMAIS copié : seul .env.example est livré (il ne contient aucun secret).
   ngrok.exe n'est pas inclus (licence) : LISEZMOI-INSTALLATION.txt explique où le télécharger.
@@ -126,6 +126,7 @@ Write-Host "==> Fichiers d'accompagnement" -ForegroundColor Cyan
 # Seul .env.example (modèle sans secret) est livré : le fichier .env réel n'est jamais copié.
 Copy-Item (Join-Path $root '.env.example') (Join-Path $cible '.env.example')
 Copy-Item (Join-Path $root 'README.md') (Join-Path $cible 'README.md')
+Copy-Item (Join-Path $root 'docs\GUIDE-UTILISATION.md') (Join-Path $cible 'GUIDE-UTILISATION.md')
 New-Item -ItemType Directory -Force (Join-Path $cible 'scripts') | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'install-service.ps1') (Join-Path $cible 'scripts\install-service.ps1')
 

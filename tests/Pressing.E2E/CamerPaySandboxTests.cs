@@ -11,7 +11,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Pressing.E2E;
 
 /// <summary>
-/// Paiement réel dans la SANDBOX CamerPay (aucun argent réel). Ne s'exécute QUE si CAMERPAY_API_TOKEN est défini dans
+/// Paiement réel dans la SANDBOX CamerPay (aucun argent réel). Ne s'exécute QUE si CAMERPAY_API_TOKEN (jeton SANDBOX) et CAMERPAY_SANDBOX_CONFIRMED=true sont définis dans
 /// l'environnement du processus de test (jamais en CI, jamais lu dans un fichier) ; sinon le test est ignoré.
 /// Variables facultatives : CAMERPAY_BASE_URL, CAMERPAY_WEBHOOK_SECRET, SANDBOX_WEB_URL et SANDBOX_API_URL
 /// (adresses publiques https d'un tunnel pour recevoir le vrai webhook).
@@ -24,6 +24,8 @@ public sealed class SandboxFactAttribute : FactAttribute
             Skip = "Test sandbox CamerPay ignoré en intégration continue.";
         else if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CAMERPAY_API_TOKEN")))
             Skip = "Test sandbox CamerPay ignoré : CAMERPAY_API_TOKEN n'est pas défini.";
+        else if (!string.Equals(Environment.GetEnvironmentVariable("CAMERPAY_SANDBOX_CONFIRMED"), "true", StringComparison.OrdinalIgnoreCase))
+            Skip = "Test sandbox CamerPay ignoré : définir CAMERPAY_SANDBOX_CONFIRMED=true pour confirmer que le jeton est un jeton SANDBOX.";
         else if (E2EEnvironment.SkipReason is { } reason)
             Skip = reason;
     }
@@ -50,6 +52,7 @@ public sealed class SandboxSite : IAsyncLifetime
     public async Task InitializeAsync()
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("CAMERPAY_API_TOKEN")) ||
+            !string.Equals(Environment.GetEnvironmentVariable("CAMERPAY_SANDBOX_CONFIRMED"), "true", StringComparison.OrdinalIgnoreCase) ||
             E2EEnvironment.SkipReason is not null ||
             string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.OrdinalIgnoreCase))
             return;
@@ -228,6 +231,13 @@ public sealed class CamerPaySandboxTests(SandboxSite site, Xunit.Abstractions.IT
         throw new Xunit.Sdk.XunitException($"Statut final non atteint (dernier : {last?.Status}).\n{site.Logs}");
     }
 
+    /// <summary>Garde-fou : un jeton de PRODUCTION donnerait une vraie page de paiement ; on s'arrête aussitôt.</summary>
+    private static void AssertSandbox(string payUrl)
+    {
+        if (!payUrl.Contains("/sandbox/simulate/", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Adresse de paiement hors sandbox : le jeton CamerPay n'est pas un jeton sandbox. Test interrompu, rien n'a été payé.");
+    }
+
     /// <summary>
     /// Ouvre la page de simulation et clique le scénario. L'hébergeur de CamerPay (LWS) affiche une « vérification
     /// navigateur » aux navigateurs automatisés : elle n'est jamais contournée. Dans ce cas, avec SANDBOX_HANDOFF_DIR,
@@ -277,6 +287,7 @@ public sealed class CamerPaySandboxTests(SandboxSite site, Xunit.Abstractions.IT
         Assert.Equal(1500m, order.Balance);
 
         var started = (await portal.StartPortalPaymentAsync(order.Id, "orange_money", TestPhone))!;
+        AssertSandbox(started.PayUrl);
         Assert.StartsWith("https://", started.PayUrl);
         output.WriteLine("Adresse de paiement : " + new Uri(started.PayUrl).GetLeftPart(UriPartial.Authority) + "/" + started.PayUrl.Split('/')[3] + "/…");
         var pending = (await portal.GetPortalPaymentAsync(started.Id, refresh: false))!;
@@ -328,6 +339,7 @@ public sealed class CamerPaySandboxTests(SandboxSite site, Xunit.Abstractions.IT
         OrderDto order = await CreateOrderAsync(staff, client, 1200);
 
         var started = (await portal.StartPortalPaymentAsync(order.Id, "orange_money", TestPhone))!;
+        AssertSandbox(started.PayUrl);
         if (!await ClickSimulationAsync(started.PayUrl, "failure")) return;
 
         var failed = await WaitForAsync(portal, started.Id,
