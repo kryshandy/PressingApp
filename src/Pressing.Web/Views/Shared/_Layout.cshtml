@@ -9,6 +9,7 @@
         ?? $"{shop.Name} : nettoyage à sec, lavage et repassage soignés. Suivez vos vêtements en ligne et retrouvez vos reçus dans votre espace client.";
     string Cur(string key) => nav == key ? "page" : "";
     var hours = Ui.HoursLines(shop.OpeningHours);
+    var portal = (await ShopDir.GetFeaturesAsync()).Portal;
 }
 <!DOCTYPE html>
 <html lang="fr">
@@ -40,12 +41,18 @@
             <nav class="main-nav" aria-label="Navigation principale">
                 <a href="/" aria-current="@Cur("home")">Accueil</a>
                 <a href="/tarifs" aria-current="@Cur("tarifs")">Tarifs</a>
-                <a href="/suivi" aria-current="@Cur("suivi")">Suivre ma commande</a>
+                @if (portal)
+                {
+                    <a href="/suivi" aria-current="@Cur("suivi")">Suivre ma commande</a>
+                }
                 <a href="/contact" aria-current="@Cur("contact")">Contact</a>
             </nav>
 
             <div class="header-actions">
-                @if (signedIn)
+                @if (!portal)
+                {
+                }
+                else if (signedIn)
                 {
                     <a class="btn btn-brass btn-sm" href="/compte">@Icons.Svg("user", size: 18)<span>Mon espace</span></a>
                 }
@@ -66,9 +73,15 @@
             <nav class="container" aria-label="Navigation mobile">
                 <a href="/" aria-current="@Cur("home")">Accueil</a>
                 <a href="/tarifs" aria-current="@Cur("tarifs")">Tarifs</a>
-                <a href="/suivi" aria-current="@Cur("suivi")">Suivre ma commande</a>
+                @if (portal)
+                {
+                    <a href="/suivi" aria-current="@Cur("suivi")">Suivre ma commande</a>
+                }
                 <a href="/contact" aria-current="@Cur("contact")">Contact</a>
-                @if (signedIn)
+                @if (!portal)
+                {
+                }
+                else if (signedIn)
                 {
                     <a href="/compte" aria-current="@Cur("compte")">Mon espace</a>
                     <form method="post" action="/compte/deconnexion">
@@ -104,8 +117,11 @@
                     <h2 class="footer-title">Explorer</h2>
                     <ul class="footer-list">
                         <li><a href="/tarifs">Nos tarifs</a></li>
-                        <li><a href="/suivi">Suivre ma commande</a></li>
-                        <li><a href="/compte">Espace client</a></li>
+                        @if (portal)
+                        {
+                            <li><a href="/suivi">Suivre ma commande</a></li>
+                            <li><a href="/compte">Espace client</a></li>
+                        }
                         <li><a href="/contact">Nous contacter</a></li>
                     </ul>
                 </div>

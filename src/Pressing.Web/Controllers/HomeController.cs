@@ -53,7 +53,7 @@ public sealed class HomeController : Controller
         {
             vm.Result = await _portal.Api.TrackOrderAsync(vm.Ticket.ToUpperInvariant(), vm.Phone, ct);
         }
-        catch (ApiException ex) when (ex.StatusCode != HttpStatusCode.ServiceUnavailable && !ex.IsUnauthorized)
+        catch (ApiException ex) when (ex.StatusCode is not (HttpStatusCode.ServiceUnavailable or HttpStatusCode.PaymentRequired) && !ex.IsUnauthorized)
         {
             // Un 500 peut contenir un détail technique : on ne l'affiche pas, on le journalise seulement.
             vm.Error = (int)ex.StatusCode >= 500

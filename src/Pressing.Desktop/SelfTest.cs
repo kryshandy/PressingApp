@@ -701,11 +701,16 @@ internal static class SelfTest
             hostForm.Controls.Add(settings);
             settings.Dock = DockStyle.Fill;
             await settings.LoadAsync();
-            foreach (string section in new[] { "emails", "receipts", "security", "backups", "audit", "server", "loyalty", "orders", "shop" })
+            foreach (string section in new[] { "emails", "receipts", "security", "backups", "audit", "server", "license", "loyalty", "orders", "shop" })
             {
                 await settings.ShowSectionAsync(section);
                 await Capture(settings, screensDir, "settings-" + section);
             }
+
+            // Licence : base neuve de l'autotest = essai complet, code d'installation lisible, poste de l'autotest compté.
+            Pressing.Core.Licensing.LicenseStatusDto? licence = await api.GetLicenseAsync();
+            Check(licence is { State: "trial", CanCreate: true } && licence.InstallationCode.Length == 19, "licence : essai complet");
+            Check((await api.GetLicenseStationsAsync()) is not null, "licence : postes");
 
             await Task.Delay(500); // laisse finir le chargement asynchrone déclenché par le changement d'onglet
             string? original = settings.GetFieldValue(SettingsKeys.ShopSlogan);

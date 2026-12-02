@@ -1,4 +1,6 @@
-﻿using System.Net;
+﻿using Pressing.Api.Infrastructure;
+using Pressing.Core.Licensing;
+using System.Net;
 using System.Reflection;
 using Pressing.Core.Dtos;
 using Pressing.Core.Email;
@@ -78,7 +80,7 @@ public static class PublicEndpoints
             return tracking is null
                 ? Results.NotFound(new { message = "Aucune commande ne correspond à ce ticket et ce téléphone." })
                 : Results.Ok(tracking);
-        }).RequireRateLimiting("tracking");
+        }).RequireRateLimiting("tracking").RequireLicenseFeature(LicenseFeatures.Portal);
 
         group.MapPost("/contact", async (
             ContactRequest request,

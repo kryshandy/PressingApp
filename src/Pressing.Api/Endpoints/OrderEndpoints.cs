@@ -1,3 +1,4 @@
+using Pressing.Api.Infrastructure;
 using Pressing.Core;
 using Pressing.Core.Dtos;
 using Pressing.Core.Entities;
@@ -73,7 +74,7 @@ public static class OrderEndpoints
         {
             OrderDto dto = await orders.CreateAsync(request, current, ct);
             return Results.Created($"/api/orders/{dto.Id}", dto);
-        }).RequireAuthorization("StaffOnly");
+        }).RequireAuthorization("StaffOnly").RequireLicenseOperational();
 
         group.MapPut("/{id:int}/items/{itemId:int}/status", async (
             int id,

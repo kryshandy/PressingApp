@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using Pressing.Api.Infrastructure;
+using Pressing.Core.Licensing;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Pressing.Core;
@@ -92,7 +94,7 @@ public static class AssistantEndpoints
             timer.Stop();
             await audit.LogAsync(current, "assistant", "Assistant", null, "Transcription : " + Truncate(text), ct: ct);
             return Results.Ok(new AssistantTranscriptionDto(text, (int)timer.ElapsedMilliseconds));
-        }).RequireAuthorization("StaffOnly").RequireRateLimiting(RateLimitPolicy);
+        }).RequireAuthorization("StaffOnly").RequireRateLimiting(RateLimitPolicy).RequireLicenseFeature(LicenseFeatures.Assistant);
 
         // Texte -> brouillon validé par les règles métier (client, catalogue, prix, ticket).
         group.MapPost("/interpret", async (
@@ -142,7 +144,7 @@ public static class AssistantEndpoints
                 current, "assistant", "Assistant", null,
                 $"« {Truncate(text)} » → {draft.Intent} ({draft.Target})", ct: ct);
             return Results.Ok(draft);
-        }).RequireAuthorization("StaffOnly").RequireRateLimiting(RateLimitPolicy);
+        }).RequireAuthorization("StaffOnly").RequireRateLimiting(RateLimitPolicy).RequireLicenseFeature(LicenseFeatures.Assistant);
 
         return app;
     }

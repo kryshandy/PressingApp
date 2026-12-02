@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Pressing.Core.Licensing;
 
 namespace Pressing.Api.Infrastructure;
 
@@ -29,6 +30,8 @@ public sealed class ApiExceptionMiddleware
 
             (int status, string title) = exception switch
             {
+                LicenseRequiredException => (StatusCodes.Status402PaymentRequired, "Licence requise"),
+                LicenseFormatException => (StatusCodes.Status400BadRequest, "Licence refusée"),
                 BadHttpRequestException => (StatusCodes.Status400BadRequest, "Requête invalide"),
                 KeyNotFoundException => (StatusCodes.Status404NotFound, "Élément introuvable"),
                 UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Authentification requise"),

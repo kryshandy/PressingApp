@@ -57,6 +57,12 @@ public sealed partial class PressingApiClient : IDisposable
     /// </summary>
     public string? ForwardedFor { get; set; }
 
+    /// <summary>Identifiant de poste (Desktop) : envoyé pour le quota de postes de la licence.</summary>
+    public string? StationId { get; set; }
+
+    /// <summary>Nom lisible du poste (nom de la machine), affiché dans la liste des postes de la licence.</summary>
+    public string? StationName { get; set; }
+
     /// <summary>Déclenché lorsqu'une requête authentifiée reçoit un 401.</summary>
     public event EventHandler? Unauthorized;
 
@@ -405,6 +411,9 @@ public sealed partial class PressingApiClient : IDisposable
         if (authenticated) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         var forwardedFor = ForwardedFor;
         if (!string.IsNullOrWhiteSpace(forwardedFor)) request.Headers.TryAddWithoutValidation("X-Forwarded-For", forwardedFor.Trim());
+        if (!string.IsNullOrWhiteSpace(StationId)) request.Headers.TryAddWithoutValidation("X-Pressing-Station", StationId);
+        if (!string.IsNullOrWhiteSpace(StationName))
+            request.Headers.TryAddWithoutValidation("X-Pressing-Station-Name", new string(StationName.Where(c => c is >= ' ' and <= '~').ToArray()));
         if (body is not null) request.Content = JsonContent.Create(body, body.GetType(), options: ApiJson.Options);
 
         try

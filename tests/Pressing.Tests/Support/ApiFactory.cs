@@ -25,7 +25,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         "PAYMENT_PROVIDER", "PAYMENT_SIMULATION_ENABLED", "CAMERPAY_API_TOKEN", "CAMERPAY_WEBHOOK_SECRET",
         "CAMERPAY_BASE_URL", "ONLINE_PAYMENT_RECONCILE_ENABLED", "PRESSING_PHOTOS_PATH",
         "PAYMENT_PROVIDERS", "SASPAY_ENVIRONMENT", "SASPAY_API_KEY", "SASPAY_WEBHOOK_SECRET", "SASPAY_COUNTRY",
-        "SASPAY_CURRENCY", "SASPAY_PAYMENT_LINK_URL", "SASPAY_FALLBACK_EMAIL", "PRESSING_PUBLIC_WEBHOOK_URL"
+        "SASPAY_CURRENCY", "SASPAY_PAYMENT_LINK_URL", "SASPAY_FALLBACK_EMAIL", "PRESSING_PUBLIC_WEBHOOK_URL",
+        "PRESSING_LICENSE_FILE", "PRESSING_LICENSE_MARKER_DIR"
     ];
 
     private readonly Dictionary<string, string?> _previous = new();
@@ -46,6 +47,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         // Positionnées AVANT EnvFile.Load() (qui ne remplace jamais une variable déjà définie) :
         // le fichier .env du dépôt ne peut donc ni rediriger la base ni activer un vrai fournisseur d'e-mails.
         Environment.SetEnvironmentVariable("PRESSING_DB_PATH", DbPath);
+        // Licence : fichier et témoin d'essai propres au test (jamais ceux de la machine) ; base neuve = essai complet.
+        Environment.SetEnvironmentVariable("PRESSING_LICENSE_FILE", Path.Combine(Directory, "licence.lic"));
+        Environment.SetEnvironmentVariable("PRESSING_LICENSE_MARKER_DIR", Path.Combine(Directory, "licence-temoin"));
         Environment.SetEnvironmentVariable("PRESSING_BACKUP_PATH", Path.Combine(Directory, "Backups"));
         Environment.SetEnvironmentVariable("PRESSING_JWT_KEY", "tests-only-jwt-key-0123456789-abcdefghijklmnopqrstuvwxyz");
         Environment.SetEnvironmentVariable("PRESSING_SEED_DEMO", "true");

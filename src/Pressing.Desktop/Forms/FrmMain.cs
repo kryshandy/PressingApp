@@ -30,6 +30,8 @@ public sealed class FrmMain : Form, IAppHost
     private readonly InputBox _search;
     private readonly BellButton _bell;
     private readonly ToastPanel _toast;
+    private LicenseBanner? _licenseBannerField;
+    private LicenseBanner _licenseBanner => _licenseBannerField ??= new LicenseBanner(_session.IsAdmin, () => Navigate(NavRegistry.Settings));
     private readonly System.Windows.Forms.Timer _badgeTimer = new() { Interval = 60_000 };
     private BaseView? _current;
     private Func<BaseView>? _currentFactory;
@@ -104,11 +106,25 @@ public sealed class FrmMain : Form, IAppHost
         {
             _badgeTimer.Start();
             await RefreshBadgesAsync();
+            await RefreshLicenseAsync();
         };
         Load += (_, _) => Navigate(NavRegistry.Dashboard);
     }
 
     public MainExitReason ExitReason { get; private set; } = MainExitReason.Exit;
+
+    /// <summary>État de licence affiché dans le bandeau ; une erreur réseau ne gêne jamais le travail.</summary>
+    private async Task RefreshLicenseAsync()
+    {
+        try
+        {
+            if (await Api.GetLicenseAsync() is { } status && !IsDisposed) _licenseBanner.Show(status);
+        }
+        catch (ApiException)
+        {
+            // Serveur d'une version sans licence ou injoignable : pas de bandeau.
+        }
+    }
 
     // ---- IAppHost ------------------------------------------------------------------------
     public AppSession Session => _session;
@@ -245,8 +261,9 @@ public sealed class FrmMain : Form, IAppHost
 
     private Control BuildMainArea()
     {
-        TableLayoutPanel area = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = Theme.Background, Margin = Padding.Empty };
+        TableLayoutPanel area = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = Theme.Background, Margin = Padding.Empty };
         area.RowStyles.Add(new RowStyle(SizeType.Absolute, Theme.S(72)));
+        area.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         area.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         UserChip chip = new(_session.Staff);
@@ -263,7 +280,8 @@ public sealed class FrmMain : Form, IAppHost
         ShellHeader header = new(_search, _bell, chip, logout) { Dock = DockStyle.Fill, Margin = Padding.Empty };
 
         area.Controls.Add(header, 0, 0);
-        area.Controls.Add(_content, 0, 1);
+        area.Controls.Add(_licenseBanner, 0, 1);
+        area.Controls.Add(_content, 0, 2);
         return area;
     }
 

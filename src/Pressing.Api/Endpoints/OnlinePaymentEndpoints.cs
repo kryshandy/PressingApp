@@ -1,3 +1,5 @@
+using Pressing.Api.Infrastructure;
+using Pressing.Core.Licensing;
 using Microsoft.EntityFrameworkCore;
 using Pressing.Core.Data;
 using Pressing.Core.Dtos;
@@ -33,7 +35,7 @@ public static class OnlinePaymentEndpoints
 
             StartOnlinePaymentResponse started = await payments.StartAsync(current.ClientId.Value, id, request, ct);
             return Results.Ok(new { payUrl = started.PayUrl, id = started.Id, status = started.Status });
-        });
+        }).RequireLicenseFeature(LicenseFeatures.OnlinePayments);
 
         portal.MapGet("/payments/{id:int}", async (
             int id, bool? refresh, CurrentUser current, OnlinePaymentService payments, CancellationToken ct) =>
@@ -127,7 +129,7 @@ public static class OnlinePaymentEndpoints
         {
             (StartOnlinePaymentResponse started, _) = await links.StartAsync(request.Token, request.Provider, ct);
             return Results.Ok(new { payUrl = started.PayUrl, id = started.Id, status = started.Status });
-        }).RequireRateLimiting("tracking");
+        }).RequireRateLimiting("tracking").RequireLicenseFeature(LicenseFeatures.OnlinePayments);
         pay.MapGet("/payments/{id:int}", async (int id, string? token, PayLinkService links, CancellationToken ct) =>
         {
             PayLinkPaymentDto? dto = await links.GetPaymentAsync(token, id, ct);
@@ -141,7 +143,7 @@ public static class OnlinePaymentEndpoints
             Order? order = await db.Orders.AsNoTracking()
                 .FirstOrDefaultAsync(o => o.Id == id && o.ClientId == current.ClientId.Value, ct);
             return order is null ? Results.NotFound() : Results.Ok(new PayLinkUrlDto(builder.BuildUrl(order)));
-        });
+        }).RequireLicenseFeature(LicenseFeatures.OnlinePayments);
 
         var staff = app.MapGroup("/api").WithTags("Paiement en ligne");
 
@@ -151,7 +153,7 @@ public static class OnlinePaymentEndpoints
         {
             StartOnlinePaymentResponse started = await payments.StartForStaffAsync(orderId, request, current, ct);
             return Results.Ok(new { payUrl = started.PayUrl, id = started.Id, status = started.Status });
-        }).RequireAuthorization("StaffOnly");
+        }).RequireAuthorization("StaffOnly").RequireLicenseFeature(LicenseFeatures.OnlinePayments);
 
         staff.MapGet("/online-payments/config", (OnlinePaymentService payments) => Results.Ok(payments.GetConfig(forStaff: true)))
             .RequireAuthorization("StaffOnly");

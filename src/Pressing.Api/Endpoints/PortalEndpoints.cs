@@ -1,3 +1,5 @@
+using Pressing.Api.Infrastructure;
+using Pressing.Core.Licensing;
 using Pressing.Core;
 using Pressing.Core.Dtos;
 using Pressing.Core.Entities;
@@ -11,7 +13,8 @@ public static class PortalEndpoints
 {
     public static IEndpointRouteBuilder MapPortalEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/portal").WithTags("Espace client").RequireAuthorization("ClientOnly");
+        var group = app.MapGroup("/api/portal").WithTags("Espace client").RequireAuthorization("ClientOnly")
+            .RequireLicenseFeature(LicenseFeatures.Portal);
 
         group.MapGet("/dashboard", async (
             CurrentUser current,

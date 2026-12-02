@@ -47,6 +47,15 @@ public sealed class ApiExceptionFilter : IAsyncExceptionFilter
             return;
         }
 
+        // Module non inclus dans la licence du pressing (HTTP 402) : message neutre pour le public, jamais le détail commercial.
+        if (ex.StatusCode == HttpStatusCode.PaymentRequired)
+        {
+            _logger.LogInformation("Service non activé par la licence sur {Path} : {Message}", http.Request.Path, ex.Message);
+            context.Result = View(context, "NotOffered", null, StatusCodes.Status403Forbidden);
+            context.ExceptionHandled = true;
+            return;
+        }
+
         if (ex.IsNotFound)
         {
             context.Result = new NotFoundResult();

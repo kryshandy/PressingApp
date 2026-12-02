@@ -44,3 +44,8 @@ dataprotection-keys/
 # Photos des articles (données des clients, jamais dans le dépôt)
 Photos/
 /photos/
+
+# Clés privées de licence : JAMAIS dans le dépôt
+*.pem
+*.lic
+!tests/**/*.lic

@@ -66,6 +66,7 @@ public sealed class SandboxSite : IAsyncLifetime
             ["ASPNETCORE_ENVIRONMENT"] = "Production",
             ["DOTNET_ENVIRONMENT"] = "Production",
             ["PRESSING_DB_PATH"] = Path.Combine(_workDir, "pressing-sandbox.db"),
+            ["PRESSING_LICENSE_MARKER_DIR"] = Path.Combine(_workDir, "licence-temoin"),
             ["PRESSING_BACKUP_PATH"] = Path.Combine(_workDir, "Backups"),
             ["PRESSING_JWT_KEY"] = "sandbox-jwt-key-0123456789-abcdefghijklmnopqrstuvwxyz-ABCDEF",
             ["PRESSING_SEED_DEMO"] = Environment.GetEnvironmentVariable("SANDBOX_SEED_DEMO") ?? "true",

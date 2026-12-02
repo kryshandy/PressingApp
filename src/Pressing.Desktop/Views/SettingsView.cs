@@ -14,7 +14,7 @@ namespace Pressing.Desktop.Views;
 /// Paramètres : boutique, commandes, fidélité, e-mails, reçus (Manager en lecture, Administrateur en écriture),
 /// puis sauvegardes et journal d'audit (Administrateur).
 /// </summary>
-public sealed class SettingsView : BaseView
+public sealed partial class SettingsView : BaseView
 {
     private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
 
@@ -293,6 +293,7 @@ public sealed class SettingsView : BaseView
     private const string TabBackups = "backups";
     private const string TabAudit = "audit";
     private const string TabServer = "server";
+    private const string TabLicense = "license";
     private const int LogPageSize = 12;
     private const int AuditPageSize = 30;
 
@@ -348,6 +349,7 @@ public sealed class SettingsView : BaseView
             _tabs.Add(TabBackups, "Sauvegardes", Icons.Save);
             _tabs.Add(TabAudit, "Journal d'audit", Icons.Clock);
             _tabs.Add(TabServer, "Serveur et webhooks", Icons.Info);
+            _tabs.Add(TabLicense, "Licence", Icons.Key);
         }
 
         _backupResultCard = new TitledCard("Dernière sauvegarde", _backupInfo, "Vérifiée automatiquement après création", false, true) { Visible = false };
@@ -364,6 +366,7 @@ public sealed class SettingsView : BaseView
             _pages[TabBackups] = BuildBackupsPage();
             _pages[TabAudit] = BuildAuditPage();
             _pages[TabServer] = BuildServerPage();
+            _pages[TabLicense] = BuildLicensePage();
         }
 
         foreach (Control page in _pages.Values)
@@ -987,7 +990,7 @@ public sealed class SettingsView : BaseView
         _tabs.RequestPageLayout();
 
         // Le manager n'enregistre que la capacité de l'atelier (onglet Commandes) ; l'administrateur, tout.
-        _save.Visible = Session.IsAdmin ? key is not (TabBackups or TabAudit or TabServer) : Session.IsManagerOrAdmin && key == TabOrders;
+        _save.Visible = Session.IsAdmin ? key is not (TabBackups or TabAudit or TabServer or TabLicense) : Session.IsManagerOrAdmin && key == TabOrders;
         if (Alive)
         {
             await RunAsync(() => LoadTabAsync(key));
@@ -1011,6 +1014,9 @@ public sealed class SettingsView : BaseView
                 break;
             case TabServer when Session.IsAdmin:
                 await LoadServerAsync();
+                break;
+            case TabLicense when Session.IsAdmin:
+                await LoadLicenseAsync();
                 break;
             case TabAudit when Session.IsAdmin:
                 await LoadAuditAsync();

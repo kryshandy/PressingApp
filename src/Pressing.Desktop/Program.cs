@@ -111,7 +111,7 @@ static class Program
                 }
 
                 string apiUrl = ApiAddress.Resolve(envUrl, station, ServerPorts.Api);
-                using PressingApiClient api = new(apiUrl);
+                using PressingApiClient api = new(apiUrl) { StationId = StationIdentity.Id, StationName = StationIdentity.Name };
                 AppSession? session;
                 bool changeServer;
                 using (FrmLogin login = new(api, apiUrl, notice))

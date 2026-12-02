@@ -1,3 +1,4 @@
+using Pressing.Api.Infrastructure;
 using Pressing.Core.Dtos;
 using Pressing.Core.Security;
 using Pressing.Core.Services;
@@ -44,7 +45,7 @@ public static class ClientEndpoints
         {
             ClientDto dto = await clients.CreateAsync(request, current, ct);
             return Results.Created($"/api/clients/{dto.Id}", dto);
-        }).RequireAuthorization("StaffOnly");
+        }).RequireAuthorization("StaffOnly").RequireLicenseOperational();
 
         group.MapPut("/{id:int}", async (
             int id,

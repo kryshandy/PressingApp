@@ -53,6 +53,26 @@ public sealed class ShopDirectory
         }
     }
 
+    /// <summary>
+    /// Modules activés par la licence du pressing (cache 2 min). En cas d'erreur : tout affiché (l'API répondra
+    /// elle-même par une page neutre si un module n'est pas inclus).
+    /// </summary>
+    public async Task<PublicFeaturesInfo> GetFeaturesAsync(CancellationToken ct = default)
+    {
+        const string featuresKey = "public-features";
+        if (_cache.TryGetValue(featuresKey, out PublicFeaturesInfo? cached) && cached is not null) return cached;
+        try
+        {
+            PublicFeaturesInfo features = await _portal.Api.GetPublicFeaturesAsync(ct) ?? new PublicFeaturesInfo(true, true, true);
+            _cache.Set(featuresKey, features, TimeSpan.FromMinutes(2));
+            return features;
+        }
+        catch (ApiException)
+        {
+            return new PublicFeaturesInfo(true, true, true);
+        }
+    }
+
     /// <summary>Version tolérante (en-tête, pied de page) : ne lève jamais.</summary>
     public async Task<ShopInfo> GetShopAsync(CancellationToken ct = default)
     {

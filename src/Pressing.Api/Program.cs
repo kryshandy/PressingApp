@@ -98,6 +98,9 @@ builder.Services.AddAssistant();
 builder.Services.AddStaffSecurity(databaseOptions.Path);
 builder.Services.AddOnlinePayments(builder.Environment);
 builder.Services.AddItemPhotos(databaseOptions.Path);
+// Licence : essai 30 jours, éditions, quota de postes (docs/produit/PRODUIT-ET-LICENCE.md).
+builder.Services.AddLicensing(databaseOptions);
+builder.Services.DecorateWhatsAppWithLicense();
 
 if (emailOptions.EffectiveProvider == "resend")
 {
@@ -233,7 +236,7 @@ app.MapOpenApi();
 app.MapGet("/", () => Results.Ok(new
 {
     name = "Pressing Éclat API",
-    version = "2.0.0",
+    version = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "3.0.0",
     documentation = "/openapi/v1.json",
     health = "/api/health"
 }));
@@ -258,6 +261,7 @@ app.MapWorkshopLoadEndpoints();
 app.MapPrintingEndpoints();
 app.MapOnlinePaymentEndpoints();
 app.MapPhotoEndpoints();
+app.MapLicenseEndpoints();
 
 await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
 {

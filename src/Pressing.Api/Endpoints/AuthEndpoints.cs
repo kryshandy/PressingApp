@@ -1,3 +1,5 @@
+using Pressing.Api.Infrastructure;
+using Pressing.Core.Licensing;
 using Pressing.Core.Dtos;
 using Pressing.Core.Security;
 using Pressing.Core.Services;
@@ -13,6 +15,7 @@ public static class AuthEndpoints
         group.MapPost("/staff/login", async (
             StaffLoginRequest request,
             StaffAuthService auth,
+            LicenseService license,
             HttpContext context,
             CancellationToken ct) =>
         {
@@ -22,6 +25,9 @@ public static class AuthEndpoints
                     request,
                     context.Connection.RemoteIpAddress?.ToString(),
                     ct);
+                // Quota de postes de la licence : contrôlé après l'authentification (rien n'est révélé à un inconnu).
+                await license.RegisterStationAsync(
+                    context.Request.Headers[LicenseHeaders.Station], context.Request.Headers[LicenseHeaders.StationName], ct);
                 return Results.Ok(response);
             }
             catch (StaffAccountLockedException ex)
@@ -52,7 +58,7 @@ public static class AuthEndpoints
             {
                 return Results.Json(new { message = ex.Message }, statusCode: StatusCodes.Status401Unauthorized);
             }
-        }).RequireRateLimiting("auth");
+        }).RequireRateLimiting("auth").RequireLicenseFeature(LicenseFeatures.Portal);
 
         group.MapPost("/client/forgot", async (
             ForgotPasswordRequest request,
@@ -65,7 +71,7 @@ public static class AuthEndpoints
                 context.Connection.RemoteIpAddress?.ToString(),
                 ct);
             return Results.Ok(response);
-        }).RequireRateLimiting("auth");
+        }).RequireRateLimiting("auth").RequireLicenseFeature(LicenseFeatures.Portal);
 
         group.MapPost("/client/reset", async (
             ResetPasswordRequest request,
@@ -79,7 +85,7 @@ public static class AuthEndpoints
                 context.Connection.RemoteIpAddress?.ToString(),
                 ct);
             return Results.Ok(response);
-        }).RequireRateLimiting("auth");
+        }).RequireRateLimiting("auth").RequireLicenseFeature(LicenseFeatures.Portal);
 
         group.MapGet("/me", async (
             CurrentUser current,

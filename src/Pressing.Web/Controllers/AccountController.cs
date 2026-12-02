@@ -24,7 +24,7 @@ public sealed class AccountController : Controller
 
     /// <summary>Erreur « métier » affichable dans le formulaire (hors session expirée et service indisponible).</summary>
     private static bool IsFormError(ApiException ex) =>
-        !ex.IsUnauthorized && ex.StatusCode != HttpStatusCode.ServiceUnavailable;
+        !ex.IsUnauthorized && ex.StatusCode is not (HttpStatusCode.ServiceUnavailable or HttpStatusCode.PaymentRequired);
 
     // ---------------------------------------------------------------- Authentification
 
