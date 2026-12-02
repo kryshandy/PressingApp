@@ -43,7 +43,7 @@ public static class SettingsKeys
     /// <summary>Capacité de l'atelier en articles par jour (charge prévisionnelle) ; entier de 1 à 10 000.</summary>
     public const string WorkshopDailyCapacity = "Workshop.DailyCapacity";
 
-    public static readonly IReadOnlyDictionary<string, string> Defaults = new Dictionary<string, string>
+    private static readonly Dictionary<string, string> BaseDefaults = new()
     {
         [ShopName] = "Pressing Éclat",
         [ShopLegalName] = "Pressing Éclat SARL",
@@ -75,4 +75,9 @@ public static class SettingsKeys
         [RequireManagerTwoFactor] = "true",
         [WorkshopDailyCapacity] = "60"
     };
+
+    /// <summary>Valeurs par défaut de tous les paramètres modifiables (y compris les messages de rappel).</summary>
+    public static readonly IReadOnlyDictionary<string, string> Defaults = BaseDefaults
+        .Concat(Messaging.MessageTemplates.DefaultSettings())
+        .ToDictionary(p => p.Key, p => p.Value);
 }

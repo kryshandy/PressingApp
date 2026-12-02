@@ -230,6 +230,11 @@ public class SettingsService
 
     private static void ValidateSetting(string key, string value)
     {
+        if (Messaging.MessageTemplates.IsTemplateKey(key) && Messaging.MessageTemplates.Validate(key, value) is { } templateError)
+        {
+            throw new InvalidOperationException(templateError);
+        }
+
         if (key == SettingsKeys.TicketPrinterName
             && (value.Length > 120 || value.Any(char.IsControl)))
         {

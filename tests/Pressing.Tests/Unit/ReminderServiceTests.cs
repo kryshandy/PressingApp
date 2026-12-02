@@ -146,7 +146,47 @@ public sealed class ReminderServiceTests : IDisposable
         Assert.DoesNotContain("/api/public/", mail.HtmlBody);
     }
 
+    [Fact]
+    public async Task Message_personnalise_avec_variables_utilise_pour_le_rappel()
+    {
+        await SetSettingAsync(MessageTemplates.BodyKey("unpaid-balance"),
+            "Coucou {prenom} {nom} ! Il reste {solde} sur {ticket} (total {total}). {boutique} · {telephone}");
+        await SetSettingAsync(SettingsKeys.ShopName, "Pressing La Rosée");
+        var client = await ClientAsync(ClientNotificationPreference.WhatsApp);
+        await OrderAsync(client, OrderStatus.Ready, readyDaysAgo: 4, balance: 3500);
+
+        await RunAsync();
+
+        WhatsAppMessage solde = Assert.Single(_whatsApp.Sent, m => m.ReminderType == "unpaid-balance");
+        Assert.StartsWith($"Coucou {client.FirstName} {client.LastName} ! Il reste 3", solde.Body);
+        Assert.Contains("(total 10", solde.Body);
+        Assert.Contains("Pressing La Rosée", solde.Body);
+        Assert.DoesNotContain("{", solde.Body);
+        // Les variables du modèle Meta restent inchangées (le modèle approuvé chez Meta ne dépend pas du texte libre).
+        Assert.Equal(client.FirstName, solde.Variables![0]);
+    }
+
+    [Fact]
+    public async Task Palier_non_recupere_donne_le_nombre_de_jours_du_palier()
+    {
+        await SetSettingAsync(MessageTemplates.BodyKey("uncollected-j7"), "{ticket} attend depuis {jours} jours.");
+        var client = await ClientAsync(ClientNotificationPreference.WhatsApp);
+        await OrderAsync(client, OrderStatus.Ready, readyDaysAgo: 9);
+
+        await RunAsync();
+
+        Assert.EndsWith("attend depuis 7 jours.", Assert.Single(_whatsApp.Sent, m => m.ReminderType == "uncollected-j7").Body);
+    }
+
     // ------------------------------------------------------------------ outils
+
+    private async Task SetSettingAsync(string key, string value)
+    {
+        AppSetting? setting = await _t.Db.AppSettings.FindAsync(key);
+        if (setting is null) _t.Db.AppSettings.Add(new AppSetting { Key = key, Value = value });
+        else setting.Value = value;
+        await _t.Db.SaveChangesAsync();
+    }
 
     private async Task<int> RunAsync(DateTimeOffset? at = null)
     {

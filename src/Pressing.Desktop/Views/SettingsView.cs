@@ -294,6 +294,7 @@ public sealed partial class SettingsView : BaseView
     private const string TabAudit = "audit";
     private const string TabServer = "server";
     private const string TabLicense = "license";
+    private const string TabMessages = "messages";
     private const int LogPageSize = 12;
     private const int AuditPageSize = 30;
 
@@ -342,6 +343,7 @@ public sealed partial class SettingsView : BaseView
         _tabs.Add(TabOrders, "Commandes", Icons.Orders);
         _tabs.Add(TabLoyalty, "Fidélité", Icons.Gift);
         _tabs.Add(TabEmails, "E-mails", Icons.Mail);
+        _tabs.Add(TabMessages, "Messages de rappel", Icons.Bell);
         _tabs.Add(TabReceipts, "Reçus", Icons.Print);
         if (admin)
         {
@@ -359,6 +361,7 @@ public sealed partial class SettingsView : BaseView
         _pages[TabOrders] = BuildOrdersPage();
         _pages[TabLoyalty] = BuildLoyaltyPage();
         _pages[TabEmails] = BuildEmailsPage();
+        _pages[TabMessages] = BuildMessagesPage();
         _pages[TabReceipts] = BuildReceiptsPage();
         if (admin)
         {
@@ -1051,6 +1054,7 @@ public sealed partial class SettingsView : BaseView
         }
 
         UpdateLoyaltyExample();
+        RefreshMessagePreviews();
 
         EmailConfigStatusDto email = settings.Email;
         _emailInfo.Clear();

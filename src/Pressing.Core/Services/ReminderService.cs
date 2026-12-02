@@ -69,6 +69,15 @@ public sealed partial class ReminderService
             .Select(r => $"{r.OrderId}:{r.ReminderType}")
             .ToHashSet();
 
+        // Messages personnalisés (Paramètres → Messages) : objet et texte par type, variables {prenom}, {ticket}…
+        Dictionary<string, string> settings = new(SettingsKeys.Defaults);
+        foreach (AppSetting setting in await _db.AppSettings.AsNoTracking()
+                     .Where(s => s.Key.StartsWith("Messages.") || s.Key.StartsWith("Shop."))
+                     .ToListAsync(ct))
+        {
+            settings[setting.Key] = setting.Value;
+        }
+
         int processed = 0;
 
         foreach (Order order in orders)
@@ -91,12 +100,7 @@ public sealed partial class ReminderService
                 (now.Date - order.ReadyNotifiedAt.Value.Date).Days < 3 &&
                 order.Client.NotificationPreference == ClientNotificationPreference.WhatsApp)
             {
-                reminders.Add((
-                    "ready",
-                    "Votre commande est prête",
-                    $"Bonjour {order.Client.FirstName}, votre commande {order.TicketNumber} est prête. Vous pouvez venir la récupérer.",
-                    [order.Client.FirstName, order.TicketNumber]
-                ));
+                reminders.Add(Message(settings, order, "ready", [order.Client.FirstName, order.TicketNumber]));
             }
 
             if (waitingPickup && order.ReadyNotifiedAt.HasValue)
@@ -106,49 +110,24 @@ public sealed partial class ReminderService
                 // Un seul palier à la fois (le plus élevé atteint) : à l'activation des rappels, une commande
                 // prête depuis 14 jours reçoit le dernier rappel, pas trois messages d'un coup.
                 if (days >= 3 && days < 7)
-                    reminders.Add((
-                        "uncollected-j3",
-                        "Rappel : commande non récupérée",
-                        $"Bonjour {order.Client.FirstName}, votre commande {order.TicketNumber} attend toujours d'être récupérée depuis 3 jours.",
-                        [order.Client.FirstName, order.TicketNumber, "3"]
-                    ));
+                    reminders.Add(Message(settings, order, "uncollected-j3", [order.Client.FirstName, order.TicketNumber, "3"]));
 
                 if (days >= 7 && days < 14)
-                    reminders.Add((
-                        "uncollected-j7",
-                        "Rappel : commande en attente",
-                        $"Bonjour {order.Client.FirstName}, votre commande {order.TicketNumber} est toujours en attente de retrait depuis 7 jours.",
-                        [order.Client.FirstName, order.TicketNumber, "7"]
-                    ));
+                    reminders.Add(Message(settings, order, "uncollected-j7", [order.Client.FirstName, order.TicketNumber, "7"]));
 
                 if (days >= 14)
-                    reminders.Add((
-                        "uncollected-j14",
-                        "Dernier rappel de retrait",
-                        $"Bonjour {order.Client.FirstName}, votre commande {order.TicketNumber} est en attente de retrait depuis 14 jours. Merci de nous contacter.",
-                        [order.Client.FirstName, order.TicketNumber, "14"]
-                    ));
+                    reminders.Add(Message(settings, order, "uncollected-j14", [order.Client.FirstName, order.TicketNumber, "14"]));
             }
 
             // Solde rappelé quand le client peut venir payer et retirer, pas juste après le dépôt.
             if (waitingPickup && order.Balance > 0.005m)
             {
-                reminders.Add((
-                    "unpaid-balance",
-                    "Rappel de solde impayé",
-                    $"Bonjour {order.Client.FirstName}, le solde restant de votre commande {order.TicketNumber} est de {order.Balance:N0} FCFA.",
-                    [order.Client.FirstName, order.TicketNumber, $"{order.Balance:N0} FCFA"]
-                ));
+                reminders.Add(Message(settings, order, "unpaid-balance", [order.Client.FirstName, order.TicketNumber, $"{order.Balance:N0} FCFA"]));
             }
 
             if (!waitingPickup && order.DueDate.Date == now.Date.AddDays(1))
             {
-                reminders.Add((
-                    "due-tomorrow",
-                    "Rappel : échéance de votre commande",
-                    $"Bonjour {order.Client.FirstName}, votre commande {order.TicketNumber} a une échéance prévue demain.",
-                    [order.Client.FirstName, order.TicketNumber, order.DueDate.ToString("dd/MM/yyyy")]
-                ));
+                reminders.Add(Message(settings, order, "due-tomorrow", [order.Client.FirstName, order.TicketNumber, order.DueDate.ToString("dd/MM/yyyy")]));
             }
 
             foreach (var reminder in reminders)
@@ -335,6 +314,33 @@ public sealed partial class ReminderService
         "email-queued" => "E-mail",
         _ => channel
     };
+
+    /// <summary>Objet et texte du rappel, rendus depuis les paramètres (texte d'origine si non personnalisé).</summary>
+    private static (string Type, string Subject, string Body, string[] Vars) Message(
+        IReadOnlyDictionary<string, string> settings, Order order, string type, string[] vars)
+    {
+        // Paliers « non récupérée » : le nombre de jours du palier (3, 7, 14), comme dans le texte d'origine.
+        string days = type.StartsWith("uncollected-", StringComparison.Ordinal) && vars.Length > 2 ? vars[2]
+            : order.ReadyNotifiedAt.HasValue ? (DateTime.Today - order.ReadyNotifiedAt.Value.Date).Days.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : "0";
+        var values = new Dictionary<string, string>
+        {
+            ["prenom"] = order.Client?.FirstName ?? string.Empty,
+            ["nom"] = order.Client?.LastName ?? string.Empty,
+            ["ticket"] = order.TicketNumber,
+            ["solde"] = $"{order.Balance:N0} FCFA",
+            ["total"] = $"{order.Total:N0} FCFA",
+            ["jours"] = days,
+            ["echeance"] = order.DueDate.ToString("dd/MM/yyyy"),
+            ["boutique"] = settings.GetValueOrDefault(SettingsKeys.ShopName, string.Empty),
+            ["telephone"] = settings.GetValueOrDefault(SettingsKeys.ShopPhone, string.Empty),
+            ["horaires"] = settings.GetValueOrDefault(SettingsKeys.OpeningHours, string.Empty)
+        };
+        MessageTemplates.Definition definition = MessageTemplates.Find(type)!;
+        string subject = settings.GetValueOrDefault(MessageTemplates.SubjectKey(type), definition.DefaultSubject);
+        string body = settings.GetValueOrDefault(MessageTemplates.BodyKey(type), definition.DefaultBody);
+        return (type, MessageTemplates.Render(subject, values), MessageTemplates.Render(body, values), vars);
+    }
 
     private static string ChannelOf(ClientNotificationPreference preference) =>
         preference == ClientNotificationPreference.WhatsApp ? "whatsapp" : "email-queued";
