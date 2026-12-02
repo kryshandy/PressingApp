@@ -56,7 +56,10 @@ public class CashClosing
     public DateTime? ValidatedAt { get; set; }
 
     /// <summary>Espèces attendues dans le tiroir : fond de caisse + espèces nettes du jour.</summary>
-    public decimal ExpectedCashInDrawer => OpeningFloat + ExpectedCash;
+    /// <summary>Dépenses payées en espèces depuis le tiroir ce jour-là (déduites des espèces attendues).</summary>
+    public decimal CashExpenses { get; set; }
+
+    public decimal ExpectedCashInDrawer => OpeningFloat + ExpectedCash - CashExpenses;
 
     public decimal TotalExpected => ExpectedCash + ExpectedMobileMoney + ExpectedCard + ExpectedTransfer + ExpectedOther;
 }

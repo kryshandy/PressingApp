@@ -25,6 +25,10 @@ public sealed class ClientsView : BaseView
     {
         PageHeader header = new("Clients", "Fichier client, historique et accès web");
         header.AddAction("Actualiser", ButtonKind.Secondary, Icons.Refresh, async (_, _) => await RunAsync(RefreshAsync));
+        if (Session.IsManagerOrAdmin)
+        {
+            header.AddAction("Importer (Excel/CSV)", ButtonKind.Secondary, Icons.Inbox, async (_, _) => await ImportAsync());
+        }
         header.AddAction("Nouveau client", ButtonKind.Primary, Icons.Add, async (_, _) => await CreateAsync());
 
         GridRow filters = new GridRow().Add(_search, 6);
@@ -135,5 +139,57 @@ public sealed class ClientsView : BaseView
         _card.Grid.SetRows(result.Items.Select(c => new ClientRow(c)).ToList());
         _card.UpdateEmpty();
         _pager.Update(result.Page, result.TotalPages, result.Total, "client");
+    }
+
+    /// <summary>
+    /// Import d'un fichier CSV (enregistré depuis Excel) : simulation, confirmation, puis import réel.
+    /// Les clients importés ne reçoivent aucun rappel tant qu'ils n'ont pas donné leur consentement.
+    /// </summary>
+    private async Task ImportAsync()
+    {
+        using OpenFileDialog dialog = new()
+        {
+            Title = "Choisir le fichier de clients (CSV)",
+            Filter = "Fichier CSV (*.csv;*.txt)|*.csv;*.txt|Tous les fichiers (*.*)|*.*"
+        };
+        if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
+        if (new FileInfo(dialog.FileName).Length > Pressing.Core.Services.ClientImportService.MaxLength)
+        {
+            AppDialogs.Error(this, "Fichier trop volumineux (2 Mo au plus) : découpez-le en plusieurs fichiers.");
+            return;
+        }
+
+        string csv = ReadCsv(dialog.FileName);
+        await RunAsync(async () =>
+        {
+            var simulation = await Api.ImportClientsAsync(csv, dryRun: true);
+            if (simulation is null || !Alive) return;
+            string details = string.Join(Environment.NewLine, simulation.Lines.Where(l => l.Status != "ok").Take(8)
+                .Select(l => $"Ligne {l.Line} · {l.Name} : {l.Message}"));
+            string blank = Environment.NewLine + Environment.NewLine;
+            string message = $"{simulation.Created} client(s) à créer, {simulation.Duplicates} doublon(s) ignoré(s), {simulation.Errors} ligne(s) en erreur." +
+                             (details.Length > 0 ? blank + details : string.Empty) +
+                             blank + "Les clients importés ne recevront de rappels qu'après avoir donné leur consentement.";
+            if (simulation.Created == 0)
+            {
+                AppDialogs.Info(this, "Rien à importer", message, MessageKind.Warning);
+                return;
+            }
+
+            if (!AppDialogs.Confirm(this, "Importer les clients", message, $"Importer {simulation.Created} client(s)")) return;
+            var result = await Api.ImportClientsAsync(csv, dryRun: false);
+            Host.Toast($"{result?.Created ?? 0} client(s) importé(s).");
+            await RefreshAsync();
+        });
+    }
+
+    /// <summary>Excel enregistre souvent en Windows-1252 : on lit en UTF-8 et on bascule si des caractères sont invalides.</summary>
+    private static string ReadCsv(string path)
+    {
+        byte[] bytes = File.ReadAllBytes(path);
+        string utf8 = new System.Text.UTF8Encoding(false, false).GetString(bytes);
+        if (!utf8.Contains('�')) return utf8;
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        return System.Text.Encoding.GetEncoding(1252).GetString(bytes);
     }
 }

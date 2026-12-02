@@ -63,6 +63,17 @@ public sealed class CashClosingDialog : DialogForm
             ("Mobile Money", Fmt.Money(preview.ExpectedMobileMoney), null),
             ("Carte bancaire", Fmt.Money(preview.ExpectedCard), null),
             ("Virement", Fmt.Money(preview.ExpectedTransfer), null)));
+        if (preview.CashExpenses != 0)
+        {
+            Body.Controls.Add(new TextLabel
+            {
+                Text = $"Dépenses payées avec les espèces du tiroir aujourd'hui : {Fmt.Money(preview.CashExpenses)} (déduites des espèces attendues).",
+                Font = Theme.F(9.5f),
+                ForeColor = Theme.Amber,
+                Wrap = true
+            });
+        }
+
         Body.Controls.Add(new TextLabel
         {
             Text = preview.ExpectedOther != 0
@@ -82,7 +93,7 @@ public sealed class CashClosingDialog : DialogForm
 
     public CashClosingDto? Result { get; private set; }
 
-    private decimal ExpectedInDrawer => _float.AmountValue + _preview.ExpectedCash;
+    private decimal ExpectedInDrawer => _float.AmountValue + _preview.ExpectedCash - _preview.CashExpenses;
 
     private decimal Variance => _counted.AmountValue - ExpectedInDrawer;
 

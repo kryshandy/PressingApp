@@ -47,6 +47,14 @@ public static class ClientEndpoints
             return Results.Created($"/api/clients/{dto.Id}", dto);
         }).RequireAuthorization("StaffOnly").RequireLicenseOperational();
 
+        // Import CSV (Excel, autre logiciel) : simulation d'abord (dryRun), puis import réel.
+        group.MapPost("/import", async (
+            ImportClientsRequest request,
+            CurrentUser current,
+            ClientImportService import,
+            CancellationToken ct) => Results.Ok(await import.ImportAsync(request, current, ct)))
+            .RequireAuthorization("ManagerOrAdmin").RequireLicenseOperational();
+
         group.MapPut("/{id:int}", async (
             int id,
             UpdateClientRequest request,

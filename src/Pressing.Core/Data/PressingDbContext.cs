@@ -31,6 +31,7 @@ public class PressingDbContext : DbContext
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
     public DbSet<OnlinePayment> OnlinePayments => Set<OnlinePayment>();
     public DbSet<ItemPhoto> ItemPhotos => Set<ItemPhoto>();
+    public DbSet<Expense> Expenses => Set<Expense>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -232,6 +233,12 @@ public class PressingDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(f => f.ClientId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Expense>(entity =>
+        {
+            entity.Property(e => e.Method).HasConversion<string>().HasMaxLength(20);
+            entity.HasIndex(e => e.Date);
         });
 
         modelBuilder.Entity<CashClosing>(entity =>

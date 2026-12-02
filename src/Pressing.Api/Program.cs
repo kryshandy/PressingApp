@@ -92,6 +92,8 @@ builder.Services.AddScoped<StaffService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<CashClosingService>();
+builder.Services.AddScoped<ExpenseService>();
+builder.Services.AddScoped<ClientImportService>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddReminders(builder.Configuration);
 builder.Services.AddAssistant();
@@ -262,6 +264,7 @@ app.MapPrintingEndpoints();
 app.MapOnlinePaymentEndpoints();
 app.MapPhotoEndpoints();
 app.MapLicenseEndpoints();
+app.MapExpenseEndpoints();
 
 await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
 {

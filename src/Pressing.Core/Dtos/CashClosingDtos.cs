@@ -12,7 +12,8 @@ public record CashClosingPreviewDto(
     int PaymentsCount,
     int RefundsCount,
     int? ExistingClosingId,
-    CashClosingStatus? ExistingStatus);
+    CashClosingStatus? ExistingStatus,
+    decimal CashExpenses = 0);
 
 public record CashClosingDto(
     int Id,
@@ -32,7 +33,8 @@ public record CashClosingDto(
     string CreatedBy,
     DateTime CreatedAt,
     string? ValidatedBy,
-    DateTime? ValidatedAt);
+    DateTime? ValidatedAt,
+    decimal CashExpenses = 0);
 
 /// <summary>Création ou mise à jour (brouillon uniquement) d'une clôture.</summary>
 public record CashClosingRequest(
@@ -47,5 +49,5 @@ public static class CashClosingMappings
         c.Id, c.BusinessDate, c.OpeningFloat,
         c.ExpectedCash, c.ExpectedMobileMoney, c.ExpectedCard, c.ExpectedTransfer, c.ExpectedOther,
         c.TotalExpected, c.ExpectedCashInDrawer, c.CountedCash, c.Variance, c.Comment, c.Status,
-        c.CreatedByName, c.CreatedAt, c.ValidatedByName, c.ValidatedAt);
+        c.CreatedByName, c.CreatedAt, c.ValidatedByName, c.ValidatedAt, c.CashExpenses);
 }

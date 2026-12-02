@@ -42,7 +42,7 @@ public class CashClosingService
             expected.Cash, expected.MobileMoney, expected.Card, expected.Transfer, expected.Other,
             expected.Total,
             expected.PaymentsCount, expected.RefundsCount,
-            existing?.Id, existing?.Status);
+            existing?.Id, existing?.Status, expected.CashExpenses);
     }
 
     public async Task<CashClosingDto> CreateAsync(CashClosingRequest request, CurrentUser user, CancellationToken ct = default)
@@ -218,6 +218,7 @@ public class CashClosingService
         closing.ExpectedCard = expected.Card;
         closing.ExpectedTransfer = expected.Transfer;
         closing.ExpectedOther = expected.Other;
+        closing.CashExpenses = expected.CashExpenses;
         closing.Variance = Math.Round(closing.CountedCash - closing.ExpectedCashInDrawer, 2, MidpointRounding.AwayFromZero);
     }
 
@@ -252,12 +253,13 @@ public class CashClosingService
             Net(PaymentMethod.BankTransfer),
             Net(PaymentMethod.Other),
             payments.Count(p => p.Type == PaymentType.Payment),
-            payments.Count(p => p.Type == PaymentType.Refund));
+            payments.Count(p => p.Type == PaymentType.Refund),
+            await ExpenseService.CashFromTillAsync(_db, day, ct));
     }
 
     private sealed record Expected(
         decimal Cash, decimal MobileMoney, decimal Card, decimal Transfer, decimal Other,
-        int PaymentsCount, int RefundsCount)
+        int PaymentsCount, int RefundsCount, decimal CashExpenses)
     {
         public decimal Total => Cash + MobileMoney + Card + Transfer + Other;
     }
