@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pressing Éclat — Le logiciel de caisse et d'atelier des pressings</title>
+<meta name="description" content="Caisse, atelier, Mobile Money, rappels WhatsApp et site client à votre enseigne. Fonctionne sans Internet au comptoir. Essai gratuit 30 jours.">
+<style>
+  :root {
+    --ink: #0B1222; --navy: #0F172A; --panel: #1E293B; --line: #2A3A52;
+    --text: #E2E8F0; --muted: #94A3B8; --brass: #C8A15A; --brass-hi: #D9B672;
+    --cream: #F8F5EE; --paper: #FFFFFF; --ink-text: #1B2333; --ink-muted: #5B6577;
+    --green: #10B981; --radius: 18px;
+    --serif: "Georgia", "Cambria", "Times New Roman", serif;
+    --sans: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: var(--sans); color: var(--ink-text); background: var(--cream); line-height: 1.6; }
+  a { color: inherit; }
+  img { max-width: 100%; height: auto; display: block; }
+  .wrap { width: min(1160px, 92vw); margin: 0 auto; }
+  .eyebrow { font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; color: var(--brass); }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; margin: 0; }
+  h1 { font-size: clamp(2.3rem, 5vw, 3.9rem); line-height: 1.07; }
+  h2 { font-size: clamp(1.8rem, 3.4vw, 2.7rem); line-height: 1.15; }
+  h3 { font-size: 1.3rem; }
+  .btn { display: inline-flex; align-items: center; gap: .55rem; padding: .95rem 1.4rem; border-radius: 999px; font-weight: 700;
+         text-decoration: none; border: 1px solid transparent; transition: transform .15s ease, background .15s ease; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-brass { background: var(--brass); color: #1B1407; }
+  .btn-brass:hover { background: var(--brass-hi); }
+  .btn-ghost { border-color: rgba(226,232,240,.35); color: var(--text); }
+  .btn-ghost:hover { background: rgba(226,232,240,.08); }
+  .btn-ink { background: var(--ink); color: var(--cream); }
+
+  /* En-tête */
+  header.top { position: sticky; top: 0; z-index: 10; background: rgba(11,18,34,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+  .brand { display: flex; align-items: center; gap: .7rem; color: var(--cream); text-decoration: none; font-weight: 700; font-size: 1.1rem; }
+  .brand .mark { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(140deg, var(--brass-hi), #9C7A3C);
+                 color: #1B1407; display: grid; place-items: center; font-family: var(--serif); font-size: 1.25rem; }
+  nav.links { display: flex; gap: 1.6rem; }
+  nav.links a { color: var(--muted); text-decoration: none; font-size: .95rem; }
+  nav.links a:hover { color: var(--cream); }
+  @media (max-width: 860px) { nav.links { display: none; } }
+  @media (max-width: 600px) {
+    header.top .btn { padding: .55rem .95rem; font-size: .85rem; }
+    .brand { font-size: 1rem; white-space: nowrap; }
+    section { padding: 72px 0; }
+  }
+
+  /* Héros */
+  .hero { background: radial-gradient(1200px 600px at 80% -10%, rgba(200,161,90,.18), transparent 60%), var(--ink); color: var(--text); padding: 84px 0 0; overflow: hidden; }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
+  .hero p.lede { font-size: 1.2rem; color: #C3CCD9; max-width: 34ch; margin: 1.3rem 0 2rem; }
+  .hero .actions { display: flex; flex-wrap: wrap; gap: .8rem; }
+  .hero .reassure { margin-top: 1.1rem; font-size: .9rem; color: var(--muted); }
+  .hero .shot { border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 40px 80px -30px rgba(0,0,0,.7), 0 0 0 8px rgba(255,255,255,.03);
+                transform: perspective(1600px) rotateY(-9deg) rotateX(3deg); transform-origin: left center; }
+  .proof { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border-top: 1px solid var(--line); margin-top: 72px; }
+  .proof div { background: var(--ink); padding: 22px 18px; text-align: center; }
+  .proof strong { display: block; color: var(--cream); font-size: 1.02rem; }
+  .proof span { color: var(--muted); font-size: .86rem; }
+  @media (max-width: 900px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .hero .shot { transform: none; }
+    .proof { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  section { padding: 104px 0; }
+  .center { text-align: center; max-width: 760px; margin: 0 auto 56px; }
+  .center p { color: var(--ink-muted); font-size: 1.1rem; }
+
+  /* Promesses */
+  .promises { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .promise { background: var(--paper); border: 1px solid #E8E1D2; border-radius: var(--radius); padding: 30px; }
+  .promise .num { font-family: var(--serif); font-size: 2.2rem; color: var(--brass); line-height: 1; }
+  .promise h3 { margin: .8rem 0 .4rem; }
+  .promise p { color: var(--ink-muted); margin: 0; }
+  @media (max-width: 900px) { .promises { grid-template-columns: 1fr; } }
+
+  /* Visite guidée */
+  .tour { background: var(--navy); color: var(--text); }
+  .tour .center p { color: var(--muted); }
+  .feature { display: grid; grid-template-columns: 1fr 1.25fr; gap: 64px; align-items: center; padding: 48px 0; border-top: 1px solid var(--line); }
+  .feature:first-of-type { border-top: 0; }
+  .feature.flip { grid-template-columns: 1.25fr 1fr; }
+  .feature.flip .copy { order: 2; }
+  .feature .copy p { color: #B8C3D3; font-size: 1.05rem; }
+  .feature ul { padding: 0; margin: 1.2rem 0 0; list-style: none; display: grid; gap: .55rem; }
+  .feature li { padding-left: 1.6rem; position: relative; color: var(--text); }
+  .feature li::before { content: ""; position: absolute; left: 0; top: .55rem; width: 10px; height: 10px; border-radius: 3px; background: var(--brass); }
+  .feature img { border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 30px 60px -30px rgba(0,0,0,.8); }
+  .feature img.narrow { max-width: 420px; margin: 0 auto; }
+  .tag { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+         padding: .25rem .6rem; border-radius: 999px; background: rgba(200,161,90,.15); color: var(--brass); margin-bottom: .9rem; }
+  @media (max-width: 900px) {
+    .feature, .feature.flip { grid-template-columns: 1fr; gap: 28px; }
+    .feature.flip .copy { order: 0; }
+  }
+
+  /* Étapes */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; counter-reset: step; }
+  .step { padding: 28px; border-radius: var(--radius); background: var(--paper); border: 1px solid #E8E1D2; }
+  .step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 40px; height: 40px;
+                  border-radius: 50%; background: var(--ink); color: var(--brass); font-weight: 800; margin-bottom: 1rem; }
+  .step p { color: var(--ink-muted); margin: .4rem 0 0; }
+  @media (max-width: 900px) { .steps { grid-template-columns: 1fr; } }
+
+  /* Tarifs */
+  .pricing { background: var(--paper); }
+  .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: stretch; }
+  .plan { border: 1px solid #E4DCCB; border-radius: var(--radius); padding: 32px 28px; display: flex; flex-direction: column; background: var(--cream); }
+  .plan.star { background: var(--ink); color: var(--text); border-color: var(--brass); box-shadow: 0 30px 60px -35px rgba(11,18,34,.9); position: relative; }
+  .plan.star::after { content: "Le plus choisi"; position: absolute; top: -13px; left: 28px; background: var(--brass); color: #1B1407;
+                      font-size: .75rem; font-weight: 800; padding: .25rem .7rem; border-radius: 999px; }
+  .plan .for { color: var(--ink-muted); min-height: 3em; margin: .4rem 0 1.2rem; }
+  .plan.star .for { color: var(--muted); }
+  .price { font-family: var(--serif); font-size: 2.4rem; line-height: 1; }
+  .price small { font-family: var(--sans); font-size: .95rem; color: var(--ink-muted); }
+  .plan.star .price small { color: var(--muted); }
+  .alt { font-size: .88rem; color: var(--ink-muted); margin: .5rem 0 1.4rem; }
+  .plan.star .alt { color: var(--muted); }
+  .plan ul { list-style: none; padding: 0; margin: 0 0 1.8rem; display: grid; gap: .6rem; flex: 1; }
+  .plan li { padding-left: 1.5rem; position: relative; }
+  .plan li::before { content: "✓"; position: absolute; left: 0; color: var(--green); font-weight: 800; }
+  .plan li.no { color: #9AA3B2; }
+  .plan li.no::before { content: "–"; color: #9AA3B2; }
+  .plans-note { text-align: center; color: var(--ink-muted); margin-top: 28px; font-size: .95rem; }
+  @media (max-width: 960px) { .plans { grid-template-columns: 1fr; } }
+
+  /* FAQ */
+  .faq { max-width: 820px; margin: 0 auto; }
+  details { border-bottom: 1px solid #E2D9C6; padding: 1.1rem 0; }
+  summary { cursor: pointer; font-weight: 700; font-size: 1.05rem; list-style: none; display: flex; justify-content: space-between; gap: 1rem; }
+  summary::after { content: "+"; color: var(--brass); font-size: 1.4rem; line-height: 1; }
+  details[open] summary::after { content: "–"; }
+  details p { color: var(--ink-muted); margin: .7rem 0 0; }
+
+  /* Appel final */
+  .cta { background: var(--ink); color: var(--text); text-align: center; }
+  .cta h2 { color: var(--cream); }
+  .cta p { color: var(--muted); font-size: 1.1rem; max-width: 46ch; margin: 1rem auto 2rem; }
+  .contacts { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
+  .contacts .info { width: 100%; color: var(--muted); margin-top: 1.2rem; font-size: .95rem; }
+  footer { background: var(--ink); color: var(--muted); border-top: 1px solid var(--line); padding: 28px 0; font-size: .88rem; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+  @media print {
+    @page { size: A4; margin: 0; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    header.top { position: static; }
+    header.top .btn, nav.links { display: none; }
+    .hero .shot { transform: none; }
+    section { padding: 48px 0; }
+    .feature, .promise, .plan, .step, details { break-inside: avoid; }
+    details { display: block; }
+    details > p { display: block; }
+    .screen-only { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><span class="mark">É</span>Pressing Éclat</a>
+    <nav class="links" aria-label="Sections">
+      <a href="#visite">Fonctions</a>
+      <a href="#tarifs">Tarifs</a>
+      <a href="#faq">Questions</a>
+    </nav>
+    <a class="btn btn-brass" href="#contact">Demander une démo</a>
+  </div>
+</header>
+
+<section class="hero" aria-labelledby="titre">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Logiciel de gestion pour pressings</p>
+      <h1 id="titre">Zéro vêtement perdu. Zéro impayé oublié.</h1>
+      <p class="lede">La caisse, l'atelier et la relation client de votre pressing dans un seul logiciel : tickets et étiquettes, Mobile Money, rappels WhatsApp et site à votre enseigne.</p>
+      <div class="actions">
+        <a class="btn btn-brass" href="#contact">Essai gratuit 30 jours</a>
+        <a class="btn btn-ghost" href="#visite">Voir le logiciel</a>
+      </div>
+      <p class="reassure">Fonctionne sans Internet au comptoir · En français, en FCFA · Installation en une heure</p>
+    </div>
+    <img class="shot" src="assets/captures/tableau-de-bord.png" width="1600" height="900"
+         alt="Tableau de bord de Pressing Éclat : chiffre d'affaires du jour et du mois, impayés, commandes actives et répartition par statut">
+  </div>
+  <div class="wrap proof">
+    <div><strong>Orange Money · MTN MoMo</strong><span>Paiement par lien ou QR code</span></div>
+    <div><strong>WhatsApp et e-mail</strong><span>Rappels automatiques</span></div>
+    <div><strong>Hors ligne</strong><span>Serveur dans la boutique</span></div>
+    <div><strong>Données protégées</strong><span>Sauvegardes et audit</span></div>
+  </div>
+</section>
+
+<section aria-labelledby="promesses">
+  <div class="wrap">
+    <div class="center">
+      <p class="eyebrow">Ce qui change dès le premier mois</p>
+      <h2 id="promesses">Un pressing mieux tenu, des clients qui reviennent</h2>
+    </div>
+    <div class="promises">
+      <div class="promise"><div class="num">01</div><h3>Chaque article suivi</h3><p>Ticket et étiquette à code-barres au dépôt, scan à chaque étape de l'atelier, photos des taches : plus de vêtement égaré ni de litige sans preuve.</p></div>
+      <div class="promise"><div class="num">02</div><h3>L'argent rentre</h3><p>Le client reçoit un rappel WhatsApp et paie son solde en Mobile Money depuis son téléphone, sans repasser au comptoir. Les impayés fondent.</p></div>
+      <div class="promise"><div class="num">03</div><h3>Une caisse juste chaque soir</h3><p>Clôture guidée, sorties de caisse déduites, écarts justifiés et journal d'audit : vous savez qui a fait quoi, même en votre absence.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="tour" id="visite" aria-labelledby="visite-titre">
+  <div class="wrap">
+    <div class="center">
+      <p class="eyebrow">Visite guidée</p>
+      <h2 id="visite-titre">Pensé pour le comptoir, l'atelier et le gérant</h2>
+      <p>Toutes les images ci-dessous sont des captures réelles du logiciel.</p>
+    </div>
+
+    <div class="feature">
+      <div class="copy">
+        <span class="tag">Comptoir</span>
+        <h3>Un dépôt enregistré en moins d'une minute</h3>
+        <p>Le client, les articles, le service et l'acompte sur un seul écran. Le total se calcule seul, le ticket s'imprime.</p>
+        <ul>
+          <li>Tarifs par article et par service, express et livraison</li>
+          <li>Codes promo, points de fidélité, remise plafonnée</li>
+          <li>Édition Entreprise : dictez le dépôt, l'écran se remplit</li>
+        </ul>
+      </div>
+      <img src="assets/captures/nouveau-depot.png" loading="lazy" alt="Écran Nouveau dépôt avec articles, récapitulatif et acompte">
+    </div>
+
+    <div class="feature flip">
+      <div class="copy">
+        <span class="tag">Atelier</span>
+        <h3>Scannez, c'est à jour</h3>
+        <p>Une douchette USB suffit : chaque scan fait avancer l'article d'une étape et le client est prévenu quand tout est prêt.</p>
+        <ul>
+          <li>Statut par article, retour arrière en un clic</li>
+          <li>Charge prévue sur 14 jours face à votre capacité</li>
+          <li>Photos des taches et défauts jointes à l'article</li>
+        </ul>
+      </div>
+      <img src="assets/captures/atelier.png" loading="lazy" alt="Écran Atelier : dernier article scanné et charge des 14 prochains jours">
+    </div>
+
+    <div class="feature">
+      <div class="copy">
+        <span class="tag">Mobile Money</span>
+        <h3>Le client scanne, le solde est réglé</h3>
+        <p>Un QR code au comptoir, sur le ticket ou dans le message de rappel : le client paie avec Orange Money ou MTN MoMo et la commande est soldée automatiquement.</p>
+        <ul>
+          <li>CamerPay et SasPay intégrés, lien de paiement fixe</li>
+          <li>Encaissement unique garanti, même en cas de double clic</li>
+          <li>Vérification automatique du paiement</li>
+        </ul>
+      </div>
+      <img class="narrow" src="assets/captures/paiement-qr.png" loading="lazy" alt="Fenêtre de paiement par QR code avec le solde à payer">
+    </div>
+
+    <div class="feature flip">
+      <div class="copy">
+        <span class="tag">Relation client</span>
+        <h3>Vos mots, envoyés au bon moment</h3>
+        <p>Commande prête, non récupérée après 3, 7 ou 14 jours, solde à régler : les rappels partent seuls par WhatsApp ou e-mail, avec le ton de votre maison.</p>
+        <ul>
+          <li>Messages personnalisables avec aperçu immédiat</li>
+          <li>Consentement du client respecté, désinscription en un clic</li>
+          <li>Site de suivi et compte client à votre enseigne</li>
+        </ul>
+      </div>
+      <img src="assets/captures/messages.png" loading="lazy" alt="Paramètres des messages de rappel avec variables et aperçu">
+    </div>
+
+    <div class="feature">
+      <div class="copy">
+        <span class="tag">Gérant</span>
+        <h3>Vos chiffres, sans tableur</h3>
+        <p>Chiffre d'affaires, impayés, dépenses et résultat du mois, satisfaction client : le tableau de bord et les rapports répondent aux questions du propriétaire.</p>
+        <ul>
+          <li>Dépenses par catégorie et résultat de trésorerie</li>
+          <li>Export CSV pour votre comptable</li>
+          <li>Rôles, double authentification des managers, audit</li>
+        </ul>
+      </div>
+      <img src="assets/captures/rapports.png" loading="lazy" alt="Écran Rapports avec indicateurs et graphiques">
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="demarrer">
+  <div class="wrap">
+    <div class="center">
+      <p class="eyebrow">Mise en service</p>
+      <h2 id="demarrer">Opérationnel en une journée</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><h3>Installation</h3><p>Un setup unique sur l'ordinateur du comptoir : il devient le serveur du pressing. Les autres postes s'y connectent en indiquant son adresse.</p></div>
+      <div class="step"><h3>Vos données</h3><p>Nom, logo, tarifs, employés. Vos clients existants s'importent depuis un fichier Excel en quelques secondes.</p></div>
+      <div class="step"><h3>Premier dépôt</h3><p>Vos équipes sont formées en une heure. Le support vous accompagne par WhatsApp pendant les premières semaines.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="pricing" id="tarifs" aria-labelledby="tarifs-titre">
+  <div class="wrap">
+    <div class="center">
+      <p class="eyebrow">Tarifs</p>
+      <h2 id="tarifs-titre">Une édition pour chaque pressing</h2>
+      <p>Abonnement annuel ou licence définitive. Essai gratuit de 30 jours avec toutes les fonctions, sans engagement.</p>
+    </div>
+    <div class="plans">
+      <div class="plan">
+        <h3>Essentiel</h3>
+        <p class="for">Le pressing de quartier qui veut quitter le carnet.</p>
+        <div class="price">120 000 <small>FCFA / an</small></div>
+        <p class="alt">ou 290 000 FCFA en licence définitive</p>
+        <ul>
+          <li>1 poste</li>
+          <li>Dépôts, tickets, étiquettes, atelier</li>
+          <li>Caisse, clôture, impayés, dépenses</li>
+          <li>Clients, fidélité, promotions</li>
+          <li>Rappels par e-mail</li>
+          <li class="no">Site client et paiement en ligne</li>
+          <li class="no">WhatsApp</li>
+        </ul>
+        <a class="btn btn-ink" href="#contact">Commencer l'essai</a>
+      </div>
+      <div class="plan star">
+        <h3>Pro</h3>
+        <p class="for">Le pressing établi qui veut être payé à distance.</p>
+        <div class="price">240 000 <small>FCFA / an</small></div>
+        <p class="alt">ou 590 000 FCFA en licence définitive</p>
+        <ul>
+          <li>3 postes (poste supplémentaire : 40 000 FCFA / an)</li>
+          <li>Tout Essentiel</li>
+          <li>Site client à votre enseigne</li>
+          <li>Mobile Money : lien, QR code, CamerPay, SasPay</li>
+          <li>Rappels WhatsApp</li>
+          <li>Support WhatsApp sous 24 h ouvrées</li>
+        </ul>
+        <a class="btn btn-brass" href="#contact">Commencer l'essai</a>
+      </div>
+      <div class="plan">
+        <h3>Entreprise</h3>
+        <p class="for">Réseaux, blanchisseries, hôtels et grands volumes.</p>
+        <div class="price">Sur devis</div>
+        <p class="alt">à partir de 480 000 FCFA / an</p>
+        <ul>
+          <li>Postes illimités</li>
+          <li>Tout Pro</li>
+          <li>Assistant vocal IA local (sans cloud)</li>
+          <li>Installation sur site et formation</li>
+          <li>Support prioritaire sous 4 h ouvrées</li>
+        </ul>
+        <a class="btn btn-ink" href="#contact">Parler à un conseiller</a>
+      </div>
+    </div>
+    <p class="plans-note">Mise en service : 25 000 FCFA (Essentiel), 50 000 FCFA (Pro), incluse en Entreprise. La sécurité (rôles, double authentification, audit, sauvegardes) est incluse dans toutes les éditions.</p>
+  </div>
+</section>
+
+<section id="faq" aria-labelledby="faq-titre">
+  <div class="wrap">
+    <div class="center">
+      <p class="eyebrow">Questions fréquentes</p>
+      <h2 id="faq-titre">Avant de vous lancer</h2>
+    </div>
+    <div class="faq">
+      <details><summary>Faut-il Internet pour travailler ?</summary><p>Non. Le serveur tourne dans votre boutique : dépôts, atelier, caisse et retraits fonctionnent même sans connexion. Internet sert seulement aux rappels WhatsApp/e-mail, au site client et aux paiements en ligne.</p></details>
+      <details><summary>Quel matériel me faut-il ?</summary><p>Un ordinateur Windows 10 ou 11 pour le comptoir. En option : imprimante de tickets thermique 80 mm, douchette code-barres USB, tiroir-caisse. Les postes supplémentaires sont de simples ordinateurs du même réseau.</p></details>
+      <details><summary>Que se passe-t-il à la fin de l'essai ?</summary><p>Vous choisissez votre édition et activez la licence en collant la clé reçue. Sans licence, le logiciel passe en mode restreint : vous consultez, encaissez et remettez les commandes en cours, mais vous n'enregistrez plus de nouveaux dépôts. Vos données ne sont jamais bloquées.</p></details>
+      <details><summary>Puis-je reprendre mes clients actuels ?</summary><p>Oui : enregistrez votre liste Excel en CSV et importez-la depuis l'écran Clients. Les doublons sont détectés automatiquement.</p></details>
+      <details><summary>Mes données sont-elles en sécurité ?</summary><p>Elles restent chez vous, sur votre serveur. Sauvegardes automatiques vérifiées chaque jour, copie possible sur une clé USB ou un disque réseau, journal d'audit de toutes les opérations sensibles.</p></details>
+      <details><summary>Les messages WhatsApp sont-ils envoyés depuis mon numéro ?</summary><p>Oui, depuis un numéro dédié à votre pressing (API officielle WhatsApp ou passerelle GREEN-API). Le client reçoit un message à votre nom, avec vos mots.</p></details>
+      <details><summary>Le logiciel peut-il être revendu ou copié ?</summary><p>Chaque licence est signée et liée à l'ordinateur serveur du pressing qui l'a achetée : elle ne fonctionne pas ailleurs. Un changement d'ordinateur se règle avec le support.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="cta" id="contact" aria-labelledby="contact-titre">
+  <div class="wrap">
+    <p class="eyebrow">Démonstration gratuite</p>
+    <h2 id="contact-titre">Voyez votre pressing tourner sur Pressing Éclat</h2>
+    <p>Vingt minutes avec vos propres articles et vos tarifs, en boutique ou en visioconférence. L'essai de 30 jours démarre le jour même.</p>
+    <div class="contacts" id="contacts"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="annee"></span> Pressing Éclat · Logiciel de gestion pour pressings</span>
+    <span>Caisse · Atelier · Mobile Money · WhatsApp · Site client</span>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script>
+  (function () {
+    var c = window.VITRINE || {};
+    var box = document.getElementById("contacts");
+    function add(href, text, cls) {
+      var a = document.createElement("a");
+      a.className = "btn " + cls; a.href = href; a.textContent = text;
+      if (href.indexOf("http") === 0) { a.target = "_blank"; a.rel = "noopener"; }
+      box.appendChild(a);
+    }
+    var msg = encodeURIComponent("Bonjour, je souhaite une démonstration de Pressing Éclat pour mon pressing.");
+    if (c.whatsapp) add("https://wa.me/" + String(c.whatsapp).replace(/\D/g, "") + "?text=" + msg, "Écrire sur WhatsApp", "btn-brass");
+    if (c.email) add("mailto:" + c.email + "?subject=" + encodeURIComponent("Démonstration Pressing Éclat"), "Écrire un e-mail", c.whatsapp ? "btn-ghost" : "btn-brass");
+    if (c.telephone) add("tel:" + String(c.telephone).replace(/[^\d+]/g, ""), "Appeler le " + c.telephone, "btn-ghost");
+    if (c.telechargement) add(c.telechargement, "Télécharger la version d'essai", "btn-ghost");
+    var info = document.createElement("p");
+    info.className = "info";
+    info.textContent = box.children.length ? (c.ville || "") : "Coordonnées commerciales à renseigner dans marketing/config.js.";
+    if (!box.children.length) info.classList.add("screen-only");
+    box.appendChild(info);
+    document.getElementById("annee").textContent = new Date().getFullYear();
+  })();
+</script>
+</body>
+</html>

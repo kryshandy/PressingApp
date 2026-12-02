@@ -16,6 +16,8 @@
   Délai maximal de l'autotest (défaut 300 s).
 .PARAMETER AttenteSecondes
   Attente maximale de la fermeture d'un autre Pressing.Desktop déjà ouvert avant de lancer l'autotest (défaut 600 s).
+.PARAMETER Captures
+  Dossier où enregistrer une capture de chaque écran (documentation, vitrine produit). Facultatif.
 .EXAMPLE
   dotnet build PressingApp.sln -c Release
   .\scripts\ci-selftest.ps1 -Port 5290
@@ -23,7 +25,9 @@
 param(
     [int]$Port = 5290,
     [int]$DelaiSecondes = 300,
-    [int]$AttenteSecondes = 600
+    [int]$AttenteSecondes = 600,
+    # Dossier où enregistrer les captures d'écran de chaque écran (documentation, vitrine produit). Facultatif.
+    [string]$Captures
 )
 
 $ErrorActionPreference = 'Stop'
@@ -132,7 +136,12 @@ try {
     for ($essai = 1; $essai -le 2; $essai++) {
         $env:TEMP = $tempAutotest; $env:TMP = $tempAutotest
         try {
-            $desktop = Start-Process $exe.FullName -ArgumentList '--selftest' -PassThru
+            $arguments = @('--selftest')
+            if ($Captures) {
+                New-Item -ItemType Directory -Force $Captures | Out-Null
+                $arguments += @('--screens', ('"' + (Resolve-Path $Captures).Path + '"'))
+            }
+            $desktop = Start-Process $exe.FullName -ArgumentList $arguments -PassThru
         } finally {
             $env:TEMP = $ancienTemp; $env:TMP = $ancienTmp
         }

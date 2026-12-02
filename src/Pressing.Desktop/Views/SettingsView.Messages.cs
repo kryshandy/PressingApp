@@ -16,7 +16,7 @@ public sealed partial class SettingsView
     {
         TextLabel help = new()
         {
-            Text = "Variables utilisables : " + string.Join("   ", MessageTemplates.Placeholders.Select(p => "{" + p.Key + "} " + p.Value.ToLowerInvariant())) + ".\n\n" +
+            Text = "Variables utilisables : " + string.Join("   ", MessageTemplates.Placeholders.Select(p => "{" + p.Key + "} " + LowerFirst(p.Value))) + ".\n\n" +
                    "Le même texte sert à l'e-mail et à WhatsApp (GREEN-API). Avec l'API WhatsApp officielle de Meta, c'est le modèle " +
                    "approuvé chez Meta qui est envoyé : gardez-le cohérent avec ce texte. Les modifications s'appliquent aux prochains rappels.",
             Wrap = true, ForeColor = Theme.TextMuted, Font = Theme.F(9.5f)
@@ -60,12 +60,14 @@ public sealed partial class SettingsView
             grid.AddField("Texte", body, 1, $"{MessageTemplates.MaxBodyLength} caractères au plus.");
             ActionBar actions = new(alignRight: false);
             actions.Add(reset);
-            cards.Add(Card(definition.Label, "Envoyé : " + definition.When.ToLowerInvariant() + ".",
+            cards.Add(Card(definition.Label, "Envoyé : " + LowerFirst(definition.When) + ".",
                 new VStack(12).Add(grid).Add(preview).Add(error).Add(actions)));
         }
 
         return ScrollPage(cards.ToArray());
     }
+
+    private static string LowerFirst(string text) => text.Length == 0 ? text : char.ToLowerInvariant(text[0]) + text[1..];
 
     /// <summary>Recalcule les aperçus (après chargement des paramètres).</summary>
     private void RefreshMessagePreviews()

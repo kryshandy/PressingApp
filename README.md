@@ -1,4 +1,4 @@
-# Pressing Éclat — logiciel de gestion de pressing (version 2.0.0)
+# Pressing Éclat — logiciel de gestion de pressing (version 3.0.0)
 
 Solution complète pour un pressing : **une application Desktop pour le personnel**, **un site web pour les clients**
 et **une API** qui centralise les données. Tout fonctionne en local sur un poste Windows, sans serveur de base de données à installer.
@@ -13,7 +13,20 @@ Les trois partagent **la même base SQLite** à travers l'API : un dépôt enreg
 
 ---
 
-## 1. Fonctionnalités de la version 2.0.0
+## 1. Fonctionnalités de la version 3.0.0
+
+> **Produit commercial** : offre, éditions et tarifs dans [docs/produit/PRODUIT-ET-LICENCE.md](docs/produit/PRODUIT-ET-LICENCE.md),
+> couverture métier et feuille de route dans [docs/produit/FEUILLE-DE-ROUTE-METIER.md](docs/produit/FEUILLE-DE-ROUTE-METIER.md),
+> vitrine commerciale et brochure PDF dans [marketing/](marketing/README.md).
+
+### Nouveautés de la version commerciale
+- **Licence et éditions** (Essentiel, Pro, Entreprise) : essai gratuit de 30 jours, activation hors ligne par une clé
+  signée liée au serveur, quota de postes, mode restreint qui ne bloque jamais les commandes en cours
+  (Paramètres → Licence ; émission des licences : `tools/licence`, réservé à l'éditeur).
+- **Dépenses et résultat du mois** (Finances → Dépenses) ; les sorties de caisse sont déduites à la clôture du jour.
+- **Import des clients depuis Excel/CSV** (Clients → Importer), avec simulation et détection des doublons.
+- **Messages de rappel personnalisables** e-mail et WhatsApp (Paramètres → Messages de rappel), avec variables et aperçu.
+
 
 ### Au comptoir (Desktop)
 - **Connexion du personnel** avec 3 rôles : *Administrateur*, *Manager*, *Caissier* — le menu s'adapte au rôle.

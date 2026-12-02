@@ -163,7 +163,7 @@ révocation (`consentRevokedAt`). Un canal exige le numéro WhatsApp ou l'e-mail
 
 « Z de caisse » journalier : les montants attendus sont calculés depuis les paiements et remboursements du jour
 (net par mode : espèces, Mobile Money, carte, virement, autre). Espèces attendues en caisse = fond de caisse + espèces
-nettes ; **écart = espèces comptées − espèces attendues en caisse**. Un écart non nul impose un commentaire.
+nettes − **dépenses payées avec les espèces du tiroir** ce jour-là (`cashExpenses`) ; **écart = espèces comptées − espèces attendues en caisse**. Un écart non nul impose un commentaire.
 Une seule clôture validée par jour (index unique) ; une clôture validée n'est plus modifiable (400) ; création,
 modification et validation sont écrites dans le journal d'audit.
 
@@ -176,6 +176,55 @@ modification et validation sont écrites dans le journal d'audit.
 | GET | `/api/cash-closings` | ManagerOrAdmin | `?from&to` (défaut : 90 derniers jours) | `CashClosingDto[]` |
 | GET | `/api/cash-closings/{id}` | StaffOnly | | `CashClosingDto` · 404 |
 | GET | `/api/cash-closings/{id}/pdf` | StaffOnly | | `application/pdf` |
+
+## Dépenses
+
+Dépenses du pressing par catégorie (liste fermée : `GET /api/expenses/categories`). Une dépense en espèces marquée
+`fromTill` (payée avec le tiroir) est déduite des espèces attendues à la clôture du jour ; elle ne peut plus être ajoutée
+ni supprimée une fois la caisse du jour validée (400). Création et suppression sont écrites dans le journal d'audit.
+
+| Méthode | Route | Politique | Corps / query | Réponse |
+| --- | --- | --- | --- | --- |
+| GET | `/api/expenses/categories` | StaffOnly | | `string[]` |
+| GET | `/api/expenses` | StaffOnly | `?from&to` (défaut : 30 derniers jours, 400 jours au plus) | `ExpenseDto[]` (plus récentes d'abord) |
+| POST | `/api/expenses` | StaffOnly | `CreateExpenseRequest` (`date`, `category`, `label`, `amount`, `method`, `fromTill`, `supplier`) | `201 ExpenseDto` · 400 (futur, catégorie inconnue, montant ≤ 0, caisse validée) |
+| DELETE | `/api/expenses/{id}` | ManagerOrAdmin | | `204` · 400 si caisse validée · 403 · 404 |
+| GET | `/api/expenses/summary` | ManagerOrAdmin | `?from&to` (défaut : mois en cours) | `ExpenseSummaryDto` : `revenue` (paiements nets), `expenses`, `result`, `byCategory[]` |
+
+## Import de clients (CSV / Excel)
+
+| Méthode | Route | Politique | Corps | Réponse |
+| --- | --- | --- | --- | --- |
+| POST | `/api/clients/import` | ManagerOrAdmin + licence active | `ImportClientsRequest` (`csv`, `dryRun`) | `ClientImportResultDto` : `created`, `duplicates`, `errors`, `lines[]` (`line`, `name`, `status` ok/duplicate/error, `message`) |
+
+Séparateur `;`, `,` ou tabulation détecté ; colonnes reconnues par leur titre (français ou anglais) : Prénom (ou Nom
+complet) et Téléphone obligatoires ; Nom, WhatsApp, E-mail, Adresse/Quartier, Notes facultatifs. 5 000 lignes et 2 Mo au
+plus. Doublons (même téléphone ou e-mail, en base ou dans le fichier) ignorés. `dryRun: true` n'écrit rien. Les clients
+importés n'ont pas donné leur consentement : aucun rappel ne leur est envoyé tant qu'ils ne l'ont pas donné.
+
+## Licence
+
+Voir `docs/produit/PRODUIT-ET-LICENCE.md`. Un module absent de la licence répond **402** (`Licence requise`) ; en mode
+restreint, la création de commandes, de clients et l'import répondent 402 (consultation, encaissement et retrait restent
+possibles). Une licence illisible, falsifiée ou destinée à une autre installation répond **400** (`Licence refusée`).
+
+| Méthode | Route | Politique | Corps | Réponse |
+| --- | --- | --- | --- | --- |
+| GET | `/api/license` | StaffOnly | | `LicenseStatusDto` : `state` (trial/active/grace/restricted), `editionLabel`, `customer`, `licenseId`, `expiresAt`, `daysLeft`, `maxStations` (0 = illimité), `usedStations`, `features[]`, `installationCode`, `canCreate`, `message`, `problem` |
+| GET | `/api/public/features` | Anonyme | | `{ portal, onlinePayments, operational }` (aucune donnée de licence) |
+| POST | `/api/admin/license` | AdminOnly | `{ "license": "PRESSING-ECLAT-LICENCE-1 …" }` | `LicenseStatusDto` · 400 |
+| GET | `/api/admin/license/stations` | AdminOnly | | `LicenseStationDto[]` (`id`, `name`, `lastSeen`) |
+| DELETE | `/api/admin/license/stations/{id}` | AdminOnly | | `204` · 404 |
+
+Modules contrôlés : `portal` (portail `/api/portal/*`, connexion et mot de passe client, suivi public),
+`online-payments` (démarrage d'un paiement en ligne ; webhooks, vérification et confirmation des paiements en cours
+restent ouverts), `whatsapp` (envois), `assistant` (`transcribe`, `interpret`). Quota de postes : le Desktop envoie
+`X-Pressing-Station` (identifiant aléatoire du poste) et `X-Pressing-Station-Name` à la connexion ; un nouveau poste
+au-delà du quota (postes vus depuis 30 jours) reçoit 402.
+
+Les messages de rappel sont des paramètres (`Messages.<type>.Subject` / `Messages.<type>.Body`) modifiables par
+`PUT /api/settings` ; variables autorisées `{prenom}`, `{nom}`, `{ticket}`, `{solde}`, `{total}`, `{jours}`,
+`{echeance}`, `{boutique}`, `{telephone}`, `{horaires}` (variable inconnue, accolade ouverte ou texte vide : 400).
 
 ## Serveur et webhooks (administrateur)
 

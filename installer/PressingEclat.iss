@@ -45,7 +45,7 @@ Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; GroupDesc
 
 [Files]
 ; Jamais de .env, de journaux, de base de données ni de clé : le dossier publié n'en contient pas et on les exclut quand même.
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: ".env,.env.local,jwt.key,*.db,*.db-wal,*.db-shm,logs\*"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: ".env,.env.local,jwt.key,*.db,*.db-wal,*.db-shm,*.lic,*.pem,logs\*"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Pressing Éclat"; Filename: "{app}\PressingEclat.exe"; WorkingDir: "{app}"

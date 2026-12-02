@@ -263,7 +263,7 @@ L'écran **Caisse** liste les paiements de la journée et permet de filtrer par 
 1. Cliquez sur **Clôturer la journée**.
 2. Vérifiez la date et les montants attendus, calculés depuis les paiements et remboursements du jour.
 3. Saisissez le **fond de caisse** (montant en caisse au début de la journée) et les **espèces comptées**.
-4. L'écart affiché est : **espèces comptées − espèces attendues en caisse**, où les espèces attendues valent **fond de caisse + espèces nettes**.
+4. L'écart affiché est : **espèces comptées − espèces attendues en caisse**, où les espèces attendues valent **fond de caisse + espèces nettes − dépenses payées avec les espèces du tiroir ce jour-là** (la fenêtre les rappelle en orange).
 5. Si l'écart n'est pas nul, un **commentaire est obligatoire**.
 6. Cliquez sur **Enregistrer la clôture**.
 
@@ -272,6 +272,16 @@ La clôture est d'abord enregistrée en **brouillon** ; elle peut être modifié
 ### 6.3 Historique et PDF
 
 L'historique des clôtures affiche les clôtures passées. Les boutons **PDF** et **Valider** permettent de télécharger le document et de valider une clôture (manager ou administrateur). Une seule clôture validée est possible par jour.
+
+### 6.4 Dépenses
+
+L'écran **Finances → Dépenses** enregistre ce que coûte le pressing : produits et consommables, électricité et eau, loyer, salaires, transport, entretien, etc.
+
+1. Cliquez sur **Nouvelle dépense**, choisissez la date, la catégorie, le libellé, le montant, le mode de paiement et, si besoin, le fournisseur.
+2. Laissez **Payée avec les espèces du tiroir-caisse** coché si l'argent a été pris dans la caisse : la dépense sera déduite des espèces attendues à la clôture du jour.
+3. Les managers et administrateurs voient en haut **l'encaissé du mois, le dépensé et le résultat**, et la répartition par catégorie ; ils peuvent supprimer une dépense saisie par erreur.
+
+Une sortie de caisse ne peut plus être ajoutée ni supprimée sur une journée dont la clôture est validée.
 
 ---
 
@@ -441,6 +451,24 @@ Les paramètres sont organisés en onglets :
 | **Sécurité** | double authentification des managers, règle de verrouillage |
 | **Sauvegardes** | sauvegarde manuelle, liste des sauvegardes, dossier |
 | **Journal d'audit** | recherche dans les actions journalisées |
+| **Messages de rappel** | objet et texte de chaque rappel (prête, non récupérée à 3/7/14 jours, solde, échéance), variables `{prenom}`, `{ticket}`, `{solde}`… avec aperçu et « Rétablir le texte d'origine » |
+| **Serveur et webhooks** | mode du poste, adresses des webhooks CamerPay et SasPay |
+| **Licence** | état (essai, active, échéance), code d'installation à transmettre au revendeur, import de la licence (fichier `.lic` ou clé collée), postes actifs et libération d'un poste |
+
+### 10.3 Importer vos clients depuis Excel
+
+Dans **Clients**, un manager ou un administrateur clique sur **Importer (Excel/CSV)** et choisit un fichier enregistré depuis Excel au format CSV (« CSV UTF-8 » ou « CSV (séparateur : point-virgule) »). La première ligne doit contenir les titres : **Prénom** (ou **Nom complet**) et **Téléphone** sont obligatoires ; **Nom**, **WhatsApp**, **E-mail**, **Adresse** ou **Quartier**, **Notes** sont facultatifs.
+
+Le logiciel affiche d'abord une **simulation** (clients à créer, doublons ignorés, lignes en erreur avec leur motif), puis importe après confirmation. Les clients importés ne reçoivent pas de rappels tant qu'ils n'ont pas donné leur consentement.
+
+### 10.4 Licence
+
+À l'installation, le logiciel fonctionne **30 jours en essai** avec toutes les fonctions. Pour l'activer :
+
+1. **Paramètres → Licence** : copiez le **code d'installation** (forme `XXXX-XXXX-XXXX-XXXX`) et transmettez-le à votre revendeur.
+2. Vous recevez un fichier `.lic` ou une clé texte : cliquez sur **Importer un fichier .lic…** ou copiez la clé puis **Coller la clé**.
+
+Un bandeau prévient en fin d'essai, 30 jours avant l'échéance et pendant les 15 jours de grâce. Sans licence valide, le logiciel passe en **mode restreint** : vous consultez, encaissez et remettez les commandes en cours, mais vous n'enregistrez plus de nouveaux dépôts ni de nouveaux clients. Si le nombre de postes de votre édition est atteint, libérez un poste inutilisé dans la liste **Postes actifs**.
 
 Les paramètres sont en **lecture seule pour les managers**, sauf la **capacité journalière de l'atelier**. Seuls les administrateurs peuvent modifier les autres valeurs.
 
