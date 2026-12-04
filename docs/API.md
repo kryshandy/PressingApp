@@ -226,6 +226,20 @@ Les messages de rappel sont des paramètres (`Messages.<type>.Subject` / `Messag
 `PUT /api/settings` ; variables autorisées `{prenom}`, `{nom}`, `{ticket}`, `{solde}`, `{total}`, `{jours}`,
 `{echeance}`, `{boutique}`, `{telephone}`, `{horaires}` (variable inconnue, accolade ouverte ou texte vide : 400).
 
+## Intégrations (administrateur)
+
+Réglages des agrégateurs de paiement, des e-mails, de WhatsApp et du tunnel, écrits dans le `.env` du serveur
+(`EnvFile.ResolveWritablePath` : `PRESSING_ENV_FILE`, sinon le `.env` chargé au démarrage). Liste fermée
+(`IntegrationCatalog`) ; effet au redémarrage de l'API.
+
+| Méthode | Route | Politique | Corps | Réponse |
+| --- | --- | --- | --- | --- |
+| GET | `/api/admin/integrations` | AdminOnly | | `IntegrationsDto` : `envFile`, `restartRequired`, `settings[]` (`key`, `group`, `label`, `help`, `secret`, `options`, `multiple`, `value` — **null pour un secret** —, `isSet`) |
+| PUT | `/api/admin/integrations` | AdminOnly | `{ values: { CLE: valeur }, clear: [CLE…] }` (secret vide = inchangé) | `IntegrationsDto` · 400 (réglage inconnu, valeur hors liste, port, adresse, retour à la ligne) |
+| POST | `/api/admin/integrations/test-whatsapp` | AdminOnly | `{ to }` | `{ success, simulated, provider, error }` (transport en cours) |
+
+L'audit enregistre les **noms** des réglages modifiés, jamais leurs valeurs.
+
 ## Serveur et webhooks (administrateur)
 
 | Méthode | Route | Politique | Réponse |

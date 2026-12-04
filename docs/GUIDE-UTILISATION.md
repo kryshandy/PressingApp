@@ -461,9 +461,33 @@ Dans **Clients**, un manager ou un administrateur clique sur **Importer (Excel/C
 
 Le logiciel affiche d'abord une **simulation** (clients à créer, doublons ignorés, lignes en erreur avec leur motif), puis importe après confirmation. Les clients importés ne reçoivent pas de rappels tant qu'ils n'ont pas donné leur consentement.
 
-### 10.4 Licence
+### 10.4 Intégrations : paiements, e-mails, WhatsApp
 
-À l'installation, le logiciel fonctionne **30 jours en essai** avec toutes les fonctions. Pour l'activer :
+**Paramètres → Intégrations** (administrateur) regroupe les comptes du pressing :
+
+- **Paiements** : moyens proposés (camerpay, saspay, saspay-link, simulated), jeton et secret CamerPay, environnement,
+  clé et secret SasPay, lien de paiement fixe, adresse publique de l'API ;
+- **E-mails** : serveur SMTP, port, adresse d'envoi, mot de passe d'application, rappels automatiques ;
+- **WhatsApp** : fournisseur (greenapi, meta, simulated), indicatif par défaut, identifiants GREEN-API ou Meta ;
+- **Serveur** : tunnel ngrok et son jeton.
+
+Les champs marqués 🔒 sont des secrets : ils ne sont jamais réaffichés ; laissez-les vides pour les conserver.
+Cliquez sur **Enregistrer les intégrations**, puis **Redémarrer le serveur** (sur le poste serveur) pour les appliquer.
+**WhatsApp de test** et **E-mail de test** vérifient la configuration en cours.
+
+### 10.5 Commandes vocales
+
+Appuyez sur **F9** (ou le bouton micro de l'en-tête), parlez, puis appuyez à nouveau sur **F9** (arrêt automatique
+après 15 secondes). Exemples : « Ouvre les commandes », « Va dans la caisse », « Cherche Kamga », « Ouvre le ticket 42 »,
+« Nouvelle dépense », « Nouveau client », « Actualise », « Aide ». Toute autre phrase (« deux chemises et un costume pour
+Awa, express ») ouvre un **dépôt pré-rempli** à vérifier avant validation. La reconnaissance se fait sur le serveur,
+sans Internet (assistant vocal local, édition Entreprise ou essai).
+
+### 10.6 Licence
+
+Le setup demande une **clé d'activation officielle** (clé d'essai de 30 jours ou licence achetée) : il affiche le
+**code d'installation** de l'ordinateur, que vous transmettez à votre revendeur, puis vérifie la clé reçue avant
+d'installer. Pour renouveler ou changer de licence ensuite :
 
 1. **Paramètres → Licence** : copiez le **code d'installation** (forme `XXXX-XXXX-XXXX-XXXX`) et transmettez-le à votre revendeur.
 2. Vous recevez un fichier `.lic` ou une clé texte : cliquez sur **Importer un fichier .lic…** ou copiez la clé puis **Coller la clé**.

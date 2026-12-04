@@ -69,6 +69,13 @@ Les modules sont fixés **dans la licence signée** ; l'application active ou ma
 \* La licence perpétuelle inclut 12 mois de mises à jour et de support ; au-delà, maintenance annuelle à 20 % du prix.
 Poste supplémentaire (Pro) : 40 000 FCFA / an. **Essai gratuit 30 jours**, toutes fonctions (édition Entreprise), sans carte.
 
+### Activation à l'installation
+
+Le setup **n'installe rien sans clé d'activation officielle** : il affiche le code d'installation de l'ordinateur,
+vérifie la clé saisie (signature de l'éditeur, échéance, code d'installation pour le serveur) puis enregistre la licence
+(`{dossier d'installation}\licence.lic`, lue par l'API). Un essai passe aussi par une clé : l'éditeur délivre une
+**clé d'essai officielle** de 30 jours (`tools/licence emettre --essai`). Installation silencieuse : `/CLE=…`.
+
 ### Parcours de vente
 
 1. **Découverte** : site vitrine (`marketing/`), démonstration de 20 minutes avec le jeu de données de démonstration.

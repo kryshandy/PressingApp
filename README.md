@@ -1,4 +1,4 @@
-# Pressing Éclat — logiciel de gestion de pressing (version 3.0.0)
+# Pressing Éclat — logiciel de gestion de pressing (version 3.1.0)
 
 Solution complète pour un pressing : **une application Desktop pour le personnel**, **un site web pour les clients**
 et **une API** qui centralise les données. Tout fonctionne en local sur un poste Windows, sans serveur de base de données à installer.
@@ -13,7 +13,7 @@ Les trois partagent **la même base SQLite** à travers l'API : un dépôt enreg
 
 ---
 
-## 1. Fonctionnalités de la version 3.0.0
+## 1. Fonctionnalités de la version 3.1.0
 
 > **Produit commercial** : offre, éditions et tarifs dans [docs/produit/PRODUIT-ET-LICENCE.md](docs/produit/PRODUIT-ET-LICENCE.md),
 > couverture métier et feuille de route dans [docs/produit/FEUILLE-DE-ROUTE-METIER.md](docs/produit/FEUILLE-DE-ROUTE-METIER.md),
@@ -26,6 +26,14 @@ Les trois partagent **la même base SQLite** à travers l'API : un dépôt enreg
 - **Dépenses et résultat du mois** (Finances → Dépenses) ; les sorties de caisse sont déduites à la clôture du jour.
 - **Import des clients depuis Excel/CSV** (Clients → Importer), avec simulation et détection des doublons.
 - **Messages de rappel personnalisables** e-mail et WhatsApp (Paramètres → Messages de rappel), avec variables et aperçu.
+- **Clé d'activation obligatoire à l'installation** : le setup affiche le code d'installation, vérifie la clé officielle
+  (signature, échéance, ordinateur) avant de copier le moindre fichier, puis propose la **configuration avancée**
+  (paiements CamerPay/SasPay, SMTP, WhatsApp) sur le serveur.
+- **Intégrations configurables depuis l'application** (Paramètres → Intégrations, administrateur) : agrégateurs de
+  paiement, e-mails, WhatsApp et tunnel, écrits dans le `.env` du serveur ; secrets jamais réaffichés ; redémarrage du
+  serveur, WhatsApp et e-mail de test en un clic.
+- **Commandes vocales** (F9 ou bouton micro) : « Ouvre les commandes », « Cherche Kamga », « Ouvre le ticket 42 »,
+  « Nouvelle dépense »… ; toute autre phrase devient un dépôt dicté pré-rempli (édition Entreprise).
 
 
 ### Au comptoir (Desktop)

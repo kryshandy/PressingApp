@@ -1,12 +1,30 @@
 # Contribuer à Pressing Éclat — fonctionnalités avancées
 
-La **version 2.0.0** couvre tout le fonctionnement classique d'un pressing (voir [README.md](README.md)).
+La **version 3.1.0** est la version **commerciale** : licence et clé d'activation, intégrations configurables,
+commandes vocales, dépenses, import de clients (voir [README.md](README.md) et la section 0 ci-dessous).
 Ce guide explique **comment l'équipe de 5 développe la suite sans se marcher dessus** : organisation
 du code, règles Git, répartition des chantiers avancés et critères de qualité.
 
 > Règle d'or : `main` doit **toujours** compiler, passer les tests et pouvoir être livrée.
 
 ---
+
+## 0. Nouveautés de la version commerciale (3.1.0) et règles associées
+
+| Fonctionnalité | Où | Règle pour l'équipe |
+| --- | --- | --- |
+| **Licence / clé d'activation** (éditions Essentiel, Pro, Entreprise ; essai ; mode restreint ; quota de postes) | `Pressing.Core/Licensing`, `Pressing.Api/Infrastructure/LicenseService.cs`, `Endpoints/LicenseEndpoints.cs`, Desktop › Paramètres › Licence | Une nouvelle fonction premium se protège par `.RequireLicenseFeature(LicenseFeatures.X)` (HTTP 402) ; une création de données par `.RequireLicenseOperational()`. **Jamais** de variable « désactiver la licence » : les tests tournent en essai (base neuve) ou avec une clé de test injectée par `ConfigureTestServices` (voir `LicenseApiTests`). Le mode restreint ne bloque jamais consultation, encaissement ni retrait. |
+| **Émission des licences** | `tools/licence` (outil éditeur, jamais livré) | La **clé privée** vit hors du dépôt (`%APPDATA%\PressingEclat-Editeur\licence-privee.pem`) ; `*.pem` et `*.lic` sont ignorés par Git. Ne jamais régénérer la paire de clés : toutes les licences vendues en dépendent. |
+| **Setup à clé d'activation obligatoire** | `installer/PressingEclat.iss`, `Pressing.Desktop/Services/SetupActivation.cs` | Le setup appelle `PressingEclat.exe --setup-code` et `--setup-licence` : garder ces commandes sans fenêtre et rétrocompatibles. Fichiers `.ps1`, `.iss` et contrat : UTF-8 avec BOM. |
+| **Intégrations configurables** (CamerPay, SasPay, SMTP, WhatsApp, ngrok) | `Pressing.Core/Configuration/IntegrationCatalog.cs`, `Endpoints/IntegrationEndpoints.cs`, Desktop › Paramètres › Intégrations | Liste **fermée** : une nouvelle variable d'intégration s'ajoute au catalogue (libellé, aide, `Secret`, options). Un secret n'est **jamais** renvoyé par l'API ni écrit dans un journal. Les tests utilisent `PRESSING_ENV_FILE` (jamais le vrai `.env`). |
+| **Messages de rappel personnalisables** | `Pressing.Core/Messaging/MessageTemplates.cs`, Paramètres › Messages de rappel | Nouveau rappel = nouvelle `Definition` (textes d'origine) ; seules les variables du catalogue sont acceptées. |
+| **Commandes vocales** (F9) | `Pressing.Core/Assistant/VoiceCommands.cs`, `Pressing.Desktop/Services/MicrophoneRecorder.cs`, `FrmMain.ExecuteVoiceAsync` | Nouvelle commande = une règle dans `VoiceCommands.Parse` **et** son test dans `VoiceCommandsTests` ; une phrase non reconnue reste un dépôt dicté (assistant). |
+| **Dépenses et résultat** | `Services/ExpenseService.cs`, Desktop › Finances › Dépenses | Une sortie de caisse (`FromTill`) modifie la clôture du jour : ne jamais l'autoriser sur une caisse validée. |
+| **Import de clients CSV** | `Services/ClientImportService.cs`, Desktop › Clients › Importer | Toujours une simulation (`dryRun`) avant l'import ; aucun consentement présumé. |
+| **Vitrine commerciale** | `marketing/` | Tarifs alignés sur `docs/produit/PRODUIT-ET-LICENCE.md` ; captures régénérées par `scripts\ci-selftest.ps1 -Captures`. |
+
+**Identité Git** : chaque commit est signé par son auteur réel (`git config user.name` / `user.email`) ; aucune
+mention d'outil ou d'assistant (pas de `Co-Authored-By` d'outil) dans les commits, les PR ni les notes de version.
 
 ## 1. Comprendre l'architecture en 5 minutes
 
@@ -18,8 +36,14 @@ PressingApp.sln
 ├── src/Pressing.Desktop   ← application Windows Forms du personnel (thème sombre)
 ├── src/Pressing.Web       ← site public + espace client (ASP.NET Core MVC)
 ├── tests/Pressing.Tests   ← tests unitaires et d'intégration (xUnit)
+├── tests/Pressing.E2E     ← tests de bout en bout du site (Playwright)
+├── tools/assistant        ← assistant vocal IA local (Whisper + llama.cpp)
+├── tools/licence          ← outil ÉDITEUR d'émission des licences (jamais livré)
+├── installer/             ← setup Inno Setup (clé d'activation, configuration avancée)
+├── marketing/             ← vitrine commerciale et brochure PDF
 ├── docs/API.md            ← contrat de l'API (référence unique entre les projets)
-└── scripts/               ← build.ps1, start.ps1, stop.ps1
+├── docs/produit/          ← offre, licence, feuille de route métier
+└── scripts/               ← build, start, stop, publish (setup + zip), ci-selftest, check-encoding
 ```
 
 Le chemin d'une fonctionnalité est **toujours le même** :
