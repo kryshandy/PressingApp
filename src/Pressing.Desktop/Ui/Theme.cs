@@ -22,10 +22,21 @@ public static class Theme
     public static readonly Color Text = ColorTranslator.FromHtml("#E2E8F0");
     public static readonly Color TextMuted = ColorTranslator.FromHtml("#94A3B8");
     public static readonly Color TextFaint = ColorTranslator.FromHtml("#64748B");
-    public static readonly Color Accent = ColorTranslator.FromHtml("#C8A15A");
-    public static readonly Color AccentHover = ColorTranslator.FromHtml("#D9B672");
-    public static readonly Color AccentPressed = ColorTranslator.FromHtml("#B38C47");
-    public static readonly Color OnAccent = ColorTranslator.FromHtml("#1B1407");
+    // Couleur de l'enseigne (marque blanche) : modifiable par Paramètres → Boutique → Identité visuelle, appliquée au
+    // démarrage par ApplyBrand avant la création des écrans.
+    public static Color Accent { get; private set; } = ColorTranslator.FromHtml("#C8A15A");
+    public static Color AccentHover { get; private set; } = ColorTranslator.FromHtml("#D9B672");
+    public static Color AccentPressed { get; private set; } = ColorTranslator.FromHtml("#B38C47");
+    public static Color OnAccent { get; private set; } = ColorTranslator.FromHtml("#1B1407");
+
+    /// <summary>Applique la palette de l'enseigne (couleur principale et ses variantes).</summary>
+    public static void ApplyBrand(Pressing.Core.Branding.BrandPalette palette)
+    {
+        Accent = ColorTranslator.FromHtml(palette.Primary);
+        AccentHover = ColorTranslator.FromHtml(palette.Hover);
+        AccentPressed = ColorTranslator.FromHtml(palette.Pressed);
+        OnAccent = ColorTranslator.FromHtml(palette.OnPrimary);
+    }
     public static readonly Color Blue = ColorTranslator.FromHtml("#3B82F6");
     public static readonly Color Green = ColorTranslator.FromHtml("#10B981");
     public static readonly Color Amber = ColorTranslator.FromHtml("#F59E0B");

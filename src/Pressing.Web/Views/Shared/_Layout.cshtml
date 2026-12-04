@@ -10,6 +10,7 @@
     string Cur(string key) => nav == key ? "page" : "";
     var hours = Ui.HoursLines(shop.OpeningHours);
     var portal = (await ShopDir.GetFeaturesAsync()).Portal;
+    var brand = await ShopDir.GetBrandingAsync();
 }
 <!DOCTYPE html>
 <html lang="fr">
@@ -27,6 +28,8 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap-grid.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap-utilities.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @* Couleurs de l'enseigne (marque blanche) : remplacent la palette par défaut du site. *@
+    <style>:root { --brass: @brand.Palette.Primary; --brass-600: @brand.Palette.Pressed; --brass-text: @brand.Palette.PrimaryText; --ink: @brand.Palette.Secondary; }</style>
 </head>
 <body class="@(ViewData["BodyClass"] ?? "")">
     <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -34,7 +37,7 @@
     <header class="site-header" id="site-header">
         <div class="container header-inner">
             <a class="brand" href="/" aria-label="@shop.Name — accueil">
-                <span class="brand-mark">@Icons.Svg("logo", size: 22)</span>
+                <span class="brand-mark">@if (brand.LogoVersion is not null) { <img src="/marque/logo?v=@brand.LogoVersion" alt="" width="30" height="30" class="brand-logo" /> } else { @Icons.Svg("logo", size: 22) }</span>
                 <span class="brand-name">@shop.Name</span>
             </a>
 
@@ -107,7 +110,7 @@
             <div class="row g-5">
                 <div class="col-lg-5">
                     <a class="brand brand-footer" href="/">
-                        <span class="brand-mark">@Icons.Svg("logo", size: 22)</span>
+                        <span class="brand-mark">@if (brand.LogoVersion is not null) { <img src="/marque/logo?v=@brand.LogoVersion" alt="" width="30" height="30" class="brand-logo" /> } else { @Icons.Svg("logo", size: 22) }</span>
                         <span class="brand-name">@shop.Name</span>
                     </a>
                     <p class="footer-lede">@shop.Slogan</p>

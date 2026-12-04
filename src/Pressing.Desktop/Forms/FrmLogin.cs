@@ -406,9 +406,9 @@ public sealed class BrandPanel : Control
         int pad = Theme.S(48);
         int top = Math.Max(Theme.S(40), Height / 2 - Theme.S(170));
         BrandMark.Draw(g, new Rectangle(pad, top, Theme.S(64), Theme.S(64)));
-        TextRenderer.DrawText(g, "Pressing Éclat", Theme.F(30f, FontStyle.Bold), new Rectangle(pad, top + Theme.S(88), Width - 2 * pad, Theme.S(54)),
+        TextRenderer.DrawText(g, Services.BrandIdentity.Name, Theme.F(30f, FontStyle.Bold), new Rectangle(pad, top + Theme.S(88), Width - 2 * pad, Theme.S(54)),
             Theme.Text, TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
-        TextRenderer.DrawText(g, "Le soin du linge, l'exigence du service.", Theme.F(11.5f),
+        TextRenderer.DrawText(g, Services.BrandIdentity.Slogan, Theme.F(11.5f),
             new Rectangle(pad, top + Theme.S(146), Width - 2 * pad, Theme.S(48)), Theme.Accent,
             TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.WordBreak);
 
@@ -441,6 +441,21 @@ public static class BrandMark
     {
         g.SmoothingMode = SmoothingMode.AntiAlias;
         using GraphicsPath path = Theme.RoundedRect(rect, rect.Width / 4);
+        // Logo de l'enseigne (marque blanche) : sur fond clair arrondi, proportions conservées.
+        if (Services.BrandIdentity.Logo is { } logo)
+        {
+            g.FillPath(Brushes.White, path);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            int pad = Math.Max(2, rect.Width / 10);
+            Rectangle box = Rectangle.Inflate(rect, -pad, -pad);
+            float scale = Math.Min((float)box.Width / logo.Width, (float)box.Height / logo.Height);
+            int w = (int)(logo.Width * scale), h = (int)(logo.Height * scale);
+            g.SetClip(path);
+            g.DrawImage(logo, box.X + (box.Width - w) / 2, box.Y + (box.Height - h) / 2, w, h);
+            g.ResetClip();
+            return;
+        }
+
         using LinearGradientBrush brush = new(rect, Theme.AccentHover, Theme.AccentPressed, 45f);
         g.FillPath(brush, path);
         using Font font = new("Georgia", rect.Height * 0.42f, FontStyle.Bold, GraphicsUnit.Pixel);

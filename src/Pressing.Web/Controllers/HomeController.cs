@@ -23,6 +23,19 @@ public sealed class HomeController : Controller
     public async Task<IActionResult> Index(CancellationToken ct) =>
         View(new HomeViewModel(await _shop.GetAsync(ct)));
 
+    /// <summary>Logo de l'enseigne (marque blanche), mis en cache par le navigateur grâce au paramètre de version.</summary>
+    [HttpGet("marque/logo")]
+    public async Task<IActionResult> Logo(string? v, CancellationToken ct)
+    {
+        BrandingInfo branding = await _shop.GetBrandingAsync(ct);
+        if (branding.LogoVersion is null) return NotFound();
+        byte[]? bytes = await _shop.GetLogoAsync(branding.LogoVersion, ct);
+        if (bytes is null || bytes.Length == 0) return NotFound();
+        Response.Headers.CacheControl = "public, max-age=604800";
+        bool png = bytes.Length > 3 && bytes[0] == 0x89 && bytes[1] == 0x50;
+        return File(bytes, png ? "image/png" : "image/jpeg");
+    }
+
     [HttpGet("tarifs")]
     public async Task<IActionResult> Tarifs(CancellationToken ct) =>
         View(new TarifsViewModel(await _shop.GetAsync(ct)));

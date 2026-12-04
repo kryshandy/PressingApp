@@ -22,21 +22,29 @@ public class ReceiptService
         QuestPDF.Settings.License = LicenseType.Community;
     }
 
-    public ReceiptService(SettingsService settings, EmailOptions options, PayLinkBuilder? payLinks = null)
+    private readonly Branding.BrandingStore? _branding;
+
+    public ReceiptService(SettingsService settings, EmailOptions options, PayLinkBuilder? payLinks = null,
+        Branding.BrandingStore? branding = null)
     {
         _settings = settings;
         _options = options;
         _payLinks = payLinks;
+        _branding = branding;
     }
 
     public async Task<byte[]> GeneratePdfAsync(Order order, CancellationToken ct = default)
     {
         ShopInfo shop = await _settings.GetShopInfoAsync(ct);
-        return GeneratePdf(order, shop, _payLinks?.BuildUrl(order));
+        // Marque blanche : couleur (teinte lisible sur papier) et logo de l'enseigne.
+        string color = Branding.BrandPalette.From(await _settings.GetAsync(SettingsKeys.BrandPrimaryColor, ct: ct), null).PrimaryText;
+        return GeneratePdf(order, shop, _payLinks?.BuildUrl(order), color, _branding?.GetLogo()?.Bytes);
     }
 
     /// <param name="payUrl">Adresse « payer le solde » : si elle est fournie, le reçu porte un QR « Scannez pour payer le solde ».</param>
-    public byte[] GeneratePdf(Order order, ShopInfo shop, string? payUrl = null)
+    /// <param name="brandColor">Couleur du nom de l'enseigne (#RRGGBB).</param>
+    /// <param name="logo">Logo de l'enseigne (PNG/JPEG), affiché en tête.</param>
+    public byte[] GeneratePdf(Order order, ShopInfo shop, string? payUrl = null, string brandColor = "#312e81", byte[]? logo = null)
     {
         return Document.Create(container =>
         {
@@ -46,22 +54,27 @@ public class ReceiptService
                 page.Margin(22);
                 page.DefaultTextStyle(style => style.FontSize(8.5f).FontColor(Colors.Grey.Darken4));
 
-                page.Header().Element(header => ComposeHeader(header, shop, order));
+                page.Header().Element(header => ComposeHeader(header, shop, order, brandColor, logo));
                 page.Content().PaddingVertical(10).Element(content => ComposeContent(content, shop, order));
-                page.Footer().Element(footer => ComposeFooter(footer, shop, order, payUrl));
+                page.Footer().Element(footer => ComposeFooter(footer, shop, order, payUrl, brandColor));
             });
         }).GeneratePdf();
     }
 
-    private static void ComposeHeader(IContainer container, ShopInfo shop, Order order)
+    private static void ComposeHeader(IContainer container, ShopInfo shop, Order order, string brandColor, byte[]? logo)
     {
         container.Column(column =>
         {
             column.Item().Row(row =>
             {
+                if (logo is not null)
+                {
+                    row.ConstantItem(46).PaddingRight(8).Height(46).Image(logo).FitArea();
+                }
+
                 row.RelativeItem().Column(left =>
                 {
-                    left.Item().Text(shop.Name).FontSize(22).Bold().FontColor("#312e81");
+                    left.Item().Text(shop.Name).FontSize(22).Bold().FontColor(brandColor);
                     left.Item().Text(shop.Slogan).FontSize(8).FontColor(Colors.Grey.Medium);
                     left.Item().PaddingTop(6).Text($"{shop.Address}, {shop.City}").FontSize(8);
                     left.Item().Text($"{shop.Phone} · {shop.Email}").FontSize(8);
@@ -199,7 +212,7 @@ public class ReceiptService
         });
     }
 
-    private static void ComposeFooter(IContainer container, ShopInfo shop, Order order, string? payUrl)
+    private static void ComposeFooter(IContainer container, ShopInfo shop, Order order, string? payUrl, string brandColor)
     {
         container.Column(column =>
         {
@@ -217,7 +230,7 @@ public class ReceiptService
                     row.ConstantItem(86).AlignRight().Column(pay =>
                     {
                         pay.Item().AlignCenter().Width(58).Image(PaymentQr.Png(payUrl, 6));
-                        pay.Item().AlignCenter().Text("Scannez pour payer le solde").FontSize(6).Bold().FontColor("#312e81");
+                        pay.Item().AlignCenter().Text("Scannez pour payer le solde").FontSize(6).Bold().FontColor(brandColor);
                     });
                 }
 

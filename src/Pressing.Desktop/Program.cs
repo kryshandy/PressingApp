@@ -118,6 +118,8 @@ static class Program
 
                 string apiUrl = ApiAddress.Resolve(envUrl, station, ServerPorts.Api);
                 using PressingApiClient api = new(apiUrl) { StationId = StationIdentity.Id, StationName = StationIdentity.Name };
+                // Identité de l'enseigne (nom, logo, couleur) avant d'afficher la connexion : marque blanche.
+                BrandIdentity.TryLoad(api);
                 AppSession? session;
                 bool changeServer;
                 using (FrmLogin login = new(api, apiUrl, notice))

@@ -131,6 +131,10 @@ public class SettingsService
 
             string value = (rawValue ?? string.Empty).Trim();
             ValidateSetting(key, value);
+            if (key is SettingsKeys.BrandPrimaryColor or SettingsKeys.BrandSecondaryColor)
+            {
+                value = Branding.BrandPalette.Normalize(value)!;
+            }
 
             if (existing.TryGetValue(key, out AppSetting? setting))
             {
@@ -230,6 +234,11 @@ public class SettingsService
 
     private static void ValidateSetting(string key, string value)
     {
+        if (key is SettingsKeys.BrandPrimaryColor or SettingsKeys.BrandSecondaryColor && Branding.BrandPalette.Normalize(value) is null)
+        {
+            throw new InvalidOperationException("Couleur invalide : utilisez le format #RRGGBB (ex. #C8A15A).");
+        }
+
         if (Messaging.MessageTemplates.IsTemplateKey(key) && Messaging.MessageTemplates.Validate(key, value) is { } templateError)
         {
             throw new InvalidOperationException(templateError);

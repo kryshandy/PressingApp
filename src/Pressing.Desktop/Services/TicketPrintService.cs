@@ -59,7 +59,7 @@ public static class TicketPrintService
         w.Initialize();
         w.Align(EscPosAlign.Center);
         w.Bold(true);
-        w.Line("Pressing Éclat");
+        w.Line(BrandIdentity.Name);
         w.Bold(false);
         w.Line("Test d'impression ticket 80 mm");
         w.Separator('-');

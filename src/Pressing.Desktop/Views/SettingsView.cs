@@ -549,6 +549,7 @@ public sealed partial class SettingsView : BaseView
 
         return ScrollPage(
             Card("Identité de la boutique", "Ces informations apparaissent sur les reçus et dans les e-mails.", identity),
+            BuildBrandCard(),
             Card("Horaires et reçus", "Horaires d'ouverture et message de fin de ticket.", receipt));
     }
 
@@ -1177,6 +1178,11 @@ public sealed partial class SettingsView : BaseView
         }
 
         ApplySettings(result);
+        if (changes.Keys.Any(k => k is SettingsKeys.BrandPrimaryColor or SettingsKeys.BrandSecondaryColor or SettingsKeys.ShopName or SettingsKeys.ShopSlogan))
+        {
+            await ApplyBrandNowAsync();
+        }
+
         Host.Toast(changes.Count == 1 ? "1 paramètre enregistré." : $"{changes.Count} paramètres enregistrés.");
         return changes.Count;
     }

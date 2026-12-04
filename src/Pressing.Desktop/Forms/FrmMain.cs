@@ -52,7 +52,7 @@ public sealed class FrmMain : Form, IAppHost
     {
         _session = session;
         AutoScaleMode = AutoScaleMode.None;
-        Text = "Pressing Éclat";
+        Text = BrandIdentity.Name;
         Font = Theme.Body;
         BackColor = Theme.Background;
         ForeColor = Theme.Text;
@@ -740,7 +740,7 @@ internal sealed class BrandHeader : Control
         g.Clear(Theme.Sidebar);
         int size = Theme.S(40);
         BrandMark.Draw(g, new Rectangle(Theme.S(20), (Height - size) / 2, size, size));
-        TextRenderer.DrawText(g, "Pressing Éclat", Theme.F(13f, FontStyle.Bold),
+        TextRenderer.DrawText(g, BrandIdentity.Name, Theme.F(13f, FontStyle.Bold),
             new Rectangle(Theme.S(70), Theme.S(18), Width - Theme.S(76), Theme.S(26)), Theme.Text,
             TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         TextRenderer.DrawText(g, "Espace du personnel", Theme.F(9f),

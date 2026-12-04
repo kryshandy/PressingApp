@@ -102,6 +102,8 @@ builder.Services.AddOnlinePayments(builder.Environment);
 builder.Services.AddItemPhotos(databaseOptions.Path);
 // Licence : essai 30 jours, éditions, quota de postes (docs/produit/PRODUIT-ET-LICENCE.md).
 builder.Services.AddLicensing(databaseOptions);
+// Identité visuelle (logo de l'enseigne) : à côté de la base, conservée par les sauvegardes du dossier de données.
+builder.Services.AddSingleton(new Pressing.Core.Branding.BrandingStore(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databaseOptions.Path))!, "Branding")));
 builder.Services.DecorateWhatsAppWithLicense();
 
 if (emailOptions.EffectiveProvider == "resend")
@@ -271,6 +273,7 @@ app.MapPhotoEndpoints();
 app.MapLicenseEndpoints();
 app.MapExpenseEndpoints();
 app.MapIntegrationEndpoints();
+app.MapBrandingEndpoints();
 
 await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
 {

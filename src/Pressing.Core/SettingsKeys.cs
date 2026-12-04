@@ -42,6 +42,10 @@ public static class SettingsKeys
     public const string RequireManagerTwoFactor = "Security.RequireManagerTwoFactor";
     /// <summary>Capacité de l'atelier en articles par jour (charge prévisionnelle) ; entier de 1 à 10 000.</summary>
     public const string WorkshopDailyCapacity = "Workshop.DailyCapacity";
+    /// <summary>Couleur principale de l'enseigne (#RRGGBB) : boutons, accents, site, reçus.</summary>
+    public const string BrandPrimaryColor = "Brand.PrimaryColor";
+    /// <summary>Couleur sombre de l'enseigne (#RRGGBB) : en-tête et pied du site client.</summary>
+    public const string BrandSecondaryColor = "Brand.SecondaryColor";
 
     private static readonly Dictionary<string, string> BaseDefaults = new()
     {
@@ -73,7 +77,9 @@ public static class SettingsKeys
         [TicketPrinterName] = string.Empty,
         [TicketPrinterOpenDrawer] = "false",
         [RequireManagerTwoFactor] = "true",
-        [WorkshopDailyCapacity] = "60"
+        [WorkshopDailyCapacity] = "60",
+        [BrandPrimaryColor] = Branding.BrandPalette.DefaultPrimary,
+        [BrandSecondaryColor] = Branding.BrandPalette.DefaultSecondary
     };
 
     /// <summary>Valeurs par défaut de tous les paramètres modifiables (y compris les messages de rappel).</summary>
