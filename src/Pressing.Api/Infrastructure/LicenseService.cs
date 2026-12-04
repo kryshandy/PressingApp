@@ -14,6 +14,15 @@ public sealed class LicenseOptions
     /// <summary>Fichier de licence (PRESSING_LICENSE_FILE, sinon « licence.lic » à côté de la base).</summary>
     public string LicenseFilePath { get; set; } = string.Empty;
 
+    /// <summary>Licence déposée par le setup (clé d'activation saisie à l'installation) : {dossier d'installation}\licence.lic.</summary>
+    public string? InstalledLicenseFilePath { get; set; }
+
+    /// <summary>Licence importée depuis l'application si elle existe, sinon celle du setup.</summary>
+    public string EffectiveLicenseFilePath =>
+        File.Exists(LicenseFilePath) || InstalledLicenseFilePath is null || !File.Exists(InstalledLicenseFilePath)
+            ? LicenseFilePath
+            : InstalledLicenseFilePath;
+
     /// <summary>Dossier du témoin de début d'essai, conservé hors de la base (PRESSING_LICENSE_MARKER_DIR, sinon %ProgramData%\PressingEclat).</summary>
     public string MarkerDirectory { get; set; } = string.Empty;
 
@@ -184,11 +193,12 @@ public sealed class LicenseService
 
         LicensePayload? license = null;
         string? problem = null;
-        if (File.Exists(_options.LicenseFilePath))
+        string licensePath = _options.EffectiveLicenseFilePath;
+        if (File.Exists(licensePath))
         {
             try
             {
-                license = LicenseCodec.Verify(await File.ReadAllTextAsync(_options.LicenseFilePath, ct), _options.PublicKeyPem);
+                license = LicenseCodec.Verify(await File.ReadAllTextAsync(licensePath, ct), _options.PublicKeyPem);
             }
             catch (LicenseFormatException ex)
             {
@@ -296,11 +306,17 @@ public static class LicenseServiceCollectionExtensions
     public static IServiceCollection AddLicensing(this IServiceCollection services, PressingDatabaseOptions database)
     {
         string dataDirectory = Path.GetDirectoryName(Path.GetFullPath(database.Path)) ?? AppContext.BaseDirectory;
+        bool explicitFile = Environment.GetEnvironmentVariable("PRESSING_LICENSE_FILE") is { Length: > 0 };
+        DirectoryInfo apiDirectory = new(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
+        string? installed = !explicitFile && apiDirectory.Name.Equals("api", StringComparison.OrdinalIgnoreCase) && apiDirectory.Parent is not null
+            ? Path.Combine(apiDirectory.Parent.FullName, "licence.lic")
+            : null;
         services.AddSingleton(new LicenseOptions
         {
             LicenseFilePath = Environment.GetEnvironmentVariable("PRESSING_LICENSE_FILE") is { Length: > 0 } file
                 ? Path.GetFullPath(file)
                 : Path.Combine(dataDirectory, "licence.lic"),
+            InstalledLicenseFilePath = installed,
             MarkerDirectory = Environment.GetEnvironmentVariable("PRESSING_LICENSE_MARKER_DIR") is { Length: > 0 } marker
                 ? marker
                 : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "PressingEclat")

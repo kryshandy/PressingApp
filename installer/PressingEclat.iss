@@ -1,7 +1,15 @@
 ﻿; Installeur de Pressing Éclat (Inno Setup 6). Compilé par scripts\publish.ps1 :
-;   ISCC.exe /DAppVersion=3.0.0 /DSourceDir=<dist\3.0.0\PressingEclat> /DOutputDir=<dist\3.0.0> installer\PressingEclat.iss
-; Le setup ne contient JAMAIS de fichier .env : seul .env.example est embarqué. Le .env du serveur est importé
-; (copié, jamais écrasé) depuis un fichier choisi par l'utilisateur, ou déposé à la main.
+;   ISCC.exe /DAppVersion=3.1.0 /DSourceDir=<dist\3.1.0\PressingEclat> /DOutputDir=<dist\3.1.0> installer\PressingEclat.iss
+;
+; L'installation EXIGE une clé d'activation officielle (licence signée par l'éditeur) : le setup affiche le code
+; d'installation de l'ordinateur, puis vérifie la clé saisie (signature, échéance et, pour le serveur, le code
+; d'installation) avec PressingEclat.exe --setup-licence avant de copier le moindre fichier.
+; Le setup ne contient JAMAIS de fichier .env : la configuration du serveur est importée (fichier .env, jamais écrasé)
+; ou saisie dans les pages « Configuration avancée » (paiements, e-mails, WhatsApp), modifiable ensuite dans
+; Paramètres → Intégrations.
+;
+; Installation silencieuse : /CLE="chemin\licence.lic" (obligatoire), /ROLE=serveur|client, /SERVEUR=192.168.1.10,
+; /ENVFILE="chemin\.env". Les secrets ne sont jamais écrits dans le journal du setup.
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -36,6 +44,7 @@ UninstallDisplayName=Pressing Éclat
 CloseApplications=yes
 RestartApplications=no
 SetupLogging=yes
+LicenseFile=CONTRAT-LICENCE.txt
 
 [Languages]
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
@@ -44,6 +53,8 @@ Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; GroupDescription: "Raccourcis :"
 
 [Files]
+; L'exécutable est extrait seul dans {tmp} pendant l'assistant pour calculer le code d'installation et vérifier la clé.
+Source: "{#SourceDir}\PressingEclat.exe"; Flags: dontcopy
 ; Jamais de .env, de journaux, de base de données ni de clé : le dossier publié n'en contient pas et on les exclut quand même.
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: ".env,.env.local,jwt.key,*.db,*.db-wal,*.db-shm,*.lic,*.pem,logs\*"; Flags: recursesubdirs createallsubdirs ignoreversion
 
@@ -55,49 +66,358 @@ Name: "{autodesktop}\Pressing Éclat"; Filename: "{app}\PressingEclat.exe"; Work
 Filename: "{app}\PressingEclat.exe"; Description: "Lancer Pressing Éclat"; Flags: nowait postinstall skipifsilent
 
 [Messages]
-french.FinishedLabel=L'installation de Pressing Éclat est terminée.%n%nAu premier lancement, la fenêtre « Configuration du poste » demande le rôle de cet ordinateur :%n  - « Ce poste est le serveur du pressing » : une seule fois, sur l'ordinateur qui héberge la base (il démarre l'API, le site et ngrok) ;%n  - « Se connecter au serveur » : sur tous les autres postes, avec l'adresse IP du serveur et le port 5180.%n%nLes postes clients n'ont jamais besoin de fichier .env.
+french.FinishedLabel=L'installation de Pressing Éclat est terminée et activée.%n%nSur le serveur, l'API, le site client et le tunnel démarrent avec le Desktop. Les intégrations (paiements, e-mails, WhatsApp) se modifient à tout moment dans Paramètres → Intégrations ; la licence dans Paramètres → Licence.
 
 [CustomMessages]
-french.EnvPageTitle=Fichier de configuration du serveur
-french.EnvPageDescription=Facultatif : à renseigner uniquement sur le poste SERVEUR.
-french.EnvPageHelp=Si vous avez déjà le fichier .env du serveur (par exemple sur une clé USB), choisissez-le : il sera copié dans le dossier d'installation. Il n'est pas embarqué dans le setup, et un .env déjà présent n'est jamais remplacé (une mise à jour conserve votre configuration). Sur un poste client, laissez ce champ vide : un poste client n'a jamais besoin de .env.
+french.RoleTitle=Rôle de cet ordinateur
+french.RoleDescription=Un seul ordinateur est le serveur du pressing ; les autres s'y connectent.
+french.RoleServer=Serveur du pressing (héberge la base, l'API et le site client)
+french.RoleClient=Poste de caisse connecté au serveur
+french.ServerAddressTitle=Adresse du serveur
+french.ServerAddressDescription=Ordinateur serveur auquel ce poste se connecte.
+french.ServerAddressHelp=Indiquez l'adresse IP du serveur sur le réseau local (affichée dans Paramètres → Serveur et webhooks du serveur) et le port de l'API (5180 par défaut).
+french.ActivationTitle=Activation
+french.ActivationDescription=Une clé d'activation officielle est nécessaire pour installer Pressing Éclat.
+french.EnvPageTitle=Configuration du serveur
+french.EnvPageDescription=Facultatif : reprenez le fichier .env d'une installation existante.
+french.EnvPageHelp=Si vous avez déjà le fichier .env du serveur (par exemple sur une clé USB), choisissez-le : il sera copié dans le dossier d'installation et les pages suivantes seront passées. Un .env déjà présent n'est jamais remplacé. Sinon, laissez vide et renseignez la configuration avancée.
 french.EnvFileLabel=Fichier .env (facultatif) :
 french.EnvFileFilter=Fichiers .env|.env;*.env|Tous les fichiers|*.*
-french.EnvKept=Le fichier .env (clés et réglages du serveur) est conservé dans le dossier d'installation :%n%1%n%nSupprimez-le à la main si vous ne voulez pas le garder.
+french.PayTitle=Configuration avancée : paiements en ligne
+french.PayDescription=Agrégateurs Mobile Money (Orange Money, MTN MoMo). Tout est facultatif et modifiable plus tard.
+french.MailTitle=Configuration avancée : e-mails
+french.MailDescription=Messagerie du pressing pour les confirmations, reçus et rappels.
+french.WaTitle=Configuration avancée : WhatsApp
+french.WaDescription=Rappels et confirmations envoyés depuis le numéro du pressing.
+french.EnvKept=Le fichier .env (clés et réglages du serveur) et la licence sont conservés dans le dossier d'installation :%n%1%n%nSupprimez-les à la main si vous ne voulez pas les garder.
 
 [Code]
 var
+  RolePage: TInputOptionWizardPage;
+  ServerPage: TInputQueryWizardPage;
+  ActivationPage: TWizardPage;
+  CodeEdit: TNewEdit;
+  KeyMemo: TNewMemo;
+  ResultLabel: TNewStaticText;
   EnvPage: TInputFileWizardPage;
+  PayPage, MailPage, WaPage: TInputQueryWizardPage;
+  KeyValid: Boolean;
+
+function IsServer: Boolean;
+begin
+  Result := RolePage.SelectedValueIndex = 0;
+end;
+
+function ToolPath: String;
+begin
+  Result := ExpandConstant('{tmp}\PressingEclat.exe');
+end;
+
+function ReadUtf8(const FileName: String): String;
+var
+  Raw: AnsiString;
+begin
+  Result := '';
+  if LoadStringFromFile(FileName, Raw) then
+  begin
+    // Le résultat est écrit en UTF-8 avec BOM par PressingEclat.exe.
+    if Copy(Raw, 1, 3) = #$EF#$BB#$BF then
+      Delete(Raw, 1, 3);
+    Result := UTF8Decode(Raw);
+  end;
+end;
+
+procedure ShowInstallationCode;
+var
+  Output: String;
+  Code: Integer;
+begin
+  if CodeEdit.Text <> '' then
+    Exit;
+  ExtractTemporaryFile('PressingEclat.exe');
+  Output := ExpandConstant('{tmp}\code-installation.txt');
+  if Exec(ToolPath, '--setup-code "' + Output + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0) then
+    CodeEdit.Text := Trim(ReadUtf8(Output))
+  else
+    CodeEdit.Text := 'indisponible';
+end;
+
+procedure LoadKeyFile(Sender: TObject);
+var
+  FileName: String;
+  Raw: AnsiString;
+begin
+  FileName := '';
+  if GetOpenFileName('Choisir la clé d''activation', FileName, '', 'Clé d''activation (*.lic;*.txt)|*.lic;*.txt|Tous les fichiers|*.*', 'lic') then
+    if LoadStringFromFile(FileName, Raw) then
+      KeyMemo.Text := String(Raw);
+end;
+
+function VerifyKey(var Message: String): Boolean;
+var
+  KeyFile, Output, Role: String;
+  Code: Integer;
+  Lines: String;
+begin
+  Result := False;
+  Message := '';
+  if Trim(KeyMemo.Text) = '' then
+  begin
+    Message := 'Collez la clé d''activation reçue de votre revendeur, ou chargez le fichier .lic.';
+    Exit;
+  end;
+  ExtractTemporaryFile('PressingEclat.exe');
+  KeyFile := ExpandConstant('{tmp}\cle-activation.lic');
+  Output := ExpandConstant('{tmp}\verification.txt');
+  SaveStringToFile(KeyFile, AnsiString(Trim(KeyMemo.Text)), False);
+  if IsServer then Role := 'server' else Role := 'client';
+  if not Exec(ToolPath, '--setup-licence "' + KeyFile + '" "' + Output + '" ' + Role, '', SW_HIDE, ewWaitUntilTerminated, Code) then
+  begin
+    Message := 'La vérification de la clé n''a pas pu être lancée.';
+    Exit;
+  end;
+  Lines := ReadUtf8(Output);
+  // Première ligne : OK ou ERREUR ; ensuite le message.
+  if Pos(#13#10, Lines) > 0 then
+    Message := Copy(Lines, Pos(#13#10, Lines) + 2, Length(Lines))
+  else
+    Message := Lines;
+  Result := (Code = 0) and (Copy(Lines, 1, 2) = 'OK');
+end;
 
 procedure InitializeWizard;
+var
+  Intro, CodeLabel, KeyLabel: TNewStaticText;
+  LoadButton: TNewButton;
 begin
-  EnvPage := CreateInputFilePage(wpSelectDir, CustomMessage('EnvPageTitle'), CustomMessage('EnvPageDescription'), CustomMessage('EnvPageHelp'));
+  RolePage := CreateInputOptionPage(wpSelectDir, CustomMessage('RoleTitle'), CustomMessage('RoleDescription'),
+    'Choisissez le rôle de cet ordinateur.', True, False);
+  RolePage.Add(CustomMessage('RoleServer'));
+  RolePage.Add(CustomMessage('RoleClient'));
+  if LowerCase(ExpandConstant('{param:ROLE|serveur}')) = 'client' then
+    RolePage.SelectedValueIndex := 1
+  else
+    RolePage.SelectedValueIndex := 0;
+
+  ServerPage := CreateInputQueryPage(RolePage.ID, CustomMessage('ServerAddressTitle'), CustomMessage('ServerAddressDescription'),
+    CustomMessage('ServerAddressHelp'));
+  ServerPage.Add('Adresse IP du serveur :', False);
+  ServerPage.Add('Port de l''API :', False);
+  ServerPage.Values[0] := ExpandConstant('{param:SERVEUR|}');
+  ServerPage.Values[1] := ExpandConstant('{param:PORT|5180}');
+
+  ActivationPage := CreateCustomPage(ServerPage.ID, CustomMessage('ActivationTitle'), CustomMessage('ActivationDescription'));
+
+  Intro := TNewStaticText.Create(ActivationPage);
+  Intro.Parent := ActivationPage.Surface;
+  Intro.AutoSize := False;
+  Intro.WordWrap := True;
+  Intro.Width := ActivationPage.SurfaceWidth;
+  Intro.Height := ScaleY(40);
+  Intro.Caption := '1. Transmettez le code d''installation ci-dessous à votre revendeur (sélectionnez-le puis Ctrl+C).' + #13#10 +
+                   '2. Collez la clé d''activation reçue, ou chargez le fichier .lic.';
+
+  CodeLabel := TNewStaticText.Create(ActivationPage);
+  CodeLabel.Parent := ActivationPage.Surface;
+  CodeLabel.Top := Intro.Top + Intro.Height + ScaleY(6);
+  CodeLabel.Caption := 'Code d''installation de cet ordinateur :';
+
+  CodeEdit := TNewEdit.Create(ActivationPage);
+  CodeEdit.Parent := ActivationPage.Surface;
+  CodeEdit.Top := CodeLabel.Top + CodeLabel.Height + ScaleY(4);
+  CodeEdit.Width := ScaleX(220);
+  CodeEdit.ReadOnly := True;
+  CodeEdit.Font.Style := [fsBold];
+
+  KeyLabel := TNewStaticText.Create(ActivationPage);
+  KeyLabel.Parent := ActivationPage.Surface;
+  KeyLabel.Top := CodeEdit.Top + CodeEdit.Height + ScaleY(12);
+  KeyLabel.Caption := 'Clé d''activation :';
+
+  LoadButton := TNewButton.Create(ActivationPage);
+  LoadButton.Parent := ActivationPage.Surface;
+  LoadButton.Caption := 'Charger un fichier .lic…';
+  LoadButton.Width := ScaleX(170);
+  LoadButton.Height := ScaleY(24);
+  LoadButton.Left := ActivationPage.SurfaceWidth - LoadButton.Width;
+  LoadButton.Top := KeyLabel.Top - ScaleY(4);
+  LoadButton.OnClick := @LoadKeyFile;
+
+  KeyMemo := TNewMemo.Create(ActivationPage);
+  KeyMemo.Parent := ActivationPage.Surface;
+  KeyMemo.Top := KeyLabel.Top + KeyLabel.Height + ScaleY(8);
+  KeyMemo.Width := ActivationPage.SurfaceWidth;
+  KeyMemo.Height := ScaleY(70);
+  KeyMemo.ScrollBars := ssVertical;
+  KeyMemo.WordWrap := True;
+
+  ResultLabel := TNewStaticText.Create(ActivationPage);
+  ResultLabel.Parent := ActivationPage.Surface;
+  ResultLabel.AutoSize := False;
+  ResultLabel.WordWrap := True;
+  ResultLabel.Top := KeyMemo.Top + KeyMemo.Height + ScaleY(6);
+  ResultLabel.Width := ActivationPage.SurfaceWidth;
+  ResultLabel.Height := ScaleY(36);
+
+  EnvPage := CreateInputFilePage(ActivationPage.ID, CustomMessage('EnvPageTitle'), CustomMessage('EnvPageDescription'), CustomMessage('EnvPageHelp'));
   EnvPage.Add(CustomMessage('EnvFileLabel'), CustomMessage('EnvFileFilter'), '');
-  // Installation silencieuse : /ENVFILE="chemin" (jamais affiché, jamais journalisé).
   EnvPage.Values[0] := ExpandConstant('{param:ENVFILE|}');
+
+  PayPage := CreateInputQueryPage(EnvPage.ID, CustomMessage('PayTitle'), CustomMessage('PayDescription'),
+    'Moyens : camerpay, saspay, saspay-link (lien fixe) ou simulated (démonstration), séparés par des virgules.');
+  PayPage.Add('Moyens de paiement en ligne :', False);
+  PayPage.Add('CamerPay — jeton d''API :', True);
+  PayPage.Add('CamerPay — secret du webhook :', True);
+  PayPage.Add('SasPay — environnement (sandbox ou production) :', False);
+  PayPage.Add('SasPay — clé d''API :', True);
+  PayPage.Add('SasPay — lien de paiement fixe (facultatif) :', False);
+  PayPage.Values[0] := 'simulated';
+  PayPage.Values[3] := 'sandbox';
+
+  MailPage := CreateInputQueryPage(PayPage.ID, CustomMessage('MailTitle'), CustomMessage('MailDescription'),
+    'Avec Gmail ou Outlook, utilisez un mot de passe d''application (pas le mot de passe habituel). Laissez vide pour configurer plus tard.');
+  MailPage.Add('Serveur SMTP (ex. smtp.gmail.com) :', False);
+  MailPage.Add('Port (587 ou 465) :', False);
+  MailPage.Add('Adresse e-mail d''envoi :', False);
+  MailPage.Add('Mot de passe d''application :', True);
+  MailPage.Values[1] := '587';
+
+  WaPage := CreateInputQueryPage(MailPage.ID, CustomMessage('WaTitle'), CustomMessage('WaDescription'),
+    'Fournisseur : greenapi (compte WhatsApp relié par QR code), meta (API officielle) ou simulated (aucun envoi).');
+  WaPage.Add('Fournisseur WhatsApp :', False);
+  WaPage.Add('Indicatif par défaut (237 = Cameroun) :', False);
+  WaPage.Add('GREEN-API — apiUrl :', False);
+  WaPage.Add('GREEN-API — idInstance :', False);
+  WaPage.Add('GREEN-API — apiTokenInstance :', True);
+  WaPage.Values[0] := 'simulated';
+  WaPage.Values[1] := '237';
+end;
+
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := False;
+  if PageID = ServerPage.ID then
+    Result := IsServer
+  else if (PageID = EnvPage.ID) then
+    Result := not IsServer
+  else if (PageID = PayPage.ID) or (PageID = MailPage.ID) or (PageID = WaPage.ID) then
+    Result := (not IsServer) or (EnvPage.Values[0] <> '') or FileExists(ExpandConstant('{app}\.env'));
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+var
+  Silent: String;
+  Raw: AnsiString;
+begin
+  if CurPageID = ActivationPage.ID then
+  begin
+    ShowInstallationCode;
+    // Installation silencieuse : /CLE="chemin du fichier .lic" ou la clé elle-même.
+    Silent := ExpandConstant('{param:CLE|}');
+    if (KeyMemo.Text = '') and (Silent <> '') then
+    begin
+      if FileExists(Silent) and LoadStringFromFile(Silent, Raw) then
+        KeyMemo.Text := String(Raw)
+      else
+        KeyMemo.Text := Silent;
+    end;
+  end;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Message: String;
 begin
   Result := True;
-  if (CurPageID = EnvPage.ID) and (EnvPage.Values[0] <> '') and (not FileExists(EnvPage.Values[0])) then
+  if (CurPageID = ServerPage.ID) and (not IsServer) and (Trim(ServerPage.Values[0]) = '') then
+  begin
+    MsgBox('Indiquez l''adresse IP du serveur du pressing.', mbError, MB_OK);
+    Result := False;
+  end
+  else if CurPageID = ActivationPage.ID then
+  begin
+    KeyValid := VerifyKey(Message);
+    ResultLabel.Caption := Message;
+    if not KeyValid then
+    begin
+      SuppressibleMsgBox('Clé d''activation refusée :' + #13#10 + #13#10 + Message, mbError, MB_OK, IDOK);
+      Result := False;
+    end;
+  end
+  else if (CurPageID = EnvPage.ID) and (EnvPage.Values[0] <> '') and (not FileExists(EnvPage.Values[0])) then
   begin
     MsgBox('Le fichier choisi est introuvable.', mbError, MB_OK);
     Result := False;
   end;
 end;
 
-procedure CurStepChanged(CurStep: TSetupStep);
+procedure AddLine(var Lines: String; const Key, Value: String);
+begin
+  if Trim(Value) <> '' then
+    Lines := Lines + Key + '=' + Trim(Value) + #13#10;
+end;
+
+procedure WriteServerConfiguration;
 var
-  Source, Target: String;
+  Target, Lines: String;
+begin
+  Target := ExpandConstant('{app}\.env');
+  if FileExists(Target) then
+    Exit; // jamais écrasé : une mise à jour conserve la configuration
+  if EnvPage.Values[0] <> '' then
+  begin
+    FileCopy(EnvPage.Values[0], Target, True);
+    Exit;
+  end;
+  Lines := '# Configuration du serveur Pressing Éclat (setup). Modifiable dans Paramètres → Intégrations.' + #13#10;
+  AddLine(Lines, 'PAYMENT_PROVIDERS', LowerCase(PayPage.Values[0]));
+  AddLine(Lines, 'CAMERPAY_API_TOKEN', PayPage.Values[1]);
+  AddLine(Lines, 'CAMERPAY_WEBHOOK_SECRET', PayPage.Values[2]);
+  AddLine(Lines, 'SASPAY_ENVIRONMENT', LowerCase(PayPage.Values[3]));
+  AddLine(Lines, 'SASPAY_API_KEY', PayPage.Values[4]);
+  AddLine(Lines, 'SASPAY_PAYMENT_LINK_URL', PayPage.Values[5]);
+  if Pos('simulated', LowerCase(PayPage.Values[0])) > 0 then
+    AddLine(Lines, 'PAYMENT_SIMULATION_ENABLED', 'true');
+  if Trim(MailPage.Values[0]) <> '' then
+  begin
+    AddLine(Lines, 'EMAIL_PROVIDER', 'smtp');
+    AddLine(Lines, 'SMTP_HOST', MailPage.Values[0]);
+    AddLine(Lines, 'SMTP_PORT', MailPage.Values[1]);
+    AddLine(Lines, 'SMTP_USER', MailPage.Values[2]);
+    AddLine(Lines, 'SMTP_APP_PASSWORD', MailPage.Values[3]);
+  end;
+  AddLine(Lines, 'WHATSAPP_PROVIDER', LowerCase(WaPage.Values[0]));
+  AddLine(Lines, 'WHATSAPP_DEFAULT_COUNTRY_CODE', WaPage.Values[1]);
+  AddLine(Lines, 'GREENAPI_API_URL', WaPage.Values[2]);
+  AddLine(Lines, 'GREENAPI_ID_INSTANCE', WaPage.Values[3]);
+  AddLine(Lines, 'GREENAPI_API_TOKEN', WaPage.Values[4]);
+  SaveStringToFile(Target, AnsiString(UTF8Encode(Lines)), False);
+end;
+
+procedure WriteStation;
+var
+  Target, Json: String;
+begin
+  Target := ExpandConstant('{localappdata}\PressingEclat\poste.json');
+  if FileExists(Target) then
+    Exit;
+  ForceDirectories(ExtractFileDir(Target));
+  if IsServer then
+    Json := '{ "mode": "serveur", "host": "127.0.0.1", "port": 5180 }'
+  else
+    Json := '{ "mode": "client", "host": "' + Trim(ServerPage.Values[0]) + '", "port": ' + Trim(ServerPage.Values[1]) + ' }';
+  SaveStringToFile(Target, AnsiString(Json), False);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
   begin
-    Source := EnvPage.Values[0];
-    Target := ExpandConstant('{app}\.env');
-    // Copie seulement si un fichier a été choisi ET qu'aucun .env n'existe : on n'écrase jamais.
-    if (Source <> '') and (not FileExists(Target)) then
-      FileCopy(Source, Target, True);
+    // Clé d'activation vérifiée : enregistrée à côté de l'application (lue par l'API au démarrage).
+    FileCopy(ExpandConstant('{tmp}\cle-activation.lic'), ExpandConstant('{app}\licence.lic'), False);
+    if IsServer then
+      WriteServerConfiguration;
+    WriteStation;
   end;
 end;
 
@@ -107,10 +427,10 @@ var
 begin
   if CurUninstallStep = usPostUninstall then
   begin
-    // Le .env n'a pas été installé par le setup : il n'est pas supprimé. La base et les sauvegardes
-    // (%LOCALAPPDATA%\Pressing, %LOCALAPPDATA%\PressingEclat, C:\ProgramData\PressingEclat) ne sont jamais touchées.
+    // Le .env et la licence ne sont pas supprimés. La base et les sauvegardes (%LOCALAPPDATA%\PressingEclat,
+    // C:\ProgramData\PressingEclat) ne sont jamais touchées.
     Target := ExpandConstant('{app}\.env');
-    if FileExists(Target) then
-      SuppressibleMsgBox(FmtMessage(CustomMessage('EnvKept'), [Target]), mbInformation, MB_OK, IDOK);
+    if FileExists(Target) or FileExists(ExpandConstant('{app}\licence.lic')) then
+      SuppressibleMsgBox(FmtMessage(CustomMessage('EnvKept'), [ExpandConstant('{app}')]), mbInformation, MB_OK, IDOK);
   end;
 end;

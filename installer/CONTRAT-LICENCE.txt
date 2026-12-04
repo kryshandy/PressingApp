@@ -1,0 +1,49 @@
+﻿CONTRAT DE LICENCE D'UTILISATION — PRESSING ÉCLAT
+
+Veuillez lire attentivement ce contrat avant d'installer le logiciel. En cliquant sur « J'accepte » puis en
+poursuivant l'installation, vous acceptez ses conditions.
+
+1. OBJET
+Le présent contrat accorde au client (le « Licencié ») un droit d'utilisation du logiciel Pressing Éclat
+(le « Logiciel ») dans les conditions de l'édition achetée (Essentiel, Pro ou Entreprise) et pour la durée
+indiquée dans la clé d'activation.
+
+2. CLÉ D'ACTIVATION
+L'installation et l'utilisation du Logiciel nécessitent une clé d'activation officielle délivrée par l'éditeur
+ou par un revendeur agréé. La clé est personnelle, liée à l'ordinateur serveur du Licencié (code d'installation)
+et ne peut être ni cédée, ni revendue, ni partagée. Une clé d'essai donne accès au Logiciel pendant la durée
+indiquée, à des fins d'évaluation uniquement.
+
+3. ÉTENDUE DU DROIT D'UTILISATION
+Le Licencié peut utiliser le Logiciel pour les besoins de son activité, sur le nombre de postes prévu par son
+édition. Il s'interdit de copier, modifier, décompiler, désassembler le Logiciel ou de contourner ses mécanismes
+de licence, sauf dans les limites expressément autorisées par la loi.
+
+4. DONNÉES
+Les données saisies (clients, commandes, paiements) restent la propriété du Licencié et sont stockées sur ses
+propres ordinateurs. Le Licencié est responsable de leur sauvegarde (le Logiciel propose des sauvegardes
+automatiques) et du respect de la réglementation sur les données personnelles, notamment du consentement de
+ses clients aux messages qui leur sont envoyés. À l'échéance de la licence, le Logiciel passe en mode restreint :
+les données restent consultables et les commandes en cours peuvent être encaissées et remises.
+
+5. SERVICES TIERS
+Les paiements en ligne (CamerPay, SasPay), l'envoi de messages WhatsApp et d'e-mails reposent sur des services
+tiers souscrits par le Licencié, soumis à leurs propres conditions et tarifs. L'éditeur n'est pas responsable de
+leur disponibilité ni des sommes encaissées par leur intermédiaire.
+
+6. MISES À JOUR ET SUPPORT
+Les mises à jour et le support sont fournis pendant la durée de l'abonnement, ou pendant douze mois pour une
+licence perpétuelle, puis dans le cadre d'un contrat de maintenance.
+
+7. GARANTIE ET RESPONSABILITÉ
+Le Logiciel est fourni conforme à sa documentation. L'éditeur ne saurait être tenu responsable des dommages
+indirects (perte de chiffre d'affaires, perte de données non sauvegardées). Sa responsabilité est limitée au
+montant payé pour la licence au cours des douze derniers mois.
+
+8. RÉSILIATION
+Toute utilisation contraire au présent contrat entraîne la résiliation de plein droit de la licence, sans
+préjudice de dommages et intérêts.
+
+9. DROIT APPLICABLE
+Le présent contrat est régi par le droit applicable au siège de l'éditeur. Tout litige fera l'objet d'une
+recherche de solution amiable avant toute action judiciaire.

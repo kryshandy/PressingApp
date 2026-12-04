@@ -7,6 +7,7 @@ using Pressing.Core.Licensing;
 //   cle                                   crée la paire de clés (une seule fois) et affiche la clé publique
 //   emettre --client "…" --edition pro [--postes 3] [--expire 2027-12-31 | --perpetuelle]
 //           [--installation XXXX-XXXX-XXXX-XXXX | --non-liee] [--modules a,b] [--numero PE-…] [--sortie f.lic]
+//   emettre --essai --client "…" [--installation …]   clé d'essai officielle (30 jours, Entreprise)
 //   verifier <fichier.lic>                vérifie une licence avec la clé publique compilée dans l'application
 //   code                                  affiche le code d'installation de CE poste
 
@@ -58,8 +59,11 @@ int Emettre(string[] options)
 {
     if (!File.Exists(clePrivee)) throw new ArgumentException($"Clé privée introuvable ({clePrivee}) : lancez d'abord « cle ».");
 
+    // Clé d'essai officielle : 30 jours, édition Entreprise (toutes fonctions), non liée par défaut.
+    bool essai = options.Contains("--essai");
     string client = Option(options, "--client") ?? throw new ArgumentException("--client est obligatoire.");
-    string edition = (Option(options, "--edition") ?? throw new ArgumentException("--edition est obligatoire (essentiel, pro, entreprise)."))
+    string edition = (Option(options, "--edition") ?? (essai ? LicenseEditions.Entreprise : null)
+                      ?? throw new ArgumentException("--edition est obligatoire (essentiel, pro, entreprise)."))
         .ToLowerInvariant();
     if (!LicenseEditions.IsKnown(edition)) throw new ArgumentException("Édition inconnue : essentiel, pro ou entreprise.");
 
@@ -69,10 +73,10 @@ int Emettre(string[] options)
         ? null
         : Option(options, "--expire") is { } e
             ? DateOnly.ParseExact(e, "yyyy-MM-dd", CultureInfo.InvariantCulture)
-            : aujourdHui.AddYears(1);
+            : essai ? aujourdHui.AddDays(30) : aujourdHui.AddYears(1);
 
     string? installation = null;
-    if (!options.Contains("--non-liee"))
+    if (!options.Contains("--non-liee") && !(essai && Option(options, "--installation") is null))
     {
         installation = InstallationCode.Normalize(Option(options, "--installation"))
                        ?? throw new ArgumentException("--installation XXXX-XXXX-XXXX-XXXX est obligatoire (ou --non-liee pour une démonstration).");
@@ -81,7 +85,7 @@ int Emettre(string[] options)
     IReadOnlyList<string> modules = Option(options, "--modules") is { } m
         ? m.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         : LicenseEditions.DefaultFeatures(edition);
-    string numero = Option(options, "--numero") ?? $"PE-{aujourdHui:yyyyMMdd}-{RandomNumberGenerator.GetHexString(4)}";
+    string numero = Option(options, "--numero") ?? $"PE-{(essai ? "ESSAI-" : string.Empty)}{aujourdHui:yyyyMMdd}-{RandomNumberGenerator.GetHexString(4)}";
 
     var licence = new LicensePayload(numero, client, edition, postes, modules.ToArray(), aujourdHui, expire, installation);
     string texte = LicenseCodec.Sign(licence, File.ReadAllText(clePrivee));
@@ -128,6 +132,7 @@ int Aide()
           emettre --client "Nom" --edition essentiel|pro|entreprise [--postes N] [--expire AAAA-MM-JJ | --perpetuelle]
                   [--installation XXXX-XXXX-XXXX-XXXX | --non-liee] [--modules portal,online-payments,whatsapp,assistant]
                   [--numero PE-…] [--sortie fichier.lic]
+          emettre --essai --client "Nom" [--installation …]   clé d'essai officielle : 30 jours, toutes fonctions
           verifier fichier.lic      vérifie une licence
           code                      code d'installation de ce poste
         """);

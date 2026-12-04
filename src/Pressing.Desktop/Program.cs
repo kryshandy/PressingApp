@@ -18,6 +18,12 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        // Setup : code d'installation et vérification de la clé d'activation, sans fenêtre.
+        if (SetupActivation.TryRun(args) is int setupResult)
+        {
+            return setupResult;
+        }
+
         EnvFile.Load(AppContext.BaseDirectory);
         EnvFile.Load();
 

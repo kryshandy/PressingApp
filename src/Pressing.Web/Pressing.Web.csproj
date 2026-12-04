@@ -6,6 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Pressing.Web</RootNamespace>
     <SuppressImplicitRequiredAttributeForNonNullableReferenceTypes>true</SuppressImplicitRequiredAttributeForNonNullableReferenceTypes>
+    <!-- Le serveur de compilation Razor gardait parfois un état corrompu entre deux compilations (erreurs RZ1021
+         fantômes sur des vues inchangées) : compilation des vues dans le processus de build, toujours reproductible. -->
+    <UseRazorBuildServer>false</UseRazorBuildServer>
   </PropertyGroup>
 
   <ItemGroup>
