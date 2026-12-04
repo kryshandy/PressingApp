@@ -140,8 +140,33 @@ dotnet run --project tools/licence -- revoquer PE-2026-0042 --motif "Impayé"
    .\dist\3.2.0\PressingEclat-Setup-3.2.0.exe /VERYSILENT /CURRENTUSER /DIR="C:\Temp\essai" /CLE="C:\cles\demo.lic" /ROLE=serveur
    ```
 
-5. Diffusez le setup (lien de téléchargement, clé USB). Les clients mettent à jour en relançant le setup : la
+5. **Publiez sur GitHub** : une étiquette de version déclenche la construction et la Release automatiquement
+   (workflow `.github/workflows/release.yml`) :
+
+   ```powershell
+   git tag -a v3.2.0 -m "Pressing Éclat 3.2.0"
+   ```
+
+   ```powershell
+   git push origin v3.2.0
+   ```
+
+   GitHub construit le setup sur une machine Windows neuve (compilation stricte, tests, Inno Setup), puis crée la
+   Release « Pressing Éclat 3.2.0 » avec **PressingEclat-Setup-3.2.0.exe** et **SHA256SUMS.txt** (onglet *Releases* du
+   dépôt). L'étiquette doit être identique à `<Version>` de `Directory.Build.props`, sinon la publication s'arrête.
+   Le zip portable n'est volontairement pas publié : il permettrait de lancer l'application sans clé d'activation.
+6. **Kit de recette (QA)** pour l'équipe : poussez l'étiquette `qa-v3.2.0` sur le même commit. GitHub crée une Release
+   **brouillon** (visible des seuls membres du dépôt) avec le setup, l'application portable (zip) et la console éditeur
+   (sans clé privée). Générez ensuite les clés de test (non liées, 60 jours, numéros `PE-QA-…`), zippez-les avec un
+   LISEZMOI et **glissez `Kit-QA-Cles-<v>.zip` dans le brouillon** depuis la page GitHub (ou remettez-le en privé).
+   Procédure de recette : [QA-CHECKLIST.md](QA-CHECKLIST.md). Après la recette : `revoquer PE-QA-… --motif "Fin de recette"`.
+7. Diffusez le lien de la Release (ou le setup sur clé USB). Les clients mettent à jour en relançant le setup : la
    configuration (`.env`), la licence et les données sont conservées.
+
+> **Dépôt public = code visible.** Tant que le dépôt est public, n'importe qui peut lire le code, le recompiler et
+> retirer le contrôle de licence. Pour un produit commercial, passez le dépôt en **privé** (Settings → General →
+> Danger Zone → Change repository visibility) : les Releases restent alors accessibles aux seuls membres, et vous
+> diffusez le setup par votre propre lien de téléchargement.
 
 Inno Setup 6 doit être installé sur votre poste pour produire le setup (sinon seul le zip est produit).
 

@@ -8,7 +8,7 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
+    tags: ['v*', 'qa-v*']   # v3.1.0 : Release publique ; qa-v3.1.0 : kit de recette en brouillon (membres du dépôt)
   workflow_dispatch:
     inputs:
       tag:
@@ -38,8 +38,10 @@ jobs:
         run: |
           [xml]$props = Get-Content Directory.Build.props
           $version = $props.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-          if ("v$version" -ne $env:TAG) { throw "L'étiquette $env:TAG ne correspond pas à la version $version de Directory.Build.props." }
+          $tagVersion = $env:TAG -replace '^qa-', ''
+          if ("v$version" -ne $tagVersion) { throw "L'étiquette $env:TAG ne correspond pas à la version $version de Directory.Build.props." }
           "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "KIT_QA=$($env:TAG.StartsWith('qa-'))" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Contrôle d'encodage
         shell: powershell
@@ -62,7 +64,21 @@ jobs:
 
       - name: Construction du setup
         shell: powershell
-        run: ./scripts/publish.ps1 -SansTests -SansZip -Installeur
+        run: |
+          if ($env:KIT_QA -eq 'True') { ./scripts/publish.ps1 -SansTests -Installeur }       # + zip portable
+          else { ./scripts/publish.ps1 -SansTests -SansZip -Installeur }
+
+      # Console éditeur (gestion des licences) en un seul exécutable : jamais de clé privée dedans (elle n'est pas dans
+      # le dépôt) ; chaque utilisateur crée sa propre paire de test ou reçoit la vraie clé en main propre.
+      - name: Console éditeur (kit QA)
+        if: env.KIT_QA == 'True'
+        shell: powershell
+        run: |
+          $out = "dist/$env:VERSION/console-editeur"
+          dotnet publish tools/licence -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=None -o $out
+          Copy-Item docs/GUIDE-EDITEUR.md, docs/QA-CHECKLIST.md $out
+          Compress-Archive -Path "$out/*" -DestinationPath "dist/$env:VERSION/PressingEclat-Console-Editeur-$env:VERSION.zip" -Force
+          Get-ChildItem $out -Recurse -Include *.pem, *.lic, .env | ForEach-Object { throw "Fichier interdit dans la console : $($_.Name)" }
 
       - name: Empreinte SHA-256
         shell: powershell
@@ -73,6 +89,7 @@ jobs:
           Get-Content "dist/$env:VERSION/SHA256SUMS.txt"
 
       - name: Création de la Release
+        if: env.KIT_QA != 'True'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG }}
@@ -94,4 +111,30 @@ jobs:
           files: |
             dist/${{ env.VERSION }}/PressingEclat-Setup-${{ env.VERSION }}.exe
             dist/${{ env.VERSION }}/SHA256SUMS.txt
+          fail_on_unmatched_files: true
+
+      # Kit de recette : Release en BROUILLON, visible uniquement des membres du dépôt (jamais publique).
+      - name: Kit QA (Release brouillon)
+        if: env.KIT_QA == 'True'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Kit QA ${{ env.VERSION }} (interne, ne pas publier)
+          draft: true
+          prerelease: true
+          body: |
+            **Brouillon interne réservé à l'équipe : ne pas publier.**
+
+            - `PressingEclat-Setup-${{ env.VERSION }}.exe` : le setup à recetter (clé d'activation obligatoire).
+            - `PressingEclat-${{ env.VERSION }}-win-x64.zip` : application portable.
+            - `PressingEclat-Console-Editeur-${{ env.VERSION }}.zip` : console de gestion des licences, sans clé privée,
+              avec le guide du créateur et la checklist de recette.
+            - Clés d'activation de test : `Kit-QA-Cles-${{ env.VERSION }}.zip`, ajouté par l'éditeur à ce brouillon.
+
+            Procédure : `docs/QA-CHECKLIST.md`.
+          files: |
+            dist/${{ env.VERSION }}/PressingEclat-Setup-${{ env.VERSION }}.exe
+            dist/${{ env.VERSION }}/SHA256SUMS.txt
+            dist/${{ env.VERSION }}/PressingEclat-${{ env.VERSION }}-win-x64.zip
+            dist/${{ env.VERSION }}/PressingEclat-Console-Editeur-${{ env.VERSION }}.zip
           fail_on_unmatched_files: true
