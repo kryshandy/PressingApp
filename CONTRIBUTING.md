@@ -29,6 +29,10 @@ mention d'outil ou d'assistant (pas de `Co-Authored-By` d'outil) dans les commit
 
 ## 1. Comprendre l'architecture en 5 minutes
 
+> Vue complète (schémas, licence, mode serveur, données) : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Guides :
+> [lancement](docs/GUIDE-LANCEMENT.md) (installation chez un client) et [créateur](docs/GUIDE-EDITEUR.md)
+> (clés d'activation, supervision, publication : réservé à l'éditeur).
+
 ```
 PressingApp.sln
 ├── src/Pressing.Core      ← le cœur : entités EF Core, DTO, services métier, PDF, e-mails

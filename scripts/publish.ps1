@@ -127,6 +127,8 @@ Write-Host "==> Fichiers d'accompagnement" -ForegroundColor Cyan
 Copy-Item (Join-Path $root '.env.example') (Join-Path $cible '.env.example')
 Copy-Item (Join-Path $root 'README.md') (Join-Path $cible 'README.md')
 Copy-Item (Join-Path $root 'docs\GUIDE-UTILISATION.md') (Join-Path $cible 'GUIDE-UTILISATION.md')
+# Guide de lancement pour l'installateur (le guide du créateur, réservé à l'éditeur, n'est jamais livré).
+Copy-Item (Join-Path $root 'docs\GUIDE-LANCEMENT.md') (Join-Path $cible 'GUIDE-LANCEMENT.md')
 New-Item -ItemType Directory -Force (Join-Path $cible 'scripts') | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'install-service.ps1') (Join-Path $cible 'scripts\install-service.ps1')
 

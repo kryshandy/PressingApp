@@ -13,6 +13,18 @@ Les trois partagent **la même base SQLite** à travers l'API : un dépôt enreg
 
 ---
 
+## Documentation
+
+| Document | Pour qui | Contenu |
+| --- | --- | --- |
+| [docs/GUIDE-LANCEMENT.md](docs/GUIDE-LANCEMENT.md) | installateur, gérant du pressing | Setup, clé d'activation, postes, personnalisation, gestion de la licence, dépannage |
+| [docs/GUIDE-UTILISATION.md](docs/GUIDE-UTILISATION.md) | personnel du pressing | Chaque écran, au quotidien |
+| [docs/GUIDE-EDITEUR.md](docs/GUIDE-EDITEUR.md) | **créateur du logiciel uniquement** | Clés d'activation, vente, supervision, renouvellement, révocation, publication des versions |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | développeurs | Composants, flux, sécurité, licence, données |
+| [docs/API.md](docs/API.md) | développeurs | Contrat de l'API |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | équipe | Règles de travail, Git, qualité |
+| [docs/produit/](docs/produit/) | éditeur | Offre, éditions, tarifs, feuille de route |
+
 ## 1. Fonctionnalités de la version 3.1.0
 
 > **Produit commercial** : offre, éditions et tarifs dans [docs/produit/PRODUIT-ET-LICENCE.md](docs/produit/PRODUIT-ET-LICENCE.md),
