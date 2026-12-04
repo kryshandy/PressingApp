@@ -265,6 +265,7 @@ app.MapOnlinePaymentEndpoints();
 app.MapPhotoEndpoints();
 app.MapLicenseEndpoints();
 app.MapExpenseEndpoints();
+app.MapIntegrationEndpoints();
 
 await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
 {

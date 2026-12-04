@@ -69,6 +69,7 @@ $journalTest = Join-Path $tempAutotest 'pressing-selftest.log'
 $variables = [ordered]@{
     'PRESSING_DB_PATH'         = (Join-Path $dossier 'pressing-ci.db')
     'PRESSING_LICENSE_MARKER_DIR' = (Join-Path $dossier 'licence-temoin')
+    'PRESSING_ENV_FILE'        = (Join-Path $dossier '.env')
     'PRESSING_BACKUP_PATH'     = (Join-Path $dossier 'Backups')
     'PRESSING_JWT_KEY'         = 'ci-selftest-jwt-key-0123456789-abcdefghijklmnopqrstuvwxyz'
     'PRESSING_SEED_DEMO'       = 'true'

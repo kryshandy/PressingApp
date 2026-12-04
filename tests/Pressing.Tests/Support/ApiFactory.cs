@@ -26,7 +26,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         "CAMERPAY_BASE_URL", "ONLINE_PAYMENT_RECONCILE_ENABLED", "PRESSING_PHOTOS_PATH",
         "PAYMENT_PROVIDERS", "SASPAY_ENVIRONMENT", "SASPAY_API_KEY", "SASPAY_WEBHOOK_SECRET", "SASPAY_COUNTRY",
         "SASPAY_CURRENCY", "SASPAY_PAYMENT_LINK_URL", "SASPAY_FALLBACK_EMAIL", "PRESSING_PUBLIC_WEBHOOK_URL",
-        "PRESSING_LICENSE_FILE", "PRESSING_LICENSE_MARKER_DIR"
+        "PRESSING_LICENSE_FILE", "PRESSING_LICENSE_MARKER_DIR", "PRESSING_ENV_FILE"
     ];
 
     private readonly Dictionary<string, string?> _previous = new();
@@ -50,6 +50,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         // Licence : fichier et témoin d'essai propres au test (jamais ceux de la machine) ; base neuve = essai complet.
         Environment.SetEnvironmentVariable("PRESSING_LICENSE_FILE", Path.Combine(Directory, "licence.lic"));
         Environment.SetEnvironmentVariable("PRESSING_LICENSE_MARKER_DIR", Path.Combine(Directory, "licence-temoin"));
+        // .env propre au test : l'écran Intégrations n'écrit jamais dans le vrai .env du dépôt.
+        Environment.SetEnvironmentVariable("PRESSING_ENV_FILE", Path.Combine(Directory, ".env"));
         Environment.SetEnvironmentVariable("PRESSING_BACKUP_PATH", Path.Combine(Directory, "Backups"));
         Environment.SetEnvironmentVariable("PRESSING_JWT_KEY", "tests-only-jwt-key-0123456789-abcdefghijklmnopqrstuvwxyz");
         Environment.SetEnvironmentVariable("PRESSING_SEED_DEMO", "true");

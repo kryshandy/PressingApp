@@ -295,6 +295,7 @@ public sealed partial class SettingsView : BaseView
     private const string TabServer = "server";
     private const string TabLicense = "license";
     private const string TabMessages = "messages";
+    private const string TabIntegrations = "integrations";
     private const int LogPageSize = 12;
     private const int AuditPageSize = 30;
 
@@ -350,6 +351,7 @@ public sealed partial class SettingsView : BaseView
             _tabs.Add(TabSecurity, "Sécurité", Icons.Key);
             _tabs.Add(TabBackups, "Sauvegardes", Icons.Save);
             _tabs.Add(TabAudit, "Journal d'audit", Icons.Clock);
+            _tabs.Add(TabIntegrations, "Intégrations", Icons.Money);
             _tabs.Add(TabServer, "Serveur et webhooks", Icons.Info);
             _tabs.Add(TabLicense, "Licence", Icons.Key);
         }
@@ -368,6 +370,7 @@ public sealed partial class SettingsView : BaseView
             _pages[TabSecurity] = BuildSecurityPage();
             _pages[TabBackups] = BuildBackupsPage();
             _pages[TabAudit] = BuildAuditPage();
+            _pages[TabIntegrations] = BuildIntegrationsPage();
             _pages[TabServer] = BuildServerPage();
             _pages[TabLicense] = BuildLicensePage();
         }
@@ -993,7 +996,7 @@ public sealed partial class SettingsView : BaseView
         _tabs.RequestPageLayout();
 
         // Le manager n'enregistre que la capacité de l'atelier (onglet Commandes) ; l'administrateur, tout.
-        _save.Visible = Session.IsAdmin ? key is not (TabBackups or TabAudit or TabServer or TabLicense) : Session.IsManagerOrAdmin && key == TabOrders;
+        _save.Visible = Session.IsAdmin ? key is not (TabBackups or TabAudit or TabServer or TabLicense or TabIntegrations) : Session.IsManagerOrAdmin && key == TabOrders;
         if (Alive)
         {
             await RunAsync(() => LoadTabAsync(key));
@@ -1017,6 +1020,9 @@ public sealed partial class SettingsView : BaseView
                 break;
             case TabServer when Session.IsAdmin:
                 await LoadServerAsync();
+                break;
+            case TabIntegrations when Session.IsAdmin:
+                await LoadIntegrationsAsync();
                 break;
             case TabLicense when Session.IsAdmin:
                 await LoadLicenseAsync();
