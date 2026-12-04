@@ -60,6 +60,9 @@ public static class SetupActivation
             return (false, ex.Message);
         }
 
+        if (LicenseRevocations.IsRevoked(license.Id))
+            return (false, $"Cette clé d'activation ({license.Id}) a été révoquée par l'éditeur. Contactez votre revendeur.");
+
         if (license.ExpiresAt is { } expires && expires < today)
             return (false, $"Cette clé d'activation a expiré le {expires:dd/MM/yyyy}. Demandez son renouvellement à votre revendeur.");
 

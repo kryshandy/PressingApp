@@ -174,6 +174,43 @@ dotnet run --project tools/licence -- verifier PE-2026-0042.lic
 - La **clé publique** est compilée dans `Pressing.Core` (`LicenseKeys.PublicKeyPem`).
 - Chaque licence émise est ajoutée au registre `%APPDATA%\PressingEclat-Editeur\registre-licences.csv`.
 
+### Superviser les licences (console éditeur)
+
+```powershell
+dotnet run --project tools/licence -- liste        # toutes les licences et leur état
+dotnet run --project tools/licence -- stats        # éditions, à renouveler, expirées, essais convertis
+dotnet run --project tools/licence -- tableau      # tableau de bord HTML (ouvert dans le navigateur)
+dotnet run --project tools/licence -- renouveler PE-2026-0042 [--expire 2028-12-31] [--edition entreprise]
+dotnet run --project tools/licence -- revoquer PE-2026-0042 --motif "Impayé"   # depuis la racine du dépôt
+```
+
+| Fichier (dans `%APPDATA%\PressingEclat-Editeur`) | Rôle |
+| --- | --- |
+| `licence-privee.pem` | Clé de signature : **secrète**, à sauvegarder hors ligne en deux exemplaires |
+| `registre-licences.csv` | Toutes les licences émises (une ligne par émission ; la plus récente vaut pour un numéro) |
+| `revocations.csv` | Licences révoquées, date et motif |
+| `tableau-licences.html` | Tableau de bord généré par `tableau` |
+| `licences\` | Copies des clés remises (conseillé : une par client) |
+
+**Révocation** : `revoquer` inscrit la licence dans `revocations.csv` et, lancé depuis la racine du dépôt, dans
+`src/Pressing.Core/Licensing/revocations.txt`, compilé dans l'application : la licence est refusée par **la version
+suivante** (application et setup). Une installation qui ne se met jamais à jour n'est pas atteinte : c'est la limite du
+modèle hors ligne (voir ci-dessous).
+
+### Comment on fait habituellement (et où en est Pressing Éclat)
+
+| Modèle | Principe | Ce que l'éditeur voit | Pour Pressing Éclat |
+| --- | --- | --- | --- |
+| **Clé signée hors ligne** (actuel) | La clé contient l'édition, l'échéance et l'ordinateur, signés par l'éditeur ; l'application vérifie seule | Ce qu'il a vendu (registre), pas l'usage réel | Adapté aux pressings sans Internet fiable ; aucun serveur à exploiter |
+| **Activation en ligne** | À l'installation, l'application envoie clé + code d'installation à un serveur d'activation qui répond par une licence signée | Activations réelles par client, nombre de machines, version installée | Évolution v3.2 : un petit service web (ou un service du marché : Keygen, Cryptlex, LicenseSpring) |
+| **Contrôle périodique** (« heartbeat ») | L'application vérifie sa licence en ligne tous les N jours, tolère une absence de réseau limitée (ex. 30 jours) | Usage, révocation et transfert immédiats | À combiner avec l'activation en ligne, en gardant le fonctionnement hors ligne |
+| **Abonnement SaaS** | Le logiciel est hébergé ; l'accès s'arrête avec l'abonnement | Tout, en temps réel | Version hébergée multi-pressings (feuille de route, priorité 3) |
+
+Recommandation : garder la clé signée (déjà en place, fonctionne hors ligne) et ajouter un **serveur d'activation**
+léger quand le parc dépasse quelques dizaines de clients. Le format de licence actuel reste valable : le serveur
+signe simplement les licences à la place de l'outil, enregistre chaque activation (client, code d'installation, date,
+version) et publie la liste de révocation que l'application consulte quand Internet est disponible.
+
 ## 5. Limites assumées et évolutions
 
 - Un logiciel .NET peut être décompilé et modifié par un attaquant déterminé : la licence protège contre la revente

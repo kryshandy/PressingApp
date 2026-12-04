@@ -23,6 +23,12 @@ public static class LicenseEvaluator
     public static LicenseStatusDto Evaluate(
         LicensePayload? license, string? licenseProblem, DateOnly trialStart, DateOnly today, string installationCode, int usedStations)
     {
+        if (license is not null && LicenseRevocations.IsRevoked(license.Id))
+        {
+            licenseProblem = $"La licence {license.Id} a été révoquée par l'éditeur. Contactez votre revendeur.";
+            license = null;
+        }
+
         if (license is not null && license.Installation is not null && !InstallationCode.Matches(license.Installation, installationCode))
         {
             licenseProblem = $"La licence {license.Id} a été émise pour une autre installation ({license.Installation}). " +

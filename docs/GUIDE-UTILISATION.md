@@ -461,6 +461,13 @@ Dans **Clients**, un manager ou un administrateur clique sur **Importer (Excel/C
 
 Le logiciel affiche d'abord une **simulation** (clients à créer, doublons ignorés, lignes en erreur avec leur motif), puis importe après confirmation. Les clients importés ne reçoivent pas de rappels tant qu'ils n'ont pas donné leur consentement.
 
+### 10.3 bis Identité visuelle (logo et couleurs)
+
+**Paramètres → Boutique → Identité visuelle** (administrateur) : **Choisir un logo…** (PNG ou JPEG, carré de préférence,
+1 Mo au plus), **couleur principale** (boutons, accents, site, reçus) et **couleur sombre** (en-tête du site), avec un
+sélecteur de couleur et un aperçu. Le logo et les couleurs s'appliquent aussitôt au Desktop, et sous deux minutes au
+site client ; les reçus PDF et les tickets portent le nom et le logo de votre pressing.
+
 ### 10.4 Intégrations : paiements, e-mails, WhatsApp
 
 **Paramètres → Intégrations** (administrateur) regroupe les comptes du pressing :

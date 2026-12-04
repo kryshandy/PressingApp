@@ -228,6 +228,17 @@ Les messages de rappel sont des paramètres (`Messages.<type>.Subject` / `Messag
 `PUT /api/settings` ; variables autorisées `{prenom}`, `{nom}`, `{ticket}`, `{solde}`, `{total}`, `{jours}`,
 `{echeance}`, `{boutique}`, `{telephone}`, `{horaires}` (variable inconnue, accolade ouverte ou texte vide : 400).
 
+## Identité visuelle (marque blanche)
+
+| Méthode | Route | Politique | Corps | Réponse |
+| --- | --- | --- | --- | --- |
+| GET | `/api/public/branding` | Anonyme | | `{ name, slogan, palette: { primary, hover, pressed, onPrimary, primaryText, secondary }, logoVersion }` |
+| GET | `/api/public/branding/logo` | Anonyme | | image PNG/JPEG (cache 24 h, ETag) · 404 sans logo |
+| PUT | `/api/admin/branding/logo` | AdminOnly | corps brut de l'image (PNG ou JPEG, 1 Mo au plus, type vérifié par signature) | `{ logoVersion }` · 400 |
+| DELETE | `/api/admin/branding/logo` | AdminOnly | | `204` |
+
+Couleurs : paramètres `Brand.PrimaryColor` et `Brand.SecondaryColor` (`PUT /api/settings`, format `#RRGGBB`, normalisé).
+
 ## Intégrations (administrateur)
 
 Réglages des agrégateurs de paiement, des e-mails, de WhatsApp et du tunnel, écrits dans le `.env` du serveur

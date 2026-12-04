@@ -32,6 +32,10 @@ Les trois partagent **la même base SQLite** à travers l'API : un dépôt enreg
 - **Intégrations configurables depuis l'application** (Paramètres → Intégrations, administrateur) : agrégateurs de
   paiement, e-mails, WhatsApp et tunnel, écrits dans le `.env` du serveur ; secrets jamais réaffichés ; redémarrage du
   serveur, WhatsApp et e-mail de test en un clic.
+- **Marque blanche** : chaque pressing affiche son **logo**, ses **couleurs**, son nom et son slogan (Paramètres →
+  Boutique → Identité visuelle) sur le Desktop, le site client, les reçus PDF et les tickets.
+- **Supervision des licences par l'éditeur** (`tools/licence` : liste, statistiques, tableau de bord, renouvellement,
+  révocation).
 - **Commandes vocales** (F9 ou bouton micro) : « Ouvre les commandes », « Cherche Kamga », « Ouvre le ticket 42 »,
   « Nouvelle dépense »… ; toute autre phrase devient un dépôt dicté pré-rempli (édition Entreprise).
 

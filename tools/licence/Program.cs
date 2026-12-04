@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Pressing.Core.Licensing;
+using Pressing.Licence;
 
 // Outil éditeur de licences Pressing Éclat (voir docs/produit/PRODUIT-ET-LICENCE.md, section 4).
 //   cle                                   crée la paire de clés (une seule fois) et affiche la clé publique
@@ -10,6 +11,11 @@ using Pressing.Core.Licensing;
 //   emettre --essai --client "…" [--installation …]   clé d'essai officielle (30 jours, Entreprise)
 //   verifier <fichier.lic>                vérifie une licence avec la clé publique compilée dans l'application
 //   code                                  affiche le code d'installation de CE poste
+//   liste                                 toutes les licences émises et leur état (active, à renouveler, expirée…)
+//   stats                                 chiffres clés : éditions, renouvellements, essais convertis
+//   renouveler <numéro> [--expire AAAA-MM-JJ] [--edition e] [--postes n]   réémet la licence (même client, même poste)
+//   revoquer <numéro> --motif "…"         révoque une licence (registre + liste compilée dans la prochaine version)
+//   tableau                               tableau de bord HTML des licences (ouvert dans le navigateur)
 
 Console.OutputEncoding = Encoding.UTF8;
 string dossier = Environment.GetEnvironmentVariable("PRESSING_LICENCE_EDITEUR_DIR") is { Length: > 0 } d
@@ -17,6 +23,8 @@ string dossier = Environment.GetEnvironmentVariable("PRESSING_LICENCE_EDITEUR_DI
     : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PressingEclat-Editeur");
 string clePrivee = Path.Combine(dossier, "licence-privee.pem");
 string registre = Path.Combine(dossier, "registre-licences.csv");
+var supervision = new Supervision(dossier);
+DateOnly jour = DateOnly.FromDateTime(DateTime.Today);
 
 try
 {
@@ -26,6 +34,11 @@ try
         "emettre" => Emettre(args.Skip(1).ToArray()),
         "verifier" => Verifier(args.ElementAtOrDefault(1)),
         "code" => Afficher(InstallationCode.Compute()),
+        "liste" => Liste(),
+        "stats" => Afficher(supervision.Statistiques(jour)),
+        "renouveler" => Renouveler(args.Skip(1).ToArray()),
+        "revoquer" => Revoquer(args.Skip(1).ToArray()),
+        "tableau" => OuvrirTableau(),
         _ => Aide()
     };
 }
@@ -118,6 +131,71 @@ int Verifier(string? fichier)
     return 0;
 }
 
+int Liste()
+{
+    IReadOnlyList<LicenceEmise> licences = supervision.Licences();
+    if (licences.Count == 0) return Afficher("Aucune licence dans le registre.");
+    Console.WriteLine($"{"NUMÉRO",-26} {"CLIENT",-28} {"ÉDITION",-11} {"ÉCHÉANCE",-11} {"INSTALLATION",-20} ÉTAT");
+    foreach (LicenceEmise l in licences)
+    {
+        Console.WriteLine($"{l.Numero,-26} {Couper(l.Client, 28),-28} {LicenseEditions.Label(l.Edition),-11} " +
+                          $"{(l.Echeance?.ToString("dd/MM/yyyy") ?? "perpétuelle"),-11} {l.Installation,-20} {supervision.Etat(l, jour)}");
+    }
+
+    return 0;
+}
+
+int Renouveler(string[] options)
+{
+    string numero = options.FirstOrDefault() ?? throw new ArgumentException("Indiquez le numéro de la licence à renouveler.");
+    LicenceEmise l = supervision.Licences().FirstOrDefault(x => x.Numero.Equals(numero, StringComparison.OrdinalIgnoreCase))
+                     ?? throw new ArgumentException($"Licence {numero} absente du registre.");
+    if (supervision.Revoquees().ContainsKey(l.Numero)) throw new ArgumentException($"La licence {numero} est révoquée : émettez-en une nouvelle.");
+    DateOnly depart = l.Echeance is { } fin && fin > jour ? fin : jour;
+    var nouvelles = new List<string>
+    {
+        "--client", l.Client, "--numero", l.Numero,
+        "--edition", Option(options, "--edition") ?? l.Edition,
+        "--postes", Option(options, "--postes") ?? l.Postes.ToString(CultureInfo.InvariantCulture),
+        "--expire", Option(options, "--expire") ?? depart.AddYears(1).ToString("yyyy-MM-dd"),
+        "--sortie", Option(options, "--sortie") ?? $"{l.Numero}-{jour:yyyyMMdd}.lic"
+    };
+    nouvelles.AddRange(l.Installation == "non-liee" ? ["--non-liee"] : ["--installation", l.Installation]);
+    if (Option(options, "--edition") is null) nouvelles.AddRange(["--modules", l.Modules.Replace('+', ',')]);
+    return Emettre(nouvelles.ToArray());
+}
+
+int Revoquer(string[] options)
+{
+    string numero = options.FirstOrDefault() ?? throw new ArgumentException("Indiquez le numéro de la licence à révoquer.");
+    string motif = Option(options, "--motif") ?? throw new ArgumentException("--motif \"…\" est obligatoire (impayé, fraude, remboursement…).");
+    string? application = Path.Combine(Directory.GetCurrentDirectory(), "src", "Pressing.Core", "Licensing", "revocations.txt");
+    supervision.Revoquer(numero, motif, jour, File.Exists(application) ? application : null);
+    Console.WriteLine($"Licence {numero} révoquée ({motif}).");
+    Console.WriteLine(File.Exists(application)
+        ? "Ajoutée à src/Pressing.Core/Licensing/revocations.txt : elle sera refusée par la prochaine version publiée (et par le setup)."
+        : "Lancez cette commande depuis la racine du dépôt pour l'ajouter aussi à la liste compilée dans l'application.");
+    return 0;
+}
+
+int OuvrirTableau()
+{
+    string fichier = supervision.GenererTableau(jour);
+    Console.WriteLine("Tableau de bord : " + fichier);
+    try
+    {
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(fichier) { UseShellExecute = true });
+    }
+    catch (System.ComponentModel.Win32Exception)
+    {
+        // Pas de navigateur associé : le chemin est affiché.
+    }
+
+    return 0;
+}
+
+static string Couper(string texte, int max) => texte.Length <= max ? texte : texte[..(max - 1)] + "…";
+
 int Afficher(string code)
 {
     Console.WriteLine(code);
@@ -133,6 +211,11 @@ int Aide()
                   [--installation XXXX-XXXX-XXXX-XXXX | --non-liee] [--modules portal,online-payments,whatsapp,assistant]
                   [--numero PE-…] [--sortie fichier.lic]
           emettre --essai --client "Nom" [--installation …]   clé d'essai officielle : 30 jours, toutes fonctions
+          liste                     licences émises et leur état
+          stats                     chiffres clés (éditions, renouvellements, essais convertis)
+          renouveler PE-… [--expire AAAA-MM-JJ] [--edition e] [--postes n]
+          revoquer PE-… --motif "…" révoque une licence
+          tableau                   tableau de bord HTML
           verifier fichier.lic      vérifie une licence
           code                      code d'installation de ce poste
         """);

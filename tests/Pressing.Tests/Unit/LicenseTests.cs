@@ -164,6 +164,15 @@ public class LicenseTests
         Assert.Equal(LicenseStates.Active, s.State);
     }
 
+    [Fact]
+    public void Liste_de_revocation_compilee_et_lue()
+    {
+        // La liste livrée ne contient aucune licence vendue par erreur ; elle est bien embarquée et lisible.
+        Assert.NotNull(LicenseRevocations.All);
+        Assert.False(LicenseRevocations.IsRevoked("PE-TEST-1"));
+        Assert.False(LicenseRevocations.IsRevoked(null));
+    }
+
     [Theory]
     [InlineData(LicenseFeatures.Portal, "Pro")]
     [InlineData(LicenseFeatures.WhatsApp, "Pro")]
