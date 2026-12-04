@@ -119,12 +119,8 @@ var
 begin
   Result := '';
   if LoadStringFromFile(FileName, Raw) then
-  begin
-    // Le résultat est écrit en UTF-8 avec BOM par PressingEclat.exe.
-    if Copy(Raw, 1, 3) = #$EF#$BB#$BF then
-      Delete(Raw, 1, 3);
+    // Écrit en UTF-8 sans BOM par PressingEclat.exe.
     Result := UTF8Decode(Raw);
-  end;
 end;
 
 procedure ShowInstallationCode;
@@ -177,12 +173,14 @@ begin
     Exit;
   end;
   Lines := ReadUtf8(Output);
-  // Première ligne : OK ou ERREUR ; ensuite le message.
-  if Pos(#13#10, Lines) > 0 then
-    Message := Copy(Lines, Pos(#13#10, Lines) + 2, Length(Lines))
+  // Première ligne : OK ou ERREUR ; ensuite le message. Le code de retour fait foi (0 = clé valide).
+  if Pos(#10, Lines) > 0 then
+    Message := Trim(Copy(Lines, Pos(#10, Lines) + 1, Length(Lines)))
   else
-    Message := Lines;
-  Result := (Code = 0) and (Copy(Lines, 1, 2) = 'OK');
+    Message := Trim(Lines);
+  if Message = '' then
+    Message := 'Clé d''activation refusée.';
+  Result := Code = 0;
 end;
 
 procedure InitializeWizard;

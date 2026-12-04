@@ -10,7 +10,8 @@ namespace Pressing.Desktop.Services;
 /// <item><c>--setup-licence &lt;clé ou fichier&gt; &lt;sortie&gt; server|client</c> : vérifie la signature et l'échéance (et,
 /// pour le serveur, le code d'installation) ; écrit « OK » ou « ERREUR » puis un message lisible.</item>
 /// </list>
-/// Le résultat est écrit en UTF-8 avec BOM (lu par le script Pascal d'Inno Setup). Code de retour : 0 si valide.
+/// Le résultat est écrit en UTF-8 sans BOM (lu par le script Pascal d'Inno Setup). Code de retour : 0 si valide (c'est lui
+/// qui fait foi pour le setup ; le texte ne sert qu'à l'affichage).
 /// </summary>
 public static class SetupActivation
 {
@@ -75,6 +76,6 @@ public static class SetupActivation
     private static void Write(string path, string content)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        File.WriteAllText(path, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        File.WriteAllText(path, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
     }
 }
