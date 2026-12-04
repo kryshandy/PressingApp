@@ -49,6 +49,7 @@ public sealed class SiteFixture : IAsyncLifetime
                 ["PRESSING_LICENSE_MARKER_DIR"] = Path.Combine(_workDir, "licence-temoin"),
                 ["PRESSING_ENV_FILE"] = Path.Combine(_workDir, ".env"),
                 ["PRESSING_BACKUP_PATH"] = Path.Combine(_workDir, "Backups"),
+                ["PRESSING_AUTH_RATE_LIMIT"] = "100",
                 ["PRESSING_JWT_KEY"] = "e2e-jwt-key-0123456789-abcdefghijklmnopqrstuvwxyz-ABCDEF",
                 ["PRESSING_SEED_DEMO"] = "true",
                 ["PRESSING_ADMIN_USERNAME"] = "admin",

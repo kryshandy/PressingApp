@@ -165,6 +165,11 @@ builder.Services.AddAuthorization(options =>
         .RequireClaim("token_type", "client"));
 });
 
+int authPermitLimit = int.TryParse(Environment.GetEnvironmentVariable("PRESSING_AUTH_RATE_LIMIT"), out int configuredAuthPermitLimit)
+    && configuredAuthPermitLimit > 0
+    ? configuredAuthPermitLimit
+    : 12;
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -172,7 +177,7 @@ builder.Services.AddRateLimiter(options =>
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions
         {
-            PermitLimit = 12,
+            PermitLimit = authPermitLimit,
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0,
             AutoReplenishment = true
