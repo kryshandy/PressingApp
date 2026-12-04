@@ -83,8 +83,18 @@ public sealed class ClientsView : BaseView
 
     public override string Title => "Clients";
 
+    private bool _createAfterLoad;
+
     public override void ApplyParameter(object? parameter)
     {
+        if (parameter is VoiceCreateRequest)
+        {
+            // Écran déjà affiché : création immédiate ; sinon après le premier chargement.
+            if (IsHandleCreated) BeginInvoke(async () => await CreateAsync());
+            else _createAfterLoad = true;
+            return;
+        }
+
         if (parameter is string text)
         {
             _suspend = true;
@@ -93,7 +103,15 @@ public sealed class ClientsView : BaseView
         }
     }
 
-    public override Task LoadAsync() => QueryAsync();
+    public override async Task LoadAsync()
+    {
+        await QueryAsync();
+        if (_createAfterLoad && Alive)
+        {
+            _createAfterLoad = false;
+            BeginInvoke(async () => await CreateAsync());
+        }
+    }
 
     protected override void Dispose(bool disposing)
     {

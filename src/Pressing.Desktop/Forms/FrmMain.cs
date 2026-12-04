@@ -1,6 +1,7 @@
 using System.Drawing.Drawing2D;
 using Pressing.Client;
 using Pressing.Core;
+using Pressing.Core.Assistant;
 using Pressing.Core.Dtos;
 using Pressing.Desktop.Dialogs;
 using Pressing.Desktop.Services;
@@ -30,6 +31,14 @@ public sealed class FrmMain : Form, IAppHost
     private readonly InputBox _search;
     private readonly BellButton _bell;
     private readonly ToastPanel _toast;
+    private readonly FlatButton _voice = new()
+    {
+        Kind = ButtonKind.Secondary, IconGlyph = Icons.Microphone, Text = string.Empty, AutoSize = false,
+        AccessibleName = "Commande vocale", AccessibleDescription = "Dicter une commande (F9)"
+    };
+    private readonly MicrophoneRecorder _recorder = new();
+    private readonly System.Windows.Forms.Timer _voiceLimit = new() { Interval = 15000 };
+    private bool _voiceBusy;
     private LicenseBanner? _licenseBannerField;
     private LicenseBanner _licenseBanner => _licenseBannerField ??= new LicenseBanner(_session.IsAdmin, () => Navigate(NavRegistry.Settings));
     private readonly System.Windows.Forms.Timer _badgeTimer = new() { Interval = 60_000 };
@@ -96,6 +105,8 @@ public sealed class FrmMain : Form, IAppHost
         {
             _badgeTimer.Stop();
             _badgeTimer.Dispose();
+            _voiceLimit.Dispose();
+            _recorder.Dispose();
             _session.Api.Unauthorized -= OnUnauthorized;
             foreach (BaseView view in _kept.Values)
             {
@@ -277,7 +288,9 @@ public sealed class FrmMain : Form, IAppHost
         logout.Click += (_, _) => Logout();
         new ToolTip().SetToolTip(logout, "Se déconnecter");
         new ToolTip().SetToolTip(_bell, "Notifications");
-        ShellHeader header = new(_search, _bell, chip, logout) { Dock = DockStyle.Fill, Margin = Padding.Empty };
+        _voice.Click += async (_, _) => await ToggleVoiceAsync();
+        new ToolTip().SetToolTip(_voice, "Commande vocale (F9) : « Ouvre les commandes », « Cherche Kamga »…");
+        ShellHeader header = new(_search, _bell, chip, logout, _voice) { Dock = DockStyle.Fill, Margin = Padding.Empty };
 
         area.Controls.Add(header, 0, 0);
         area.Controls.Add(_licenseBanner, 0, 1);
@@ -487,6 +500,116 @@ public sealed class FrmMain : Form, IAppHost
         Close();
     }
 
+    // ---- Commandes vocales (F9) ----------------------------------------------------------
+    /// <summary>
+    /// Premier appui : écoute (15 s au plus). Second appui : transcription locale (Whisper) puis exécution de la commande
+    /// (navigation, recherche, ticket, nouvelle dépense…) ; toute autre phrase devient un dépôt dicté pré-rempli.
+    /// </summary>
+    private async Task ToggleVoiceAsync()
+    {
+        if (_voiceBusy) return;
+        if (!_recorder.IsRecording)
+        {
+            try
+            {
+                _recorder.Start();
+            }
+            catch (InvalidOperationException ex)
+            {
+                Toast(ex.Message, MessageKind.Warning);
+                return;
+            }
+
+            _voice.Kind = ButtonKind.Primary;
+            _voice.Invalidate();
+            _voiceLimit.Tick -= OnVoiceLimit;
+            _voiceLimit.Tick += OnVoiceLimit;
+            _voiceLimit.Start();
+            Toast("J'écoute… parlez puis appuyez à nouveau sur F9.", MessageKind.Info);
+            return;
+        }
+
+        _voiceLimit.Stop();
+        _voice.Kind = ButtonKind.Secondary;
+        _voice.Invalidate();
+        byte[] wav;
+        try
+        {
+            wav = _recorder.Stop();
+        }
+        catch (InvalidOperationException ex)
+        {
+            Toast(ex.Message, MessageKind.Warning);
+            return;
+        }
+
+        if (wav.Length < 8000)
+        {
+            Toast("Enregistrement trop court : maintenez la parole au moins une seconde.", MessageKind.Warning);
+            return;
+        }
+
+        _voiceBusy = true;
+        try
+        {
+            await UiRun.RunAsync(this, async () =>
+            {
+                AssistantTranscriptionDto? transcription = await Api.TranscribeAssistantAsync(wav);
+                await ExecuteVoiceAsync(transcription?.Text ?? string.Empty);
+            }, "Commande vocale impossible");
+        }
+        finally
+        {
+            _voiceBusy = false;
+        }
+    }
+
+    private async void OnVoiceLimit(object? sender, EventArgs e) => await ToggleVoiceAsync();
+
+    /// <summary>Exécute une phrase reconnue (aussi utilisée par l'autotest, sans micro).</summary>
+    internal async Task ExecuteVoiceAsync(string transcript)
+    {
+        VoiceCommand command = VoiceCommands.Parse(transcript);
+        switch (command.Action)
+        {
+            case VoiceAction.Navigate:
+                Toast(command.Spoken, MessageKind.Info);
+                Navigate(command.Target!);
+                break;
+            case VoiceAction.Search:
+                _search.Text = command.Argument ?? string.Empty;
+                await GlobalSearchAsync(_search.Text);
+                break;
+            case VoiceAction.OpenTicket:
+                await GlobalSearchAsync(command.Argument ?? string.Empty);
+                break;
+            case VoiceAction.NewExpense:
+                Navigate(NavRegistry.Expenses, VoiceCreateRequest.Instance);
+                break;
+            case VoiceAction.NewClient:
+                Navigate(NavRegistry.Clients, VoiceCreateRequest.Instance);
+                break;
+            case VoiceAction.Refresh:
+                await RefreshCurrentAsync();
+                break;
+            case VoiceAction.Logout:
+                Logout();
+                break;
+            case VoiceAction.Help:
+                AppDialogs.Info(this, "Commandes vocales",
+                    (string.IsNullOrWhiteSpace(transcript) ? "Je n'ai rien entendu. " : string.Empty) +
+                    "Appuyez sur F9, parlez, puis F9 à nouveau. Exemples :" + Environment.NewLine + Environment.NewLine +
+                    string.Join(Environment.NewLine, VoiceCommands.Examples));
+                break;
+            default:
+                // Dépôt dicté : l'assistant (lot M1/M2) transforme la phrase en brouillon que le caissier vérifie.
+                Toast("Préparation du dépôt dicté…", MessageKind.Info);
+                OrderDraftDto? draft = await Api.InterpretAssistantAsync(command.Argument ?? transcript);
+                if (draft is not null) Navigate(NavRegistry.NewOrder, draft);
+                break;
+        }
+    }
+
     // ---- Clavier -------------------------------------------------------------------------
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
@@ -505,6 +628,9 @@ public sealed class FrmMain : Form, IAppHost
                 return true;
             case Keys.F5:
                 _ = RefreshCurrentAsync();
+                return true;
+            case Keys.F9:
+                _ = ToggleVoiceAsync();
                 return true;
         }
 
@@ -554,15 +680,17 @@ internal sealed class ShellHeader : LayoutControl
     private readonly Control _bell;
     private readonly Control _chip;
     private readonly Control _logout;
+    private readonly Control? _voice;
 
-    public ShellHeader(Control search, Control bell, Control chip, Control logout)
+    public ShellHeader(Control search, Control bell, Control chip, Control logout, Control? voice = null)
     {
         BackColor = Theme.Background;
         _search = search;
         _bell = bell;
         _chip = chip;
         _logout = logout;
-        foreach (Control c in new[] { search, bell, chip, logout })
+        _voice = voice;
+        foreach (Control c in new[] { search, bell, chip, logout, voice }.OfType<Control>())
         {
             LayoutUtil.Prepare(c);
             Controls.Add(c);
@@ -585,7 +713,15 @@ internal sealed class ShellHeader : LayoutControl
         _chip.SetBounds(right - _chip.Width, mid - _chip.Height / 2, _chip.Width, _chip.Height);
         right = _chip.Left - Theme.S(8);
         _bell.SetBounds(right - _bell.Width, mid - _bell.Height / 2, _bell.Width, _bell.Height);
-        int searchWidth = Math.Min(Theme.S(420), Math.Max(Theme.S(200), _bell.Left - g - Theme.S(24)));
+        int leftOfIcons = _bell.Left;
+        if (_voice is not null)
+        {
+            right = _bell.Left - Theme.S(8);
+            _voice.SetBounds(right - _voice.Width, mid - _voice.Height / 2, _voice.Width, _voice.Height);
+            leftOfIcons = _voice.Left;
+        }
+
+        int searchWidth = Math.Min(Theme.S(420), Math.Max(Theme.S(200), leftOfIcons - g - Theme.S(24)));
         _search.SetBounds(g, mid - _search.Height / 2, searchWidth, _search.Height);
     }
 }

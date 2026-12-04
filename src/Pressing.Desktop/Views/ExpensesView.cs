@@ -74,6 +74,15 @@ public sealed class ExpensesView : BaseView
 
     public override string Title => "Dépenses";
 
+    private bool _createAfterLoad;
+
+    public override void ApplyParameter(object? parameter)
+    {
+        if (parameter is not VoiceCreateRequest) return;
+        if (IsHandleCreated) BeginInvoke(async () => await CreateAsync());
+        else _createAfterLoad = true;
+    }
+
     public override async Task LoadAsync()
     {
         List<ExpenseDto>? rows = await Api.GetExpensesAsync(DateTime.Today.AddDays(-29), DateTime.Today);
@@ -81,6 +90,12 @@ public sealed class ExpensesView : BaseView
             ? await Api.GetExpenseSummaryAsync(new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), DateTime.Today)
             : null;
         if (!Alive) return;
+
+        if (_createAfterLoad)
+        {
+            _createAfterLoad = false;
+            BeginInvoke(async () => await CreateAsync());
+        }
 
         _card.Grid.SetRows((rows ?? []).Select(r => new ExpenseRow(r)).ToList());
         _card.UpdateEmpty();

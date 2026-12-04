@@ -44,5 +44,6 @@ public static class Icons
     public const string More = "";
     public const string Inbox = "";
     public const string Workshop = "";
+    public const string Microphone = "";
     public const string Coming = "";
 }
