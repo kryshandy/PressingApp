@@ -144,7 +144,7 @@ public sealed class StaffSecurityTests : IDisposable
         var audit = _t.Get<AuditService>();
         _twoFactor = new TwoFactorService(_t.Db, new ReversibleProtector(), audit, _clock, _t.Settings);
         _auth = new StaffAuthService(_t.Db, tokens, audit, _twoFactor, _clock);
-        _staff = new StaffService(_t.Db, audit);
+        _staff = new StaffService(_t.Db, audit, _clock);
         Tokens = tokens;
     }
 

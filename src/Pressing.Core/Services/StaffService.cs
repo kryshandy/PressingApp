@@ -11,10 +11,14 @@ public class StaffService
     private readonly PressingDbContext _db;
     private readonly AuditService _audit;
 
-    public StaffService(PressingDbContext db, AuditService audit)
+    private readonly TimeProvider _time;
+
+    public StaffService(PressingDbContext db, AuditService audit, TimeProvider? time = null)
     {
         _db = db;
         _audit = audit;
+        // Même horloge que StaffAuthService (qui pose le verrouillage) : sinon un verrouillage serait jugé expiré à tort.
+        _time = time ?? TimeProvider.System;
     }
 
     public async Task<IReadOnlyList<StaffUserDto>> GetAsync(CancellationToken ct = default)
@@ -118,7 +122,7 @@ public class StaffService
         StaffUser staff = await _db.StaffUsers.FirstOrDefaultAsync(s => s.Id == id, ct)
             ?? throw new KeyNotFoundException("Utilisateur introuvable.");
 
-        bool wasLocked = staff.LockedUntil.HasValue && staff.LockedUntil.Value > DateTime.Now;
+        bool wasLocked = staff.LockedUntil.HasValue && staff.LockedUntil.Value > _time.GetLocalNow().DateTime;
         staff.FailedLoginCount = 0;
         staff.LockedUntil = null;
         staff.UpdatedAt = DateTime.Now;
