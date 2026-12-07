@@ -52,6 +52,21 @@ Les trois partagent **la même base SQLite** à travers l'API : un dépôt enreg
   « Nouvelle dépense »… ; toute autre phrase devient un dépôt dicté pré-rempli (édition Entreprise).
 
 
+### Nouveautés de la priorité 1 (feuille de route métier)
+- **Tarification au kilo** (Tarifs → modifier une catégorie → « Facturer au kilo ») : prix au kilo par service,
+  poids minimum facturé, champ « Poids pesé » au nouveau dépôt ; la quantité compte les sacs. Kilos et prix au kilo
+  sur le reçu PDF, le ticket thermique, les e-mails et le site.
+- **Comptes entreprises** (Finances → Comptes entreprises, manager) : hôtels, restaurants, cliniques. Remise négociée
+  appliquée automatiquement, dépôt « sur compte » retiré sans paiement, plafond d'encours, **facture mensuelle groupée**
+  en PDF (FAC-AAAA-NNNN, échéance selon le délai du compte), règlement total ou partiel réparti sur les commandes,
+  encours et factures échues. Rattachement d'un client : fiche client → « Compte entreprise ».
+- **Porte-monnaie prépayé** (fiche client → Porte-monnaie) : recharge en espèces, Mobile Money, carte ou virement,
+  bonus de recharge (manager), paiement d'une commande par le solde (mode « Porte-monnaie »), remboursement recrédité,
+  retrait et ajustement (manager). Recharges comptées dans la clôture de caisse du jour.
+- **Forfaits prépayés** (Administration → Forfaits prépayés) : carnets « N articles d'une catégorie et d'un service »
+  avec validité ; vendus depuis le porte-monnaie du client et **déduits automatiquement au dépôt** (l'express reste
+  dû), restitués si la commande est annulée. Le client voit son solde et ses forfaits dans son espace web.
+
 ### Au comptoir (Desktop)
 - **Connexion du personnel** avec 3 rôles : *Administrateur*, *Manager*, *Caissier* — le menu s'adapte au rôle.
 - **Tableau de bord** : chiffre d'affaires du jour et du mois, commandes actives, prêtes, en retard, total des impayés, graphique des 7 derniers jours, répartition par statut, commandes récentes et prêtes à retirer, notifications.
