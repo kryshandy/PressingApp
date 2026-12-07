@@ -296,6 +296,45 @@ public class OrderService
         return result.Items;
     }
 
+    public async Task<IReadOnlyList<UnclaimedItemDto>> GetUnclaimedItemsAsync(
+        int take = 200,
+        CancellationToken ct = default)
+    {
+        take = Math.Clamp(take, 1, 1000);
+        DateTime now = DateTime.Now;
+
+        List<OrderItem> items = await _db.OrderItems
+            .AsNoTracking()
+            .Include(i => i.Order)
+                .ThenInclude(o => o.Client)
+            .Include(i => i.Category)
+            .Where(i =>
+                i.DueDate.HasValue &&
+                i.DueDate.Value < now &&
+                i.PickedUpQuantity < i.Quantity &&
+                i.Status != ItemStatus.Cancelled &&
+                i.Order.Status != OrderStatus.Cancelled)
+            .OrderBy(i => i.DueDate)
+            .Take(take)
+            .ToListAsync(ct);
+
+        return items.Select(i => new UnclaimedItemDto(
+            i.OrderId,
+            i.Order.TicketNumber,
+            $"{i.Order.Client.FirstName} {i.Order.Client.LastName}".Trim(),
+            i.Order.Client.Phone,
+            i.Id,
+            i.Category.Name,
+            i.Description,
+            i.ServiceType,
+            i.Status,
+            i.DueDate!.Value,
+            Math.Max(0, (DateTime.Today - i.DueDate.Value.Date).Days),
+            i.Quantity,
+            i.PickedUpQuantity,
+            i.Quantity - i.PickedUpQuantity
+        )).ToList();
+    }
     public async Task<OrderDto> UpdateItemStatusAsync(
         int orderId,
         int itemId,
@@ -329,7 +368,7 @@ public class OrderService
         await NotifyIfReadyAsync(order, wasReady, ct);
         await _audit.LogAsync(
             user, "status", nameof(OrderItem), item.Id.ToString(),
-            $"{item.Category?.Name} → {status.Label()} ({order.TicketNumber})", ct: ct);
+            $"{item.Category?.Name} â†’ {status.Label()} ({order.TicketNumber})", ct: ct);
 
         return await GetAsync(orderId, ct) ?? order.ToDto();
     }
@@ -361,7 +400,7 @@ public class OrderService
         await NotifyIfReadyAsync(order, wasReady, ct);
         await _audit.LogAsync(
             user, "status", nameof(Order), order.Id.ToString(),
-            $"Tous les articles → {status.Label()} ({order.TicketNumber})", ct: ct);
+            $"Tous les articles â†’ {status.Label()} ({order.TicketNumber})", ct: ct);
 
         return await GetAsync(orderId, ct) ?? order.ToDto();
     }
@@ -409,7 +448,7 @@ public class OrderService
 
             if (item.Status != ItemStatus.Ready)
             {
-                throw new InvalidOperationException($"L'article {item.Category?.Name} n'est pas encore prêt.");
+                throw new InvalidOperationException($"L'article {item.Category?.Name} n'est pas encore pr\u00EAt.");
             }
 
             selected.Add((item, (int)quantity));
@@ -700,7 +739,7 @@ public class OrderService
             await _db.SaveChangesAsync(ct);
             await _email.QueueOrderReadyAsync(order, ct);
             await _notifications.NotifyAsync(
-                "Commande prête",
+                "Commande pr\u00EAte",
                 $"{order.TicketNumber} — {order.Client?.FullName}",
                 NotificationKind.Success,
                 $"/orders/{order.Id}",
@@ -935,3 +974,4 @@ public class OrderService
         decimal Total,
         DateTime DueDate);
 }
+

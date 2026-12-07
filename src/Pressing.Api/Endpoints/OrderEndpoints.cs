@@ -1,4 +1,4 @@
-using Pressing.Api.Infrastructure;
+﻿using Pressing.Api.Infrastructure;
 using Pressing.Core;
 using Pressing.Core.Dtos;
 using Pressing.Core.Entities;
@@ -41,6 +41,12 @@ public static class OrderEndpoints
             Results.Ok(await orders.GetOutstandingAsync(take ?? 30, ct)))
             .RequireAuthorization("StaffOnly");
 
+        group.MapGet("/unclaimed-items", async (
+            OrderService orders,
+            int? take,
+            CancellationToken ct) =>
+            Results.Ok(await orders.GetUnclaimedItemsAsync(take ?? 200, ct)))
+            .RequireAuthorization("StaffOnly");
         group.MapGet("/ticket/{ticket}", async (string ticket, OrderService orders, CancellationToken ct) =>
         {
             string wanted = (ticket ?? string.Empty).Trim().ToUpperInvariant();
@@ -166,3 +172,4 @@ public static class OrderEndpoints
         return app;
     }
 }
+

@@ -1,4 +1,4 @@
-using Pressing.Core;
+﻿using Pressing.Core;
 using Pressing.Desktop.Ui;
 using Pressing.Desktop.Views;
 
@@ -26,6 +26,7 @@ public static class NavRegistry
     public const string Orders = "orders";
     public const string Clients = "clients";
     public const string Pickups = "pickups";
+    public const string UnclaimedItems = "unclaimed-items";
     public const string Cash = "cash";
     public const string Unpaid = "unpaid";
     public const string Tariffs = "tariffs";
@@ -35,6 +36,7 @@ public static class NavRegistry
     public const string Settings = "settings";
     public const string Account = "account";
     public const string Reminders = "reminders";
+    public const string Complaints = "complaints";
     public const string Workshop = "workshop";
     public const string Expenses = "expenses";
 
@@ -52,6 +54,7 @@ public static class NavRegistry
         new(Orders, "Commandes", Icons.Orders, "Quotidien", h => new OrdersView(h), Everyone),
         new(Clients, "Clients", Icons.Clients, "Quotidien", h => new ClientsView(h), Everyone),
         new(Pickups, "Retraits", Icons.Pickup, "Quotidien", h => new PickupView(h), Everyone),
+        new(UnclaimedItems, "Vêtements non récupérés", Icons.Workshop, "Atelier", h => new UnclaimedItemsView(h), Everyone),
         new(Cash, "Caisse", Icons.Cash, "Finances", h => new CashView(h), Everyone),
         new(Unpaid, "Impayés", Icons.Unpaid, "Finances", h => new OutstandingView(h), Everyone),
         new(Expenses, "Dépenses", Icons.Money, "Finances", h => new ExpensesView(h), Everyone),
@@ -66,6 +69,7 @@ public static class NavRegistry
             h => new SettingsView(h), ManagerOrAdmin),
         new(Account, "Mon compte", Icons.Account, "Compte", h => new AccountView(h), Everyone),
         new(Workshop, "Atelier", Icons.Workshop, "Atelier", h => new WorkshopView(h), Everyone),
+        new(Complaints, "Réclamations", Icons.Workshop, "Relation client", h => new ComplaintsView(h), Everyone),
         new(Reminders, "Rappels", Icons.Bell, "Relation client", h => new RemindersView(h), ManagerOrAdmin)
     };
 
@@ -74,3 +78,5 @@ public static class NavRegistry
     /// <summary>Clés dont l'écran doit rester actif dans le menu quand une vue de détail est ouverte.</summary>
     public static string MenuKeyFor(string key) => key;
 }
+
+
