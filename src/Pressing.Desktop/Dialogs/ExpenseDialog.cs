@@ -25,7 +25,7 @@ public sealed class ExpenseDialog : DialogForm
         Primary.IconGlyph = Icons.Save;
         _date.Value = DateTime.Today;
         _category.SetChoices(ExpenseCategories.All.Select(c => new Choice<string>(c, c)), ExpenseCategories.All[0]);
-        _method.SetChoices(Choices.PaymentMethods(), PaymentMethod.Cash);
+        _method.SetChoices(Choices.PaymentMethods(includeWallet: false), PaymentMethod.Cash);
         _method.SelectedIndexChanged += (_, _) =>
         {
             bool cash = _method.SelectedValue<PaymentMethod>() == PaymentMethod.Cash;

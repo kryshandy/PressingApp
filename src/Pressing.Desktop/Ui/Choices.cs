@@ -27,7 +27,7 @@ public static class Choices
     /// <summary>Modes de paiement ; <paramref name="includeWallet"/> = false pour les flux où le porte-monnaie n'a pas de sens.</summary>
     public static IEnumerable<Choice<PaymentMethod>> PaymentMethods(bool includeWallet = true) =>
         Enum.GetValues<PaymentMethod>()
-            .Where(m => includeWallet || m.ToString() != "Wallet")
+            .Where(m => includeWallet || m != PaymentMethod.Wallet)
             .Select(m => new Choice<PaymentMethod>(m, m.Label()));
 
     public static IEnumerable<Choice<ServiceType>> Services() =>

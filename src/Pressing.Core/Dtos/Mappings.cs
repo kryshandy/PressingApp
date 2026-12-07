@@ -31,7 +31,8 @@ public static class Mappings
         client.NotificationPreference,
         client.ConsentGivenAt,
         client.ConsentRevokedAt,
-        client.CorporateAccountId);
+        client.CorporateAccountId,
+        client.WalletBalance);
 
     public static OrderSummaryDto ToSummary(this Order order)
     {
@@ -153,7 +154,8 @@ public static class Mappings
         order.Pickups.Select(ToDto).ToList(),
         order.CorporateAccountId,
         order.AccountDiscount,
-        order.CorporateInvoiceId);
+        order.CorporateInvoiceId,
+        order.PackageDiscount);
 
     public static CategoryDto ToDto(this Category category) => new(
         category.Id,

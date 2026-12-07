@@ -49,6 +49,9 @@ public class Client
     /// <summary>Compte entreprise auquel le client est rattaché (dépôts sur compte, remise négociée).</summary>
     public int? CorporateAccountId { get; set; }
 
+    /// <summary>Solde du porte-monnaie prépayé (jamais négatif).</summary>
+    public decimal WalletBalance { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
     public DateTime UpdatedAt { get; set; } = DateTime.Now;

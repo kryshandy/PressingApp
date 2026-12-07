@@ -24,7 +24,8 @@ public record ClientDto(
     ClientNotificationPreference NotificationPreference,
     DateTime? ConsentGivenAt,
     DateTime? ConsentRevokedAt,
-    int? CorporateAccountId = null);
+    int? CorporateAccountId = null,
+    decimal WalletBalance = 0);
 
 public record CreateClientRequest(
     string FirstName,

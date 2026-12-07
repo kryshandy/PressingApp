@@ -37,6 +37,10 @@ public DbSet<ComplaintHistory> ComplaintHistories => Set<ComplaintHistory>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<CorporateAccount> CorporateAccounts => Set<CorporateAccount>();
     public DbSet<CorporateInvoice> CorporateInvoices => Set<CorporateInvoice>();
+    public DbSet<WalletTransaction> WalletTransactions => Set<WalletTransaction>();
+    public DbSet<PrepaidPackage> PrepaidPackages => Set<PrepaidPackage>();
+    public DbSet<ClientPackage> ClientPackages => Set<ClientPackage>();
+    public DbSet<PackageUsage> PackageUsages => Set<PackageUsage>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -346,6 +350,52 @@ modelBuilder.Entity<Feedback>(entity =>
                 .WithMany()
                 .HasForeignKey(i => i.CorporateAccountId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<WalletTransaction>(entity =>
+        {
+            entity.Property(t => t.Type).HasConversion<string>().HasMaxLength(20);
+            entity.Property(t => t.Method).HasConversion<string>().HasMaxLength(20);
+            entity.HasIndex(t => new { t.ClientId, t.CreatedAt });
+            entity.HasIndex(t => t.CreatedAt);
+            entity.HasOne<Client>()
+                .WithMany()
+                .HasForeignKey(t => t.ClientId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<PrepaidPackage>(entity =>
+        {
+            entity.Property(p => p.Name).HasMaxLength(120).IsRequired();
+            entity.Property(p => p.ServiceType).HasConversion<string>().HasMaxLength(20);
+            entity.HasOne<Category>()
+                .WithMany()
+                .HasForeignKey(p => p.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ClientPackage>(entity =>
+        {
+            entity.Property(p => p.Name).HasMaxLength(120).IsRequired();
+            entity.Property(p => p.ServiceType).HasConversion<string>().HasMaxLength(20);
+            entity.Property(p => p.Method).HasConversion<string>().HasMaxLength(20);
+            entity.Property(p => p.RefundMethod).HasConversion<string>().HasMaxLength(20);
+            entity.HasIndex(p => new { p.ClientId, p.ExpiresAt });
+            entity.HasIndex(p => p.PurchasedAt);
+            entity.HasOne<Client>()
+                .WithMany()
+                .HasForeignKey(p => p.ClientId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<PackageUsage>(entity =>
+        {
+            entity.HasIndex(u => u.OrderId);
+            entity.HasIndex(u => u.ClientPackageId);
+            entity.HasOne<ClientPackage>()
+                .WithMany()
+                .HasForeignKey(u => u.ClientPackageId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<AppSetting>(entity =>

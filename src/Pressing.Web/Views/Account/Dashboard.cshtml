@@ -37,6 +37,27 @@
     </a>
 </div>
 
+@{
+    var wallet = ViewBag.Wallet as Pressing.Core.Dtos.WalletDto;
+    var activePackages = wallet?.Packages.Where(p => p.IsActive).ToList() ?? [];
+}
+@if (wallet is not null && (wallet.Balance > 0 || activePackages.Count > 0))
+{
+    <section class="block" aria-labelledby="wallet-title">
+        <div class="block-head">
+            <h2 id="wallet-title" class="block-title">Mon prépayé</h2>
+        </div>
+        <dl class="totals">
+            <div class="is-total"><dt>Porte-monnaie</dt><dd>@Fmt.Money(wallet.Balance)</dd></div>
+            @foreach (var p in activePackages)
+            {
+                <div><dt>@p.Name <small class="cell-sub">@p.CategoryName · @p.ServiceLabel · valable jusqu'au @p.ExpiresAt.ToString("dd/MM/yyyy")</small></dt><dd>@p.RemainingQuantity / @p.TotalQuantity restant(s)</dd></div>
+            }
+        </dl>
+        <p class="muted"><small>Le porte-monnaie et les forfaits se rechargent en boutique ; ils sont utilisés automatiquement à vos prochains dépôts.</small></p>
+    </section>
+}
+
 <section class="block" aria-labelledby="active-title">
     <div class="block-head">
         <h2 id="active-title" class="block-title">Commandes en cours</h2>

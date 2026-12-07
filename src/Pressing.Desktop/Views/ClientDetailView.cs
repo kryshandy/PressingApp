@@ -43,6 +43,7 @@ public sealed class ClientDetailView : BaseView
     private readonly FlatButton _access = new() { Text = "Accès web", Kind = ButtonKind.Secondary, IconGlyph = Icons.Key };
     private readonly FlatButton _revoke = new() { Text = "Désactiver l'accès web", Kind = ButtonKind.Secondary, IconGlyph = Icons.Cancel };
     private readonly FlatButton _loyalty = new() { Text = "Ajuster les points", Kind = ButtonKind.Secondary, IconGlyph = Icons.Gift };
+    private readonly FlatButton _wallet = new() { Text = "Porte-monnaie", Kind = ButtonKind.Secondary, IconGlyph = Icons.Money };
     private readonly FlatButton _corporate = new() { Text = "Compte entreprise", Kind = ButtonKind.Secondary, IconGlyph = Icons.Inbox };
     private string? _corporateName;
     private readonly StatCard _statOrders = new("Commandes", "—", Theme.Blue);
@@ -72,7 +73,7 @@ public sealed class ClientDetailView : BaseView
             _header.Actions.Add(_corporate);
         }
 
-        foreach (FlatButton b in new[] { _revoke, _access, _edit, _newOrder })
+        foreach (FlatButton b in new[] { _revoke, _access, _edit, _wallet, _newOrder })
         {
             _header.Actions.Add(b);
         }
@@ -140,6 +141,7 @@ public sealed class ClientDetailView : BaseView
         _revoke.Click += async (_, _) => await RevokeAsync();
         _loyalty.Click += async (_, _) => await LoyaltyAsync();
         _corporate.Click += async (_, _) => await CorporateAsync();
+        _wallet.Click += async (_, _) => await WalletAsync();
     }
 
     public override string Title => _detail is null ? "Client" : _detail.Client.FullName;
@@ -205,6 +207,7 @@ public sealed class ClientDetailView : BaseView
         _contact.Add("Adresse", string.IsNullOrWhiteSpace(c.Address) ? "—" : c.Address);
         _contact.AddSeparator();
         _contact.Add("Accès web", c.WebAccessEnabled ? "Activé" : "Non activé", c.WebAccessEnabled ? Theme.Blue : Theme.TextMuted);
+        _contact.Add("Porte-monnaie", Fmt.Money(c.WalletBalance), c.WalletBalance > 0 ? Theme.Green : Theme.TextMuted);
         if (_corporateName is not null)
         {
             _contact.Add("Compte entreprise", _corporateName, Theme.Accent, bold: true);
@@ -262,6 +265,21 @@ public sealed class ClientDetailView : BaseView
             int top = (Height - _name.Font.Height - Theme.S(4) - since) / 2;
             _name.SetBounds(TextLeft, top, w, _name.Font.Height);
             _since.SetBounds(TextLeft, top + _name.Font.Height + Theme.S(4), w, since);
+        }
+    }
+
+    private async Task WalletAsync()
+    {
+        if (_detail is null)
+        {
+            return;
+        }
+
+        using WalletDialog dialog = new(Api, _detail.Client, Session.IsManagerOrAdmin);
+        dialog.ShowDialog(FindForm());
+        if (dialog.Changed)
+        {
+            await RunAsync(LoadAsync);
         }
     }
 

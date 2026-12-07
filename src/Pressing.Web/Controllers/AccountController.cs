@@ -130,6 +130,16 @@ public sealed class AccountController : Controller
     public async Task<IActionResult> Dashboard(CancellationToken ct)
     {
         var data = await Api.GetPortalDashboardAsync(ct) ?? throw EmptyResponse();
+        try
+        {
+            // Porte-monnaie et forfaits : bloc facultatif, le tableau de bord s'affiche même si l'appel échoue.
+            ViewBag.Wallet = await Api.GetPortalWalletAsync(ct);
+        }
+        catch (Pressing.Client.ApiException)
+        {
+            ViewBag.Wallet = null;
+        }
+
         return View(new DashboardViewModel(data));
     }
 

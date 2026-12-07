@@ -449,6 +449,11 @@ public sealed class OrderDetailView : BaseView
             _amounts.Add("Règlement", order.CorporateInvoiceId is null ? "Sur compte entreprise · à facturer" : "Sur compte entreprise · facturé", Theme.Blue);
         }
 
+        if (order.PackageDiscount > 0)
+        {
+            _amounts.Add("Forfait prépayé", "− " + Fmt.Money(order.PackageDiscount), Theme.Green);
+        }
+
         if (order.AccountDiscount > 0)
         {
             _amounts.Add("Remise compte entreprise", "− " + Fmt.Money(order.AccountDiscount), Theme.Green);

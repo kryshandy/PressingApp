@@ -245,6 +245,35 @@ Règles :
 - Annulation de facture refusée après un règlement ; annulation d'une commande facturée refusée tant que la facture
   n'est pas annulée.
 
+## Porte-monnaie prépayé et forfaits
+
+| Méthode | Route | Politique | Corps / query | Réponse |
+| --- | --- | --- | --- | --- |
+| GET | `/api/clients/{clientId}/wallet` | StaffOnly | | `WalletDto` (solde, 100 derniers mouvements, forfaits) |
+| POST | `/api/clients/{clientId}/wallet/top-up` | StaffOnly + licence opérationnelle | `WalletTopUpRequest` (`bonus` > 0 : manager) | `WalletDto` |
+| POST | `/api/clients/{clientId}/wallet/withdraw` | ManagerOrAdmin | `WalletWithdrawRequest` | `WalletDto` |
+| POST | `/api/clients/{clientId}/wallet/adjust` | ManagerOrAdmin | `WalletAdjustRequest` (montant signé, motif obligatoire) | `WalletDto` |
+| POST | `/api/clients/{clientId}/packages` | StaffOnly + licence opérationnelle | `SellPackageRequest` | `WalletDto` |
+| POST | `/api/client-packages/{id}/cancel` | ManagerOrAdmin | `CancelClientPackageRequest` | `WalletDto` |
+| GET | `/api/prepaid-packages` | StaffOnly | `?includeInactive=false` | `PrepaidPackageDto[]` |
+| POST | `/api/prepaid-packages` | ManagerOrAdmin + licence opérationnelle | `SavePrepaidPackageRequest` | `201 PrepaidPackageDto` |
+| PUT | `/api/prepaid-packages/{id}` | ManagerOrAdmin | `SavePrepaidPackageRequest` | `PrepaidPackageDto` |
+| GET | `/api/portal/wallet` | ClientOnly | | `WalletDto` du client connecté |
+
+Règles :
+- `PaymentMethod.Wallet` (« Porte-monnaie ») : accepté partout où l'on encaisse une commande (acompte, paiement,
+  retrait) ; débite le solde (400 « Solde du porte-monnaie insuffisant » sinon). Un remboursement par ce mode
+  recrédite le solde (annulation comprise). Refusé pour une recharge, une vente de forfait, une dépense ou une
+  facture d'entreprise.
+- Clôture de caisse : recharges et retraits, ventes et remboursements de forfaits entrent dans les montants attendus
+  du jour selon leur mode ; un paiement de commande par porte-monnaie n'est pas compté (ce n'est pas de l'argent reçu).
+- Forfait : N articles d'une catégorie **à la pièce** et d'un service, valable `validityDays`. Au dépôt
+  (`CreateOrderRequest.usePackages`, `true` par défaut), les articles correspondants sont couverts par les forfaits
+  actifs du client (échéance la plus proche d'abord) : `OrderDto.packageDiscount` = prix de base couvert, l'express
+  reste dû ; `OrderQuoteDto.packageUses` détaille la couverture. Ordre des remises : forfait → compte entreprise →
+  remise manuelle → promotion → fidélité. Une commande annulée restitue les articles à ses forfaits.
+- Annulation d'un forfait : remboursement ≤ prix × restants ÷ total, en argent ou sur le porte-monnaie.
+
 ## Import de clients (CSV / Excel)
 
 | Méthode | Route | Politique | Corps | Réponse |

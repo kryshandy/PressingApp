@@ -41,7 +41,21 @@ public enum PaymentMethod
     MobileMoney = 1,
     Card = 2,
     BankTransfer = 3,
-    Other = 4
+    Other = 4,
+
+    /// <summary>Porte-monnaie prépayé du client (débité au paiement, recrédité au remboursement).</summary>
+    Wallet = 5
+}
+
+/// <summary>Nature d'un mouvement du porte-monnaie prépayé.</summary>
+public enum WalletTransactionType
+{
+    TopUp = 0,
+    Bonus = 1,
+    Payment = 2,
+    Refund = 3,
+    Withdrawal = 4,
+    Adjustment = 5
 }
 
 public enum PaymentType
@@ -149,6 +163,18 @@ public static class EnumLabels
         PaymentMethod.Card => "Carte bancaire",
         PaymentMethod.BankTransfer => "Virement",
         PaymentMethod.Other => "Autre",
+        PaymentMethod.Wallet => "Porte-monnaie",
+        _ => value.ToString()
+    };
+
+    public static string Label(this WalletTransactionType value) => value switch
+    {
+        WalletTransactionType.TopUp => "Recharge",
+        WalletTransactionType.Bonus => "Bonus offert",
+        WalletTransactionType.Payment => "Paiement de commande",
+        WalletTransactionType.Refund => "Remboursement de commande",
+        WalletTransactionType.Withdrawal => "Retrait rendu au client",
+        WalletTransactionType.Adjustment => "Ajustement",
         _ => value.ToString()
     };
 

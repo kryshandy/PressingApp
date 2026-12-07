@@ -75,6 +75,9 @@ public class Order
     /// <summary>Facture groupée qui regroupe ce dépôt (null = pas encore facturé).</summary>
     public int? CorporateInvoiceId { get; set; }
 
+    /// <summary>Valeur des articles couverts par des forfaits prépayés du client.</summary>
+    public decimal PackageDiscount { get; set; }
+
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
 
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();

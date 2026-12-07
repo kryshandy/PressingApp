@@ -113,6 +113,7 @@ public static class EscPosReceiptBuilder
         w.Columns("Sous-total", Money(order.Subtotal, currency));
         if (order.ExpressTotal > 0) w.Columns("Supplément express", Money(order.ExpressTotal, currency));
         if (order.DeliveryFee > 0) w.Columns("Livraison", Money(order.DeliveryFee, currency));
+        if (order.PackageDiscount > 0) w.Columns("Forfait prépayé", "-" + Money(order.PackageDiscount, currency));
         if (order.AccountDiscount > 0) w.Columns("Remise compte", "-" + Money(order.AccountDiscount, currency));
         if (order.DiscountAmount > 0) w.Columns("Remise", "-" + Money(order.DiscountAmount, currency));
         if (order.PromotionDiscount > 0) w.Columns($"Promotion {order.PromotionCode}", "-" + Money(order.PromotionDiscount, currency));
