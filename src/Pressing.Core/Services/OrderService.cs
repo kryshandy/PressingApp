@@ -386,7 +386,7 @@ public class OrderService
         await NotifyIfReadyAsync(order, wasReady, ct);
         await _audit.LogAsync(
             user, "status", nameof(OrderItem), item.Id.ToString(),
-            $"{item.Category?.Name} â†’ {status.Label()} ({order.TicketNumber})", ct: ct);
+            $"{item.Category?.Name} → {status.Label()} ({order.TicketNumber})", ct: ct);
 
         return await GetAsync(orderId, ct) ?? order.ToDto();
     }
@@ -418,7 +418,7 @@ public class OrderService
         await NotifyIfReadyAsync(order, wasReady, ct);
         await _audit.LogAsync(
             user, "status", nameof(Order), order.Id.ToString(),
-            $"Tous les articles â†’ {status.Label()} ({order.TicketNumber})", ct: ct);
+            $"Tous les articles → {status.Label()} ({order.TicketNumber})", ct: ct);
 
         return await GetAsync(orderId, ct) ?? order.ToDto();
     }
