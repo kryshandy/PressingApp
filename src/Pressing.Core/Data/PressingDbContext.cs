@@ -247,7 +247,7 @@ modelBuilder.Entity<ComplaintHistory>(entity =>
 });
 modelBuilder.Entity<Feedback>(entity =>
         {
-            // Une seule rÃ©ponse par commande.
+            // Une seule réponse par commande.
             entity.HasIndex(f => f.OrderId).IsUnique();
             entity.HasIndex(f => f.CreatedAt);
             entity.HasOne(f => f.Order)
@@ -269,7 +269,7 @@ modelBuilder.Entity<Feedback>(entity =>
         modelBuilder.Entity<CashClosing>(entity =>
         {
             entity.Property(c => c.Status).HasConversion<string>().HasDefaultValue(CashClosingStatus.Draft);
-            // Une seule clÃ´ture validÃ©e par jour de caisse (les brouillons ne sont pas concernÃ©s).
+            // Une seule clôture validée par jour de caisse (les brouillons ne sont pas concernés).
             entity.HasIndex(c => c.BusinessDate)
                 .IsUnique()
                 .HasDatabaseName("IX_CashClosings_BusinessDate_Validated")

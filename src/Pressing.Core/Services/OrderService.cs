@@ -43,7 +43,7 @@ public class OrderService
     {
         if (request.Items is null || request.Items.Count == 0)
         {
-            throw new InvalidOperationException("Ajoutez au moins un article Ã  la commande.");
+            throw new InvalidOperationException("Ajoutez au moins un article à la commande.");
         }
 
         InputLimits.RequireAmountInRange(request.DepositAmount, "L'acompte");
@@ -52,7 +52,7 @@ public class OrderService
             ?? throw new KeyNotFoundException("Client introuvable.");
         if (!client.IsActive)
         {
-            throw new InvalidOperationException("Ce client est dÃ©sactivÃ©.");
+            throw new InvalidOperationException("Ce client est désactivé.");
         }
 
         QuoteComputation quote = await ComputeAsync(
@@ -70,7 +70,7 @@ public class OrderService
 
         if (request.DepositAmount > quote.Total + 0.005m)
         {
-            throw new InvalidOperationException("L'acompte ne peut pas dÃ©passer le total de la commande.");
+            throw new InvalidOperationException("L'acompte ne peut pas dépasser le total de la commande.");
         }
 
         await using var transaction = await _db.Database.BeginTransactionAsync(ct);
@@ -130,7 +130,7 @@ public class OrderService
                     ClientId = client.Id,
                     Points = -quote.LoyaltyPointsUsed,
                     Type = LoyaltyTransactionType.Redeemed,
-                    Note = "Points utilisÃ©s lors du dÃ©pÃ´t",
+                    Note = "Points utilisés lors du dépôt",
                     CreatedAt = DateTime.Now
                 });
             }
@@ -156,7 +156,7 @@ public class OrderService
                     request.DepositAmount,
                     request.DepositMethod,
                     request.DepositReference,
-                    "Acompte au dÃ©pÃ´t",
+                    "Acompte au dépôt",
                     DateTime.Now,
                     user,
                     ct);
@@ -168,13 +168,13 @@ public class OrderService
             await _email.QueueOrderConfirmationAsync(order, ct);
             await _notifications.NotifyAsync(
                 "Nouvelle commande",
-                $"{order.TicketNumber} â€” {client.FullName} â€” {order.Total:N0}",
+                $"{order.TicketNumber} — {client.FullName} — {order.Total:N0}",
                 NotificationKind.Info,
                 $"/orders/{order.Id}",
                 ct);
             await _audit.LogAsync(
                 user, "create", nameof(Order), order.Id.ToString(),
-                $"DÃ©pÃ´t {order.TicketNumber} pour {client.FullName}", ct: ct);
+                $"Dépôt {order.TicketNumber} pour {client.FullName}", ct: ct);
 
             return await GetAsync(order.Id, ct) ?? order.ToDto();
         }
@@ -261,8 +261,8 @@ public class OrderService
         {
             string raw = search.Trim();
             string term = $"%{raw}%";
-            // Un texte sans chiffre (nom, ticket sans numÃ©roâ€¦) donnerait le motif "%%" qui correspond Ã  tout :
-            // on ne filtre sur le tÃ©lÃ©phone normalisÃ© que s'il y a des chiffres Ã  chercher.
+            // Un texte sans chiffre (nom, ticket sans numéro…) donnerait le motif "%%" qui correspond à tout :
+            // on ne filtre sur le téléphone normalisé que s'il y a des chiffres à chercher.
             string digits = PhoneNormalizer.Normalize(raw);
             bool searchPhone = digits.Length > 0;
             string normalized = $"%{digits}%";
@@ -349,7 +349,7 @@ public class OrderService
 
         if (order.Status is OrderStatus.Cancelled or OrderStatus.Completed)
         {
-            throw new InvalidOperationException("Cette commande ne peut plus Ãªtre modifiÃ©e.");
+            throw new InvalidOperationException("Cette commande ne peut plus être modifiée.");
         }
 
         OrderItem item = order.Items.FirstOrDefault(i => i.Id == itemId)
@@ -386,7 +386,7 @@ public class OrderService
 
         if (order.Status is OrderStatus.Cancelled or OrderStatus.Completed)
         {
-            throw new InvalidOperationException("Cette commande ne peut plus Ãªtre modifiÃ©e.");
+            throw new InvalidOperationException("Cette commande ne peut plus être modifiée.");
         }
 
         bool wasReady = order.Status == OrderStatus.Ready;
@@ -416,17 +416,17 @@ public class OrderService
 
         if (order.Status is OrderStatus.Cancelled or OrderStatus.Completed)
         {
-            throw new InvalidOperationException("Cette commande ne peut pas Ãªtre retirÃ©e.");
+            throw new InvalidOperationException("Cette commande ne peut pas être retirée.");
         }
 
         if (request.Items is null || request.Items.Count == 0)
         {
-            throw new InvalidOperationException("SÃ©lectionnez au moins un article Ã  retirer.");
+            throw new InvalidOperationException("Sélectionnez au moins un article à retirer.");
         }
 
         if (request.Items.Any(l => l.Quantity <= 0))
         {
-            throw new InvalidOperationException("Les quantitÃ©s Ã  retirer doivent Ãªtre supÃ©rieures Ã  zÃ©ro.");
+            throw new InvalidOperationException("Les quantités à retirer doivent être supérieures à zéro.");
         }
 
         InputLimits.RequireAmountInRange(request.PaymentAmount, "Le montant du paiement");
@@ -434,7 +434,7 @@ public class OrderService
         bool allowBalance = await _settings.GetBoolAsync(SettingsKeys.AllowPickupWithBalance, false, ct);
         var selected = new List<(OrderItem Item, int Quantity)>();
 
-        // Une mÃªme ligne d'article peut apparaÃ®tre plusieurs fois : on additionne avant de valider.
+        // Une même ligne d'article peut apparaître plusieurs fois : on additionne avant de valider.
         foreach (var group in request.Items.GroupBy(l => l.OrderItemId))
         {
             OrderItem item = order.Items.FirstOrDefault(i => i.Id == group.Key)
@@ -443,7 +443,7 @@ public class OrderService
             long quantity = group.Sum(l => (long)l.Quantity);
             if (quantity > item.RemainingQuantity)
             {
-                throw new InvalidOperationException($"QuantitÃ© invalide pour {item.Category?.Name}.");
+                throw new InvalidOperationException($"Quantité invalide pour {item.Category?.Name}.");
             }
 
             if (item.Status != ItemStatus.Ready)
@@ -473,7 +473,7 @@ public class OrderService
             if (order.Total - order.PaidAmount > 0.005m && !allowBalance)
             {
                 throw new InvalidOperationException(
-                    "Le solde doit Ãªtre rÃ©glÃ© avant le retrait. Activez l'option dans les paramÃ¨tres pour autoriser un retrait avec solde.");
+                    "Le solde doit être réglé avant le retrait. Activez l'option dans les paramètres pour autoriser un retrait avec solde.");
             }
 
             var pickup = new Pickup
@@ -510,8 +510,8 @@ public class OrderService
             await transaction.CommitAsync(ct);
 
             await _notifications.NotifyAsync(
-                "Retrait enregistrÃ©",
-                $"{order.TicketNumber} â€” {order.Client?.FullName}",
+                "Retrait enregistré",
+                $"{order.TicketNumber} — {order.Client?.FullName}",
                 NotificationKind.Success,
                 $"/orders/{order.Id}",
                 ct);
@@ -549,12 +549,12 @@ public class OrderService
 
         if (order.Status is OrderStatus.Cancelled or OrderStatus.Completed)
         {
-            throw new InvalidOperationException("Cette commande ne peut pas Ãªtre annulÃ©e.");
+            throw new InvalidOperationException("Cette commande ne peut pas être annulée.");
         }
 
         if (order.Items.Any(i => i.PickedUpQuantity > 0))
         {
-            throw new InvalidOperationException("Impossible d'annuler une commande dont des articles ont dÃ©jÃ  Ã©tÃ© retirÃ©s.");
+            throw new InvalidOperationException("Impossible d'annuler une commande dont des articles ont déjà été retirés.");
         }
 
         await using var transaction = await _db.Database.BeginTransactionAsync(ct);
@@ -562,7 +562,7 @@ public class OrderService
         {
             if (order.PaidAmount > 0)
             {
-                // Un remboursement par mode d'origine : net = paiements - remboursements dÃ©jÃ  faits de ce mode.
+                // Un remboursement par mode d'origine : net = paiements - remboursements déjà faits de ce mode.
                 var perMethod = order.Payments
                     .GroupBy(p => p.Method)
                     .Select(g => new
@@ -573,7 +573,7 @@ public class OrderService
                     .Where(x => x.Net > 0)
                     .ToList();
 
-                string refundNote = $"Remboursement â€” annulation : {reason.Trim()}";
+                string refundNote = $"Remboursement — annulation : {reason.Trim()}";
                 PaymentMethod lastMethod = PaymentMethod.Cash;
                 foreach (var entry in perMethod)
                 {
@@ -583,7 +583,7 @@ public class OrderService
                     lastMethod = entry.Method;
                 }
 
-                // Ã‰cart historique Ã©ventuel entre l'historique des paiements et le montant encaissÃ© : on solde le reste.
+                // Écart historique éventuel entre l'historique des paiements et le montant encaissé : on solde le reste.
                 if (order.PaidAmount > 0)
                 {
                     await _payments.RefundCoreAsync(order, order.PaidAmount, lastMethod, null, refundNote, user, ct);
@@ -609,7 +609,7 @@ public class OrderService
                     OrderId = order.Id,
                     Points = order.LoyaltyPointsRedeemed,
                     Type = LoyaltyTransactionType.Adjusted,
-                    Note = "Points restituÃ©s aprÃ¨s annulation",
+                    Note = "Points restitués après annulation",
                     CreatedAt = DateTime.Now
                 });
             }
@@ -632,8 +632,8 @@ public class OrderService
 
             await _email.QueueOrderCancelledAsync(order, reason, ct);
             await _notifications.NotifyAsync(
-                "Commande annulÃ©e",
-                $"{order.TicketNumber} â€” {order.Client?.FullName}",
+                "Commande annulée",
+                $"{order.TicketNumber} — {order.Client?.FullName}",
                 NotificationKind.Warning,
                 $"/orders/{order.Id}",
                 ct);
@@ -714,8 +714,8 @@ public class OrderService
 
         await _email.QueueReceiptAsync(order, ct);
         await _audit.LogAsync(user, "receipt", nameof(Order), order.Id.ToString(),
-            $"ReÃ§u envoyÃ© Ã  {order.Client.Email}", ct: ct);
-        return new MessageResponse($"Le reÃ§u a Ã©tÃ© mis en file d'envoi pour {order.Client.Email}.");
+            $"Reçu envoyé à {order.Client.Email}", ct: ct);
+        return new MessageResponse($"Le reçu a été mis en file d'envoi pour {order.Client.Email}.");
     }
 
     public async Task<Order> LoadFullAsync(int id, CancellationToken ct = default) =>
@@ -740,14 +740,14 @@ public class OrderService
             await _email.QueueOrderReadyAsync(order, ct);
             await _notifications.NotifyAsync(
                 "Commande pr\u00EAte",
-                $"{order.TicketNumber} â€” {order.Client?.FullName}",
+                $"{order.TicketNumber} — {order.Client?.FullName}",
                 NotificationKind.Success,
                 $"/orders/{order.Id}",
                 ct);
         }
     }
 
-    /// <summary>Seuls DÃ©posÃ© / En cours / PrÃªt se rÃ¨glent Ã  la main ; retrait et annulation ont leurs propres circuits.</summary>
+    /// <summary>Seuls Déposé / En cours / Prêt se règlent à la main ; retrait et annulation ont leurs propres circuits.</summary>
     private static void EnsureManualStatus(ItemStatus status)
     {
         if (status is not (ItemStatus.Deposited or ItemStatus.InProgress or ItemStatus.Ready))
@@ -756,7 +756,7 @@ public class OrderService
         }
     }
 
-    /// <summary>Article retirÃ© (mÃªme partiellement) ou annulÃ© : son statut ne se change plus Ã  la main.</summary>
+    /// <summary>Article retiré (même partiellement) ou annulé : son statut ne se change plus à la main.</summary>
     private static bool IsStatusLocked(OrderItem item) =>
         item.Status is ItemStatus.PickedUp or ItemStatus.Cancelled || item.PickedUpQuantity > 0;
 
@@ -822,7 +822,7 @@ public class OrderService
 
         InputLimits.RequireAmountInRange(manualDiscount, "La remise");
         InputLimits.RequireAmountInRange(deliveryFee, "Les frais de livraison");
-        if (loyaltyPoints < 0) throw new InvalidOperationException("Les points fidÃ©litÃ© ne peuvent pas Ãªtre nÃ©gatifs.");
+        if (loyaltyPoints < 0) throw new InvalidOperationException("Les points fidélité ne peuvent pas être négatifs.");
 
         int[] categoryIds = items.Select(i => i.CategoryId).Distinct().ToArray();
         var categories = await _db.Categories.Include(c => c.Prices)
@@ -838,12 +838,12 @@ public class OrderService
         {
             if (request.Quantity < 1 || request.Quantity > InputLimits.MaxQuantity)
             {
-                throw new ArgumentException($"Chaque article doit avoir une quantitÃ© comprise entre 1 et {InputLimits.MaxQuantity}.");
+                throw new ArgumentException($"Chaque article doit avoir une quantité comprise entre 1 et {InputLimits.MaxQuantity}.");
             }
 
             if (!categories.TryGetValue(request.CategoryId, out Category? category) || !category.IsActive)
             {
-                throw new InvalidOperationException("Une catÃ©gorie sÃ©lectionnÃ©e n'est plus disponible.");
+                throw new InvalidOperationException("Une catégorie sélectionnée n'est plus disponible.");
             }
 
             CategoryPrice? price = category.Prices
@@ -858,7 +858,7 @@ public class OrderService
             DateTime dueDate = forcedDueDate?.Date ?? DateTime.Now.Date.AddDays(days);
             if (dueDate < DateTime.Now.Date)
             {
-                throw new InvalidOperationException("La date de retrait ne peut pas Ãªtre dans le passÃ©.");
+                throw new InvalidOperationException("La date de retrait ne peut pas être dans le passé.");
             }
 
             lines.Add(new LineData(
@@ -880,7 +880,7 @@ public class OrderService
 
         if (manualDiscount > baseAmount * maxDiscountPercent / 100m + 0.005m)
         {
-            throw new InvalidOperationException($"La remise manuelle dÃ©passe le maximum autorisÃ© ({maxDiscountPercent:N0} %).");
+            throw new InvalidOperationException($"La remise manuelle dépasse le maximum autorisé ({maxDiscountPercent:N0} %).");
         }
 
         decimal promotionDiscount = 0;
@@ -901,7 +901,7 @@ public class OrderService
 
         if (manualDiscount > baseAmount - promotionDiscount + 0.005m)
         {
-            throw new InvalidOperationException("La remise manuelle ne peut pas dÃ©passer le montant restant aprÃ¨s la promotion.");
+            throw new InvalidOperationException("La remise manuelle ne peut pas dépasser le montant restant après la promotion.");
         }
 
         decimal remainingBeforeLoyalty = Math.Max(0, baseAmount - manualDiscount - promotionDiscount);
@@ -911,7 +911,7 @@ public class OrderService
         {
             if (!clientId.HasValue)
             {
-                throw new InvalidOperationException("SÃ©lectionnez un client pour utiliser ses points fidÃ©litÃ©.");
+                throw new InvalidOperationException("Sélectionnez un client pour utiliser ses points fidélité.");
             }
 
             Client? client = await _db.Clients.AsNoTracking().FirstOrDefaultAsync(c => c.Id == clientId.Value, ct)
@@ -919,7 +919,7 @@ public class OrderService
 
             if (loyaltyPoints > client.LoyaltyPoints)
             {
-                throw new InvalidOperationException($"Le client ne possÃ¨de que {client.LoyaltyPoints} points.");
+                throw new InvalidOperationException($"Le client ne possède que {client.LoyaltyPoints} points.");
             }
 
             decimal pointValue = await _settings.GetDecimalAsync(SettingsKeys.LoyaltyPointValue, 10, ct);
