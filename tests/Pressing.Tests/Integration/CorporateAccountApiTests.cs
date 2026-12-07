@@ -148,8 +148,9 @@ public class CorporateAccountApiTests
 
         // Le compte suspendu n'accepte plus de dépôt sur compte.
         await manager.UpdateCorporateAccountAsync(account.Id, Hotel(account.Name) with { IsActive = false });
+        CreateOrderItemRequest shirt = await TestData.ShirtsAsync(cashier);
         var suspendu = await Assert.ThrowsAsync<ApiException>(() =>
-            cashier.CreateOrderAsync(TestData.Order(client.Id, [await TestData.ShirtsAsync(cashier)]) with { ChargeToAccount = true }));
+            cashier.CreateOrderAsync(TestData.Order(client.Id, [shirt]) with { ChargeToAccount = true }));
         Assert.Contains("suspendu", suspendu.Message);
         var interdit = await Assert.ThrowsAsync<ApiException>(() => cashier.CreateCorporateAccountAsync(Hotel("Clinique")));
         Assert.Equal(HttpStatusCode.Forbidden, interdit.StatusCode);
