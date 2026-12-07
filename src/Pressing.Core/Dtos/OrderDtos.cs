@@ -8,7 +8,8 @@ public record CreateOrderItemRequest(
     bool IsExpress,
     DateTime? DueDate,
     string? Description,
-    string? Notes);
+    string? Notes,
+    decimal? WeightKg = null);
 
 public record CreateOrderRequest(
     int ClientId,
@@ -67,7 +68,16 @@ public record OrderItemDto(
     int RemainingQuantity,
     decimal LineTotal,
     string? Notes,
-    int PhotoCount = 0);
+    int PhotoCount = 0,
+    decimal WeightKg = 0,
+    decimal BilledWeightKg = 0)
+{
+    /// <summary>Article facturé au kilo (prix unitaire = prix au kilo).</summary>
+    public bool IsWeighed => BilledWeightKg > 0;
+
+    /// <summary>« 3 » ou « 4,25 kg ».</summary>
+    public string QuantityText => Services.LinePricing.QuantityText(Quantity, BilledWeightKg);
+}
 
 public record PaymentDto(
     int Id,

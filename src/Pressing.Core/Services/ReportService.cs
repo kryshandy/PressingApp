@@ -70,7 +70,7 @@ public class ReportService
                 return new CategoryStatDto(
                     first.Category?.Name ?? $"Catégorie {g.Key}",
                     g.Sum(i => i.Quantity),
-                    g.Sum(i => (i.UnitPrice + (i.IsExpress ? i.ExpressSupplement : 0)) * i.Quantity));
+                    g.Sum(i => i.LineTotal));
             })
             .OrderByDescending(c => c.Revenue)
             .Take(10)

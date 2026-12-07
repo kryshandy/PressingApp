@@ -22,10 +22,15 @@ public sealed class CategoryDialog : DialogForm
     private readonly InputBox _name = new() { PlaceholderText = "ex. Chemise" };
     private readonly InputBox _order = new() { TextAlign = HorizontalAlignment.Right };
     private readonly ToggleBox _active = new() { Text = "Catégorie active", Checked = true };
+    private readonly ToggleBox _perKg = new() { Text = "Facturer au kilo (linge de maison, « machine »)" };
+    private readonly InputBox _minimumKg = new() { Suffix = "kg", TextAlign = HorizontalAlignment.Right, SelectAllOnFocus = true, Text = "0" };
+    private TextLabel _priceHeader = null!;
+    private TextLabel _expressHeader = null!;
+    private FieldBox _minimumField = null!;
     private readonly List<PriceLine> _lines = new();
 
     public CategoryDialog(PressingApiClient api, CategoryDto? existing)
-        : base(existing is null ? "Nouvelle catégorie" : "Modifier la catégorie", existing?.Name ?? "Définissez le nom puis les tarifs par service.", 780, 640)
+        : base(existing is null ? "Nouvelle catégorie" : "Modifier la catégorie", existing?.Name ?? "Définissez le nom puis les tarifs par service.", 780, 720)
     {
         _api = api;
         _existing = existing;
@@ -35,8 +40,12 @@ public sealed class CategoryDialog : DialogForm
         FormGrid top = new(3);
         top.AddField("Nom de la catégorie *", _name, 2);
         top.AddField("Ordre d'affichage", _order);
+        top.Add(_perKg, 2);
+        _minimumField = top.AddField("Poids minimum facturé", _minimumKg, 1, "0 = pas de minimum");
         _name.Text = existing?.Name ?? string.Empty;
         _order.Text = (existing?.SortOrder ?? 0).ToString();
+        _perKg.Checked = existing?.IsPerKg ?? false;
+        _minimumKg.Text = (existing?.MinimumKg ?? 0).ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
 
         TableLayoutPanel prices = new()
         {
@@ -57,7 +66,7 @@ public sealed class CategoryDialog : DialogForm
             // TextLabel : aucune marge interne GDI, donc bord gauche exact ; les colonnes numériques sont
             // alignées à droite comme les valeurs saisies en dessous.
             bool numeric = c is 1 or 2 or 3;
-            prices.Controls.Add(new TextLabel
+            TextLabel headerLabel = new()
             {
                 Text = headers[c],
                 Font = Theme.FieldLabel,
@@ -66,7 +75,10 @@ public sealed class CategoryDialog : DialogForm
                 Dock = DockStyle.Fill,
                 Height = Theme.S(20),
                 Margin = new Padding(c == 4 ? Theme.S(8) : 0, 0, c == 4 ? 0 : Theme.S(8 + (numeric ? 12 : 0)), Theme.S(6))
-            }, c, 0);
+            };
+            if (c == 1) _priceHeader = headerLabel;
+            if (c == 2) _expressHeader = headerLabel;
+            prices.Controls.Add(headerLabel, c, 0);
         }
 
         int row = 1;
@@ -112,11 +124,29 @@ public sealed class CategoryDialog : DialogForm
         Body.Controls.Add(flags);
         Body.Controls.Add(prices);
         Body.Controls.Add(top);
+        _perKg.CheckedChanged += (_, _) => ApplyUnitUi();
+        ApplyUnitUi();
         Primary.Click += async (_, _) => await SubmitAsync();
         Shown += (_, _) => _name.Focus();
     }
 
     public CategoryDto? Result { get; private set; }
+
+    /// <summary>Au kilo : les prix saisis deviennent des prix au kilo et le poids minimum apparaît.</summary>
+    private void ApplyUnitUi()
+    {
+        bool perKg = _perKg.Checked;
+        _minimumField.Visible = perKg;
+        _priceHeader.Text = perKg ? "PRIX / KG" : "PRIX";
+        _expressHeader.Text = perKg ? "EXPRESS / KG" : "SUPPL. EXPRESS";
+        foreach (PriceLine line in _lines)
+        {
+            line.Price.Suffix = perKg ? "F/kg" : "F";
+            line.Express.Suffix = perKg ? "F/kg" : "F";
+        }
+
+        PerformLayout();
+    }
 
     private async Task SubmitAsync()
     {
@@ -153,12 +183,21 @@ public sealed class CategoryDialog : DialogForm
             return;
         }
 
+        PricingUnit unit = _perKg.Checked ? PricingUnit.Kilogram : PricingUnit.Piece;
+        decimal minimumKg = 0;
+        if (_perKg.Checked && (!Theme.TryParseAmount(_minimumKg.Text, out minimumKg) || minimumKg < 0 || minimumKg > 100))
+        {
+            ShowError("Le poids minimum doit être compris entre 0 et 100 kg.");
+            _minimumKg.Focus();
+            return;
+        }
+
         ShowError(null);
         bool ok = await UiRun.RunAsync(this, async () =>
         {
             Result = _existing is null
-                ? await _api.CreateCategoryAsync(new CreateCategoryRequest(name, string.Empty, sort, prices))
-                : await _api.UpdateCategoryAsync(_existing.Id, new UpdateCategoryRequest(name, _existing.Icon, sort, _active.Checked, prices));
+                ? await _api.CreateCategoryAsync(new CreateCategoryRequest(name, string.Empty, sort, prices, unit, minimumKg))
+                : await _api.UpdateCategoryAsync(_existing.Id, new UpdateCategoryRequest(name, _existing.Icon, sort, _active.Checked, prices, unit, minimumKg));
         }, "Enregistrement des tarifs impossible");
         if (ok)
         {

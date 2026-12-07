@@ -76,8 +76,8 @@
                             <span class="pill" style="--pill:@Fmt.StatusColor(it.Status)"><i class="pill-dot"></i>@it.StatusLabel</span>
                             @if (it.PickedUpQuantity > 0 && it.RemainingQuantity > 0) { <small class="cell-sub">@it.PickedUpQuantity retiré@(it.PickedUpQuantity > 1 ? "s" : ""), @it.RemainingQuantity restant@(it.RemainingQuantity > 1 ? "s" : "")</small> }
                         </td>
-                        <td data-label="Qté" class="num">@it.Quantity</td>
-                        <td data-label="Prix unitaire" class="num">@Fmt.Money(it.UnitPrice)@if (it.ExpressSupplement > 0) { <small class="cell-sub">+ @Fmt.Money(it.ExpressSupplement) express</small> }</td>
+                        <td data-label="Qté" class="num">@it.QuantityText@if (it.IsWeighed) { <small class="cell-sub">@it.Quantity sac@(it.Quantity > 1 ? "s" : "")</small> }</td>
+                        <td data-label="Prix unitaire" class="num">@Fmt.Money(it.UnitPrice)@(it.IsWeighed ? " /kg" : "")@if (it.ExpressSupplement > 0) { <small class="cell-sub">+ @Fmt.Money(it.ExpressSupplement)@(it.IsWeighed ? "/kg" : "") express</small> }</td>
                         <td data-label="Total" class="num"><strong>@Fmt.Money(it.LineTotal)</strong></td>
                     </tr>
                     var itemPhotos = (Model.Photos ?? []).Where(p => p.OrderItemId == it.Id).ToList();

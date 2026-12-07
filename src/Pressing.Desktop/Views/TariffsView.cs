@@ -16,10 +16,14 @@ public sealed class TariffsView : BaseView
         {
             Category = category;
             Price = price;
-            CategoryName = category.Name;
+            CategoryName = category.IsPerKg
+                ? $"{category.Name} · au kilo" + (category.MinimumKg > 0 ? $" (min. {Pressing.Core.Services.LinePricing.Kg(category.MinimumKg)})" : string.Empty)
+                : category.Name;
             Service = price.ServiceLabel;
-            Amount = Fmt.Money(price.Price);
-            Express = price.ExpressSupplement > 0 ? "+ " + Fmt.Money(price.ExpressSupplement) : "—";
+            Amount = Fmt.Money(price.Price) + (category.IsPerKg ? " /kg" : string.Empty);
+            Express = price.ExpressSupplement > 0
+                ? "+ " + Fmt.Money(price.ExpressSupplement) + (category.IsPerKg ? " /kg" : string.Empty)
+                : "—";
             Days = price.EstimatedDays + (price.EstimatedDays > 1 ? " jours" : " jour");
         }
 

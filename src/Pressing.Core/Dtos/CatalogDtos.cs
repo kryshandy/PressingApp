@@ -15,20 +15,30 @@ public record CategoryDto(
     string Icon,
     int SortOrder,
     bool IsActive,
-    IReadOnlyList<CategoryPriceDto> Prices);
+    IReadOnlyList<CategoryPriceDto> Prices,
+    PricingUnit PricingUnit = PricingUnit.Piece,
+    decimal MinimumKg = 0)
+{
+    /// <summary>Catégorie facturée au poids : les prix des services sont des prix au kilo.</summary>
+    public bool IsPerKg => PricingUnit == PricingUnit.Kilogram;
+}
 
 public record CreateCategoryRequest(
     string Name,
     string Icon,
     int SortOrder,
-    IReadOnlyList<UpdateCategoryPriceRequest> Prices);
+    IReadOnlyList<UpdateCategoryPriceRequest> Prices,
+    PricingUnit PricingUnit = PricingUnit.Piece,
+    decimal MinimumKg = 0);
 
 public record UpdateCategoryRequest(
     string Name,
     string Icon,
     int SortOrder,
     bool IsActive,
-    IReadOnlyList<UpdateCategoryPriceRequest> Prices);
+    IReadOnlyList<UpdateCategoryPriceRequest> Prices,
+    PricingUnit? PricingUnit = null,
+    decimal? MinimumKg = null);
 
 public record UpdateCategoryPriceRequest(
     ServiceType ServiceType,

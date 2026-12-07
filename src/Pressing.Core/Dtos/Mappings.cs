@@ -81,7 +81,9 @@ public static class Mappings
         item.RemainingQuantity,
         item.LineTotal,
         item.Notes,
-        item.Photos.Count);
+        item.Photos.Count,
+        item.WeightKg,
+        item.BilledWeightKg);
 
     public static PaymentDto ToDto(this Payment payment) => new(
         payment.Id,
@@ -159,7 +161,9 @@ public static class Mappings
             .OrderBy(p => p.ServiceType)
             .Select(p => new CategoryPriceDto(
                 p.Id, p.ServiceType, p.ServiceType.Label(), p.Price, p.ExpressSupplement, p.EstimatedDays, p.IsActive))
-            .ToList());
+            .ToList(),
+        category.PricingUnit,
+        category.MinimumKg);
 
     public static PromotionDto ToDto(this Promotion promotion) => new(
         promotion.Id,
