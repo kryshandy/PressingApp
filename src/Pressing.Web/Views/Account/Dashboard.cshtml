@@ -39,7 +39,7 @@
 
 @{
     var wallet = ViewBag.Wallet as Pressing.Core.Dtos.WalletDto;
-    var activePackages = wallet?.Packages.Where(p => p.IsActive).ToList() ?? [];
+    var activePackages = wallet?.Packages.Where(p => p.IsActive).ToList() ?? new List<Pressing.Core.Dtos.ClientPackageDto>();
 }
 @if (wallet is not null && (wallet.Balance > 0 || activePackages.Count > 0))
 {
