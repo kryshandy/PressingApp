@@ -105,7 +105,7 @@ public class DashboardService
             .Include(i => i.Category)
             .Include(i => i.Order)
             .Where(i => i.Order.CreatedAt >= monthStart && i.Order.Status != OrderStatus.Cancelled)
-            .Select(i => new { i.Category.Name, i.Quantity, i.UnitPrice, i.ExpressSupplement, i.IsExpress })
+            .Select(i => new { i.Category.Name, i.Quantity, i.UnitPrice, i.ExpressSupplement, i.IsExpress, i.BilledWeightKg })
             .ToListAsync(ct);
 
         var topCategories = itemStats
@@ -113,7 +113,7 @@ public class DashboardService
             .Select(g => new CategoryStatDto(
                 g.Key,
                 g.Sum(i => i.Quantity),
-                g.Sum(i => (i.UnitPrice + (i.IsExpress ? i.ExpressSupplement : 0)) * i.Quantity)))
+                g.Sum(i => LinePricing.Total(i.UnitPrice, i.ExpressSupplement, i.IsExpress, i.Quantity, i.BilledWeightKg))))
             .OrderByDescending(c => c.Revenue)
             .Take(5)
             .ToList();

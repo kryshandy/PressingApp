@@ -23,6 +23,14 @@ public sealed class NewOrderView : BaseView
         public string? Description { get; set; }
         public CategoryPriceDto? Grid { get; init; }
 
+        /// <summary>Poids pesé (kg) d'un article au kilo ; 0 = article à la pièce.</summary>
+        public decimal WeightKg { get; set; }
+
+        /// <summary>Poids facturé : pesé, relevé au minimum de la catégorie.</summary>
+        public decimal BilledKg => Category.IsPerKg && WeightKg > 0
+            ? Pressing.Core.Services.LinePricing.BillableWeight(WeightKg, Category.MinimumKg)
+            : 0;
+
         /// <summary>Ligne proposée par l'assistant vocal et jugée incertaine : surlignée en orange.</summary>
         public bool Uncertain { get; init; }
     }
@@ -35,10 +43,11 @@ public sealed class NewOrderView : BaseView
             GlobalExpress = globalExpress;
             Article = line.Category.Name + " — " + line.Service.Label() +
                       (string.IsNullOrWhiteSpace(line.Description) ? string.Empty : " (" + line.Description + ")");
-            Quantity = line.Quantity.ToString();
-            Unit = Fmt.Money(line.UnitPrice);
-            decimal supplement = (line.Express || globalExpress) ? line.Grid?.ExpressSupplement ?? 0 : 0;
-            Total = Fmt.Money((line.UnitPrice + supplement) * line.Quantity);
+            Quantity = Pressing.Core.Services.LinePricing.QuantityText(line.Quantity, line.BilledKg);
+            Unit = Fmt.Money(line.UnitPrice) + (line.Category.IsPerKg ? " /kg" : string.Empty);
+            decimal supplement = line.Grid?.ExpressSupplement ?? 0;
+            Total = Fmt.Money(Pressing.Core.Services.LinePricing.Total(
+                line.UnitPrice, supplement, line.Express || globalExpress, line.Quantity, line.BilledKg));
             Remove = Icons.Cancel;
         }
 
@@ -99,6 +108,7 @@ public sealed class NewOrderView : BaseView
     private readonly SelectBox _service = new();
     private readonly StepperBox _quantity = new() { Minimum = 1, Maximum = 500 };
     private readonly InputBox _price = new() { Suffix = "FCFA", TextAlign = HorizontalAlignment.Right, SelectAllOnFocus = true };
+    private readonly InputBox _weight = new() { Suffix = "kg", TextAlign = HorizontalAlignment.Right, SelectAllOnFocus = true, PlaceholderText = "—", Enabled = false };
     private readonly ToggleBox _lineExpress = new() { Text = "Express" };
     private readonly InputBox _description = new() { PlaceholderText = "Description / remarque (taches, couleur…)" };
     private readonly FlatButton _addLine = new() { Text = "Ajouter", Kind = ButtonKind.Secondary, IconGlyph = Icons.Add, AutoSize = false };
@@ -271,13 +281,14 @@ public sealed class NewOrderView : BaseView
         entry.AddField("Service", _service);
         entry.AddField("Quantité", _quantity);
         entry.AddField("Prix unitaire", _price);
-        entry.AddField("Description", _description, 2);
+        entry.AddField("Poids pesé", _weight);
+        entry.AddField("Description", _description);
         entry.Add(_lineExpress);
         entry.Add(_addLine);
 
         ThemedGrid grid = _linesGrid.Grid;
         grid.AddText("article", "ARTICLE", nameof(LineRow.Article), 100, minWidth: 160);
-        grid.AddText("qty", "QTÉ", nameof(LineRow.Quantity), right: true, fixedWidth: 64);
+        grid.AddText("qty", "QTÉ", nameof(LineRow.Quantity), right: true, fixedWidth: 88);
         grid.AddText("unit", "PRIX UNIT.", nameof(LineRow.Unit), right: true, fixedWidth: 108);
         grid.AddText("total", "TOTAL", nameof(LineRow.Total), right: true, fixedWidth: 112);
         grid.AddPill("express", "", fixedWidth: 108);
@@ -509,6 +520,7 @@ public sealed class NewOrderView : BaseView
         _lineExpress.CheckedChanged += (_, _) => UpdatePriceHint();
         _addLine.Click += (_, _) => AddOrUpdateLine();
         _price.KeyDown += (_, e) => EnterToAdd(e);
+        _weight.KeyDown += (_, e) => EnterToAdd(e);
         _description.KeyDown += (_, e) => EnterToAdd(e);
         ThemedGrid grid = _linesGrid.Grid;
         grid.CellClick += (_, e) =>
@@ -796,6 +808,10 @@ public sealed class NewOrderView : BaseView
             _price.AmountValue = price.Price;
         }
 
+        bool perKg = _category.SelectedItem is CategoryDto { IsPerKg: true };
+        _weight.Enabled = perKg;
+        _price.Suffix = perKg ? "F/kg" : "FCFA";
+        if (!perKg) _weight.Text = string.Empty;
         UpdatePriceHint();
     }
 
@@ -803,7 +819,14 @@ public sealed class NewOrderView : BaseView
     {
         if (_service.SelectedItem is CategoryPriceDto price)
         {
-            _priceHint.Text = $"Tarif {Fmt.Money(price.Price)} · express +{Fmt.Money(price.ExpressSupplement)} · délai {price.EstimatedDays} j" +
+            bool perKg = _category.SelectedItem is CategoryDto { IsPerKg: true };
+            string unit = perKg ? "/kg" : string.Empty;
+            string minimum = perKg && _category.SelectedItem is CategoryDto { MinimumKg: > 0 } c
+                ? $" · minimum facturé {Pressing.Core.Services.LinePricing.Kg(c.MinimumKg)}"
+                : string.Empty;
+            _priceHint.Text = $"Tarif {Fmt.Money(price.Price)}{unit} · express +{Fmt.Money(price.ExpressSupplement)}{unit} · délai {price.EstimatedDays} j" +
+                              minimum +
+                              (perKg ? " · au kilo : pesez le linge, la quantité compte les sacs" : string.Empty) +
                               (_lineExpress.Checked ? " · express activé" : string.Empty);
         }
         else
@@ -827,6 +850,17 @@ public sealed class NewOrderView : BaseView
             return;
         }
 
+        decimal weight = 0;
+        if (category.IsPerKg)
+        {
+            if (!Theme.TryParseAmount(_weight.Text, out weight) || weight <= 0 || weight > Pressing.Core.Services.LinePricing.MaxWeightKg)
+            {
+                Host.Toast($"{category.Name} est facturé au kilo : saisissez le poids pesé (ex. 4,5).", MessageKind.Warning);
+                _weight.Focus();
+                return;
+            }
+        }
+
         LineVm line = new()
         {
             Category = category,
@@ -835,7 +869,8 @@ public sealed class NewOrderView : BaseView
             UnitPrice = unit,
             Express = _lineExpress.Checked,
             Description = string.IsNullOrWhiteSpace(_description.Text) ? null : _description.Text.Trim(),
-            Grid = price
+            Grid = price,
+            WeightKg = Math.Round(weight, 2, MidpointRounding.AwayFromZero)
         };
         if (_editing is not null)
         {
@@ -853,6 +888,7 @@ public sealed class NewOrderView : BaseView
 
         _quantity.Number = 1;
         _description.Text = string.Empty;
+        _weight.Text = string.Empty;
         _lineExpress.Checked = false;
         ApplyGridPrice();
         LinesChanged();
@@ -869,6 +905,7 @@ public sealed class NewOrderView : BaseView
         _service.SelectedIndex = serviceIndex;
         _quantity.Number = line.Quantity;
         _price.AmountValue = line.UnitPrice;
+        _weight.Text = line.WeightKg > 0 ? line.WeightKg.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("fr-FR")) : string.Empty;
         _lineExpress.Checked = line.Express;
         _description.Text = line.Description ?? string.Empty;
         _addLine.Text = "Mettre à jour";
@@ -1139,7 +1176,8 @@ public sealed class NewOrderView : BaseView
         _client?.Id);
 
     private List<CreateOrderItemRequest> BuildItems() => _lines
-        .Select(l => new CreateOrderItemRequest(l.Category.Id, l.Service, l.Quantity, l.UnitPrice, l.Express, null, l.Description, null))
+        .Select(l => new CreateOrderItemRequest(l.Category.Id, l.Service, l.Quantity, l.UnitPrice, l.Express, null, l.Description, null,
+            l.Category.IsPerKg ? l.WeightKg : null))
         .ToList();
 
     private int PointsValue() => int.TryParse(_points.Text.Trim(), out int p) && p > 0 ? p : 0;
@@ -1487,6 +1525,7 @@ public sealed class NewOrderView : BaseView
         _clientSearch.Text = string.Empty;
         _quantity.Number = 1;
         _description.Text = string.Empty;
+        _weight.Text = string.Empty;
         _lineExpress.Checked = false;
         _addLine.Text = "Ajouter";
         _addLine.IconGlyph = Icons.Add;

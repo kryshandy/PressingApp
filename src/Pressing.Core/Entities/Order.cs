@@ -115,10 +115,20 @@ public class OrderItem
     [MaxLength(500)]
     public string? Notes { get; set; }
 
+    /// <summary>Poids pesé au dépôt (kg) pour un article facturé au kilo ; 0 = article à la pièce.</summary>
+    public decimal WeightKg { get; set; }
+
+    /// <summary>Poids facturé (kg) : poids pesé, relevé au minimum de la catégorie ; 0 = article à la pièce.</summary>
+    public decimal BilledWeightKg { get; set; }
+
     public ICollection<ItemPhoto> Photos { get; set; } = new List<ItemPhoto>();
 
+    /// <summary>Article facturé au poids (prix unitaire = prix au kilo, quantité = nombre de sacs ou de pièces).</summary>
     [NotMapped]
-    public decimal LineTotal => (UnitPrice + (IsExpress ? ExpressSupplement : 0m)) * Quantity;
+    public bool IsWeighed => BilledWeightKg > 0;
+
+    [NotMapped]
+    public decimal LineTotal => Services.LinePricing.Total(UnitPrice, ExpressSupplement, IsExpress, Quantity, BilledWeightKg);
 
     [NotMapped]
     public int RemainingQuantity => Quantity - PickedUpQuantity;

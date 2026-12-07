@@ -50,6 +50,13 @@ public enum PaymentType
     Refund = 1
 }
 
+/// <summary>Mode de facturation d'une catégorie : à la pièce (par défaut) ou au poids (linge de maison, « machine »).</summary>
+public enum PricingUnit
+{
+    Piece = 0,
+    Kilogram = 1
+}
+
 public enum DeliveryType
 {
     StorePickup = 0,
@@ -134,6 +141,13 @@ public static class EnumLabels
         PaymentMethod.Card => "Carte bancaire",
         PaymentMethod.BankTransfer => "Virement",
         PaymentMethod.Other => "Autre",
+        _ => value.ToString()
+    };
+
+    public static string Label(this PricingUnit value) => value switch
+    {
+        PricingUnit.Piece => "À la pièce",
+        PricingUnit.Kilogram => "Au kilo",
         _ => value.ToString()
     };
 

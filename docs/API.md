@@ -116,6 +116,10 @@ révocation (`consentRevokedAt`). Un canal exige le numéro WhatsApp ou l'e-mail
 | PUT | `/api/promotions/{id}` | ManagerOrAdmin | `UpdatePromotionRequest` | `PromotionDto` |
 | POST | `/api/promotions/validate` | StaffOnly | `ValidatePromotionRequest` | `PromotionValidationDto` |
 
+**Tarification au kilo** : `CategoryDto`, `CreateCategoryRequest` et `UpdateCategoryRequest` portent `pricingUnit`
+(`Piece` par défaut, ou `Kilogram`) et `minimumKg` (0..100 ; ignoré à la pièce). Pour une catégorie `Kilogram`, les
+prix des services sont des prix **au kilo**. En mise à jour, `pricingUnit` / `minimumKg` absents = valeurs conservées.
+
 ## Commandes (dépôts), statuts, paiements, retraits
 
 | Méthode | Route | Politique | Corps / query | Réponse |
@@ -510,6 +514,11 @@ comparaison à temps constant. Sans webhook public (poste local), la réconcilia
 
 - Ticket unique généré à la création d'une commande.
 - Prix repris de la grille tarifaire (catégorie × type de service) ; supplément express par ligne.
+- **Au kilo** : `CreateOrderItemRequest.weightKg` est obligatoire (0,01..500 kg) pour une catégorie `Kilogram` et
+  refusé pour une catégorie à la pièce. Poids facturé = poids pesé arrondi au centième, relevé au `minimumKg` ;
+  montant de la ligne = (prix au kilo + express au kilo) × poids facturé, arrondi à l'unité monétaire. `quantity`
+  compte alors les sacs ou les pièces (retrait partiel). `OrderItemDto` expose `weightKg`, `billedWeightKg` et
+  `lineTotal` ; calcul unique dans `LinePricing`.
 - Total = sous-total + express + livraison − remise − promotion − fidélité.
 - `PaidAmount` = somme des paiements − remboursements ; solde = `Total − PaidAmount`.
 - Statut de commande déduit des statuts des articles (Déposé → En traitement → Prêt → Partiellement retiré → Terminé).

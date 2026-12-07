@@ -117,7 +117,9 @@ public class OrderService
                     IsExpress = line.IsExpress,
                     Status = ItemStatus.Deposited,
                     DueDate = line.DueDate,
-                    Notes = line.Notes
+                    Notes = line.Notes,
+                    WeightKg = line.WeightKg,
+                    BilledWeightKg = line.BilledWeightKg
                 });
             }
 
@@ -853,6 +855,24 @@ public class OrderService
             decimal unitPrice = request.UnitPrice ?? price.Price;
             InputLimits.RequireAmountInRange(unitPrice, "Le prix unitaire");
 
+            // Catégorie au kilo : le poids pesé est obligatoire, la quantité compte les sacs ou les pièces.
+            decimal weightKg = 0, billedKg = 0;
+            if (category.PricingUnit == PricingUnit.Kilogram)
+            {
+                weightKg = Math.Round(request.WeightKg ?? 0, 2, MidpointRounding.AwayFromZero);
+                if (weightKg <= 0 || weightKg > LinePricing.MaxWeightKg)
+                {
+                    throw new ArgumentException(
+                        $"{category.Name} est facturé au kilo : indiquez le poids pesé (entre 0,01 et {LinePricing.MaxWeightKg:0} kg).");
+                }
+
+                billedKg = LinePricing.BillableWeight(weightKg, category.MinimumKg);
+            }
+            else if (request.WeightKg is > 0)
+            {
+                throw new ArgumentException($"{category.Name} est facturé à la pièce : le poids ne s'applique pas.");
+            }
+
             bool express = globalExpress || request.IsExpress;
             int days = express ? expressDays : (price.EstimatedDays > 0 ? price.EstimatedDays : defaultDays);
             DateTime dueDate = forcedDueDate?.Date ?? DateTime.Now.Date.AddDays(days);
@@ -870,11 +890,14 @@ public class OrderService
                 express,
                 dueDate,
                 request.Description?.Trim(),
-                request.Notes?.Trim()));
+                request.Notes?.Trim(),
+                weightKg,
+                billedKg));
         }
 
-        decimal subtotal = lines.Sum(l => l.UnitPrice * l.Quantity);
-        decimal expressTotal = lines.Sum(l => l.ExpressSupplement * l.Quantity);
+        decimal subtotal = lines.Sum(l => LinePricing.Base(l.UnitPrice, l.Quantity, l.BilledWeightKg));
+        decimal expressTotal = lines.Sum(l =>
+            LinePricing.Express(l.UnitPrice, l.ExpressSupplement, l.IsExpress, l.Quantity, l.BilledWeightKg));
         decimal safeDelivery = deliveryType == DeliveryType.HomeDelivery ? Math.Max(0, deliveryFee) : 0;
         decimal baseAmount = subtotal + expressTotal + safeDelivery;
 
@@ -958,7 +981,9 @@ public class OrderService
         bool IsExpress,
         DateTime DueDate,
         string? Description,
-        string? Notes);
+        string? Notes,
+        decimal WeightKg,
+        decimal BilledWeightKg);
 
     private sealed record QuoteComputation(
         List<LineData> Lines,

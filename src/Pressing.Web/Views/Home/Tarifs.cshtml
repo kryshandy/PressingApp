@@ -51,6 +51,10 @@
                     <div class="col-md-6 col-xl-4" data-tarif-card data-name="@c.Name.ToLowerInvariant()">
                         <article class="tarif-card">
                             <h2 class="tarif-title">@c.Name</h2>
+                            @if (c.IsPerKg)
+                            {
+                                <p class="tarif-unit"><small>Facturé au kilo@(c.MinimumKg > 0 ? " · minimum " + Pressing.Core.Services.LinePricing.Kg(c.MinimumKg) : "")</small></p>
+                            }
                             <ul class="tarif-lines">
                                 @foreach (var p in c.Prices.Where(p => p.IsActive).OrderBy(p => p.ServiceType))
                                 {
@@ -58,9 +62,9 @@
                                         <span class="tarif-ico">@Icons.Svg(Icons.ForService(p.ServiceType), size: 20)</span>
                                         <span class="tarif-label">
                                             @p.ServiceType.Label()
-                                            <small>@Delay(p.EstimatedDays)@(p.ExpressSupplement > 0 ? " · express +" + Fmt.Money(p.ExpressSupplement) : "")</small>
+                                            <small>@Delay(p.EstimatedDays)@(p.ExpressSupplement > 0 ? " · express +" + Fmt.Money(p.ExpressSupplement) + (c.IsPerKg ? "/kg" : "") : "")</small>
                                         </span>
-                                        <span class="tarif-price">@Fmt.Money(p.Price)</span>
+                                        <span class="tarif-price">@Fmt.Money(p.Price)@(c.IsPerKg ? " /kg" : "")</span>
                                     </li>
                                 }
                             </ul>

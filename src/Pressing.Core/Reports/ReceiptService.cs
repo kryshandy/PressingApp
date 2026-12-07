@@ -152,14 +152,23 @@ public class ReceiptService
                     {
                         c.Item().Text(label).FontSize(8).Bold();
                         c.Item().Text(service).FontSize(7).FontColor(Colors.Grey.Medium);
+                        if (item.IsWeighed)
+                        {
+                            string weighed = item.BilledWeightKg > item.WeightKg
+                                ? $"Pesé {Services.LinePricing.Kg(item.WeightKg)} · minimum facturé {Services.LinePricing.Kg(item.BilledWeightKg)}"
+                                : $"{item.Quantity} sac{(item.Quantity > 1 ? "s" : string.Empty)} / pièce{(item.Quantity > 1 ? "s" : string.Empty)}";
+                            c.Item().Text(weighed).FontSize(6.5f).FontColor(Colors.Grey.Darken1);
+                        }
                         if (item.Photos.Count > 0)
                         {
                             c.Item().Text($"{item.Photos.Count} photo{(item.Photos.Count > 1 ? "s" : string.Empty)} de l'état au dépôt")
                                 .FontSize(6.5f).Italic().FontColor(Colors.Grey.Darken1);
                         }
                     });
-                    table.Cell().BorderBottom(1).BorderColor("#e2e8f0").Padding(5).AlignCenter().Text(item.Quantity.ToString());
-                    table.Cell().BorderBottom(1).BorderColor("#e2e8f0").Padding(5).AlignRight().Text(Money(item.UnitPrice, shop.Currency));
+                    table.Cell().BorderBottom(1).BorderColor("#e2e8f0").Padding(5).AlignCenter()
+                        .Text(Services.LinePricing.QuantityText(item.Quantity, item.BilledWeightKg));
+                    table.Cell().BorderBottom(1).BorderColor("#e2e8f0").Padding(5).AlignRight()
+                        .Text(Money(item.UnitPrice, shop.Currency) + (item.IsWeighed ? "/kg" : string.Empty));
                     table.Cell().BorderBottom(1).BorderColor("#e2e8f0").Padding(5).AlignRight().Text(Money(item.LineTotal, shop.Currency)).Bold();
                 }
             });

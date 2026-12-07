@@ -205,7 +205,7 @@ public class EmailTemplateService
             rows.Append($"""
                 <tr>
                   <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0">{E(item.Category.Name)}<div style="font-size:11px;color:#94a3b8">{E(item.ServiceType.Label())}{ (item.IsExpress ? " · Express" : "") }</div></td>
-                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:center">{item.Quantity}</td>
+                  <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:center">{E(Services.LinePricing.QuantityText(item.Quantity, item.BilledWeightKg))}</td>
                   <td style="padding:10px 8px;border-bottom:1px solid #e2e8f0;text-align:right">{Money(item.LineTotal, currency)}</td>
                 </tr>
                 """);

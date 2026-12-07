@@ -135,8 +135,8 @@ public sealed class ItemRow : IPillRow
         Source = i;
         Article = i.CategoryName + (string.IsNullOrWhiteSpace(i.Description) ? string.Empty : " — " + i.Description);
         Service = i.ServiceLabel + (i.IsExpress ? " (express)" : string.Empty);
-        Quantity = i.Quantity.ToString();
-        UnitPrice = Fmt.Money(i.UnitPrice + (i.IsExpress ? i.ExpressSupplement : 0));
+        Quantity = i.QuantityText;
+        UnitPrice = Fmt.Money(i.UnitPrice + (i.IsExpress ? i.ExpressSupplement : 0)) + (i.IsWeighed ? " /kg" : string.Empty);
         Total = Fmt.Money(i.LineTotal);
         Due = i.DueDate.HasValue ? Fmt.Date(i.DueDate.Value) : "—";
         PickedUp = i.PickedUpQuantity > 0 ? $"{i.PickedUpQuantity} / {i.Quantity}" : "—";

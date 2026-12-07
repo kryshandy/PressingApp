@@ -96,9 +96,17 @@ public static class EscPosReceiptBuilder
 
         foreach (OrderItem item in order.Items.Where(i => i.Status != ItemStatus.Cancelled).OrderBy(i => i.Id))
         {
-            w.Columns($"{item.Quantity} x {item.Category.Name}", Money(item.LineTotal, currency));
             string unit = Money(item.UnitPrice + (item.IsExpress ? item.ExpressSupplement : 0m), currency);
-            w.Line($"    {item.ServiceType.Label()}{(item.IsExpress ? " (express)" : string.Empty)} - {unit}/pièce");
+            if (item.IsWeighed)
+            {
+                w.Columns($"{Services.LinePricing.Kg(item.BilledWeightKg)} {item.Category.Name}", Money(item.LineTotal, currency));
+                w.Line($"    {item.ServiceType.Label()}{(item.IsExpress ? " (express)" : string.Empty)} - {unit}/kg - {item.Quantity} sac(s)");
+            }
+            else
+            {
+                w.Columns($"{item.Quantity} x {item.Category.Name}", Money(item.LineTotal, currency));
+                w.Line($"    {item.ServiceType.Label()}{(item.IsExpress ? " (express)" : string.Empty)} - {unit}/pièce");
+            }
         }
 
         w.Separator('-');

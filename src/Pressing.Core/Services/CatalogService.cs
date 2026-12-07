@@ -62,6 +62,7 @@ public class CatalogService
             SortOrder = request.SortOrder,
             CreatedAt = DateTime.Now
         };
+        ApplyPricingUnit(category, request.PricingUnit, request.MinimumKg);
 
         ApplyPrices(category, request.Prices);
         _db.Categories.Add(category);
@@ -94,11 +95,29 @@ public class CatalogService
         category.Icon = string.IsNullOrWhiteSpace(request.Icon) ? category.Icon : request.Icon;
         category.SortOrder = request.SortOrder;
         category.IsActive = request.IsActive;
+        ApplyPricingUnit(category, request.PricingUnit ?? category.PricingUnit, request.MinimumKg ?? category.MinimumKg);
         ApplyPrices(category, request.Prices);
 
         await _db.SaveChangesAsync(ct);
         await _audit.LogAsync(user, "update", nameof(Category), category.Id.ToString(), category.Name, ct: ct);
         return category.ToDto();
+    }
+
+    /// <summary>Mode de facturation : un poids minimum n'a de sens que pour une catégorie au kilo.</summary>
+    private static void ApplyPricingUnit(Category category, PricingUnit unit, decimal minimumKg)
+    {
+        if (!Enum.IsDefined(unit))
+        {
+            throw new ArgumentException("Mode de facturation inconnu.");
+        }
+
+        if (minimumKg < 0 || minimumKg > LinePricing.MaxMinimumKg)
+        {
+            throw new ArgumentException($"Le poids minimum doit être compris entre 0 et {LinePricing.MaxMinimumKg:0} kg.");
+        }
+
+        category.PricingUnit = unit;
+        category.MinimumKg = unit == PricingUnit.Kilogram ? Math.Round(minimumKg, 2, MidpointRounding.AwayFromZero) : 0;
     }
 
     private static void ApplyPrices(Category category, IReadOnlyList<UpdateCategoryPriceRequest> prices)

@@ -17,6 +17,12 @@ public class Category
 
     public bool IsActive { get; set; } = true;
 
+    /// <summary>Facturation à la pièce (défaut) ou au kilo : les prix des services sont alors des prix au kilo.</summary>
+    public PricingUnit PricingUnit { get; set; } = PricingUnit.Piece;
+
+    /// <summary>Poids minimum facturé (kg) pour une catégorie au kilo ; 0 = pas de minimum.</summary>
+    public decimal MinimumKg { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
     public ICollection<CategoryPrice> Prices { get; set; } = new List<CategoryPrice>();

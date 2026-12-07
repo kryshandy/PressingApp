@@ -85,6 +85,7 @@ public DbSet<ComplaintHistory> ComplaintHistories => Set<ComplaintHistory>();
                 .HasForeignKey(p => p.CategoryId)
                 .OnDelete(DeleteBehavior.Cascade);
             entity.Property(c => c.Name).HasMaxLength(100).IsRequired();
+            entity.Property(c => c.PricingUnit).HasConversion<string>().HasMaxLength(20);
         });
 
         modelBuilder.Entity<CategoryPrice>(entity =>
