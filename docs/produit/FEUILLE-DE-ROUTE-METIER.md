@@ -35,11 +35,11 @@ Effort : S ≈ 1–3 jours, M ≈ 1–2 semaines, L ≈ 3–6 semaines (une pers
 
 | # | Fonction | Pourquoi | Édition | Effort |
 | --- | --- | --- | --- | --- |
-| 1 | **Tarification au kilo** (linge de maison, « machine ») | Très courant en Afrique ; aujourd'hui seulement à la pièce | Toutes | M |
-| 2 | **Comptes entreprises** (hôtels, restaurants, cliniques) : remise négociée, dépôts sur compte, **facture mensuelle groupée** | Clients à fort volume, paiement à 30 jours | Pro | M |
+| 1 | ✅ **Tarification au kilo** (linge de maison, « machine ») : **livré** (prix au kilo, poids minimum, pesée au dépôt) | Très courant en Afrique | Toutes | M |
+| 2 | ✅ **Comptes entreprises** (hôtels, restaurants, cliniques) : remise négociée, dépôts sur compte, **facture mensuelle groupée** : **livré** | Clients à fort volume, paiement à 30 jours | Pro | M |
 | 3 | **Réclamations et incidents** (article abîmé, perdu, retard) : déclaration, photos, décision, geste commercial | Protège la réputation, trace les litiges | Toutes | S |
 | 4 | **Tournées de collecte et livraison** : créneaux, livreur assigné, preuve de livraison (signature/photo), frais par zone | La livraison est le premier argument des pressings qui grandissent | Pro | L |
-| 5 | **Forfaits et abonnements prépayés** (ex. 20 chemises/mois, carnet de 10 costumes) avec solde client | Trésorerie d'avance, fidélisation | Pro | M |
+| 5 | ✅ **Forfaits et abonnements prépayés** (ex. carnet de 10 costumes) avec solde client : **livré** (porte-monnaie + forfaits) | Trésorerie d'avance, fidélisation | Pro | M |
 
 ### Priorité 2 : pilotage et croissance
 
