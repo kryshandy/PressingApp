@@ -1,3 +1,4 @@
+﻿using Pressing.Core.Entities.Complaints;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Pressing.Core.Entities;
@@ -29,6 +30,8 @@ public class PressingDbContext : DbContext
     public DbSet<ReminderLog> ReminderLogs => Set<ReminderLog>();
     public DbSet<CashClosing> CashClosings => Set<CashClosing>();
     public DbSet<Feedback> Feedbacks => Set<Feedback>();
+    public DbSet<Complaint> Complaints => Set<Complaint>();
+public DbSet<ComplaintHistory> ComplaintHistories => Set<ComplaintHistory>();
     public DbSet<OnlinePayment> OnlinePayments => Set<OnlinePayment>();
     public DbSet<ItemPhoto> ItemPhotos => Set<ItemPhoto>();
     public DbSet<Expense> Expenses => Set<Expense>();
@@ -220,9 +223,31 @@ public class PressingDbContext : DbContext
             entity.HasIndex(r => r.SentAt);
         });
 
-        modelBuilder.Entity<Feedback>(entity =>
+        modelBuilder.Entity<Complaint>(entity =>
+{
+    entity.Property(c => c.Type).HasConversion<string>().HasMaxLength(30);
+    entity.Property(c => c.Status).HasConversion<string>().HasMaxLength(30);
+    entity.Property(c => c.Description).HasMaxLength(2000);
+    entity.Property(c => c.Resolution).HasMaxLength(2000);
+    entity.HasIndex(c => new { c.Status, c.CreatedAt });
+    entity.HasIndex(c => c.OrderId);
+    entity.HasIndex(c => c.AssignedStaffId);
+    entity.HasOne(c => c.Order).WithMany().HasForeignKey(c => c.OrderId).OnDelete(DeleteBehavior.Restrict);
+    entity.HasOne(c => c.OrderItem).WithMany().HasForeignKey(c => c.OrderItemId).OnDelete(DeleteBehavior.Restrict);
+    entity.HasOne(c => c.AssignedStaff).WithMany().HasForeignKey(c => c.AssignedStaffId).OnDelete(DeleteBehavior.SetNull);
+    entity.HasOne(c => c.CreatedByStaff).WithMany().HasForeignKey(c => c.CreatedByStaffId).OnDelete(DeleteBehavior.SetNull);
+});
+
+modelBuilder.Entity<ComplaintHistory>(entity =>
+{
+    entity.HasIndex(h => new { h.ComplaintId, h.CreatedAt });
+    entity.Property(h => h.Comment).HasMaxLength(1000);
+    entity.HasOne(h => h.Complaint).WithMany(c => c.History).HasForeignKey(h => h.ComplaintId).OnDelete(DeleteBehavior.Cascade);
+    entity.HasOne(h => h.StaffUser).WithMany().HasForeignKey(h => h.StaffUserId).OnDelete(DeleteBehavior.SetNull);
+});
+modelBuilder.Entity<Feedback>(entity =>
         {
-            // Une seule réponse par commande.
+            // Une seule rÃ©ponse par commande.
             entity.HasIndex(f => f.OrderId).IsUnique();
             entity.HasIndex(f => f.CreatedAt);
             entity.HasOne(f => f.Order)
@@ -244,7 +269,7 @@ public class PressingDbContext : DbContext
         modelBuilder.Entity<CashClosing>(entity =>
         {
             entity.Property(c => c.Status).HasConversion<string>().HasDefaultValue(CashClosingStatus.Draft);
-            // Une seule clôture validée par jour de caisse (les brouillons ne sont pas concernés).
+            // Une seule clÃ´ture validÃ©e par jour de caisse (les brouillons ne sont pas concernÃ©s).
             entity.HasIndex(c => c.BusinessDate)
                 .IsUnique()
                 .HasDatabaseName("IX_CashClosings_BusinessDate_Validated")
@@ -303,3 +328,4 @@ public class PressingDbContext : DbContext
         });
     }
 }
+

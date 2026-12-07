@@ -190,3 +190,19 @@ public record TrackingDto(
     string ShopPhone,
     string? ShopAddress,
     IReadOnlyList<TrackingItemDto> Items);
+
+public record UnclaimedItemDto(
+    int OrderId,
+    string TicketNumber,
+    string ClientName,
+    string ClientPhone,
+    int OrderItemId,
+    string CategoryName,
+    string? Description,
+    ServiceType ServiceType,
+    ItemStatus Status,
+    DateTime DueDate,
+    int DaysOverdue,
+    int Quantity,
+    int PickedUpQuantity,
+    int RemainingQuantity);

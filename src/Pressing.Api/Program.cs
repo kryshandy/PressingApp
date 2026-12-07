@@ -86,6 +86,7 @@ builder.Services.AddPrintingServices();
 builder.Services.AddScoped<EmailTemplateService>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<ComplaintService>();
 builder.Services.AddScoped<StaffAuthService>();
 builder.Services.AddScoped<CustomerAuthService>();
 builder.Services.AddScoped<StaffService>();
@@ -256,6 +257,7 @@ app.MapRemindersEndpoints();
 app.MapAuthEndpoints();
 app.MapStaffSecurityEndpoints();
 app.MapFeedbackEndpoints();
+app.MapComplaintEndpoints();
 app.MapClientEndpoints();
 app.MapCatalogEndpoints();
 app.MapOrderEndpoints();
@@ -317,3 +319,4 @@ static EmailOptions BuildEmailOptions(IConfiguration configuration)
 }
 
 public partial class Program;
+

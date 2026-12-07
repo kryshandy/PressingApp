@@ -137,6 +137,23 @@ révocation (`consentRevokedAt`). Un canal exige le numéro WhatsApp ou l'e-mail
 | POST | `/api/orders/{id}/receipt/email` | StaffOnly | | `MessageResponse` |
 | GET | `/api/payments` | StaffOnly | `?from&to&method&search&page=1&pageSize=50` | `PagedResult<PaymentDto>` (caisse) |
 
+## Gestion des réclamations (personnel)
+
+Toutes les routes nécessitent la politique `StaffOnly`.
+
+| Méthode | Route | Corps / query | Réponse |
+| --- | --- | --- | --- |
+| GET | `/api/complaints` | `?status&orderId` | `ComplaintDto[]` |
+| GET | `/api/complaints/{id}` | | `ComplaintDto` avec historique ; 404 si absent |
+| POST | `/api/complaints` | `CreateComplaintRequest` | `201 ComplaintDto` |
+| PUT | `/api/complaints/{id}` | `UpdateComplaintRequest` | `ComplaintDto` mis à jour |
+
+Une réclamation est liée à une commande et peut cibler un article précis.
+Son historique conserve les changements de statut, les commentaires et le personnel intervenant.
+
+Types : `Stain`, `Damaged`, `Lost`, `Late`, `MissingItem`, `Other`.
+Statuts : `New`, `InProgress`, `Resolved`, `Rejected`.
+Une résolution est obligatoire pour passer au statut `Resolved`.
 ## Espace client (portail)
 
 | Méthode | Route | Politique | Corps | Réponse |
