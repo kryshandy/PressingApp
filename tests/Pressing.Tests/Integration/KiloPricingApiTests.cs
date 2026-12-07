@@ -98,7 +98,7 @@ public class KiloPricingApiTests
     }
 
     [Theory]
-    [InlineData(1000, 1, 2.345, 2345)]   // arrondi du poids au centième : 2,35 kg
+    [InlineData(1000, 1, 2.345, 2350)]   // poids arrondi au centième : 2,35 kg × 1 000 = 2 350
     [InlineData(750, 1, 1.33, 998)]      // arrondi du montant à l'unité monétaire
     [InlineData(1500, 3, 0, 4500)]       // à la pièce
     public void Calcul_d_une_ligne(double unit, int quantity, double measuredKg, double expected)
