@@ -74,6 +74,12 @@ public sealed class NewOrderView : BaseView
     private int _quoteVersion;
     private bool _dueTouched;
     private bool _settingDue;
+
+    // Date de retrait conseillée (délai du catalogue + charge de l'atelier) : calculée par l'API après chaque changement.
+    private WorkshopDueDateSuggestionDto? _dueSuggestion;
+    private int _dueVersion;
+    private bool _dueStale;
+    private bool _dueFromSuggestion;
     private bool _loaded;
     private LineVm? _editing;
 
@@ -102,6 +108,13 @@ public sealed class NewOrderView : BaseView
     // ---- Options -------------------------------------------------------------------------
     private readonly ToggleBox _globalExpress = new() { Text = "Dépôt express (tous les articles)" };
     private readonly DateBox _due = new();
+    private readonly TextLabel _dueHint = new() { Wrap = true, Font = Theme.F(9f), ForeColor = Theme.TextMuted };
+    private readonly FlatButton _applyDue = new()
+    {
+        Text = "Appliquer la date conseillée", Kind = ButtonKind.Secondary, IconGlyph = Icons.Refresh, AutoSize = false,
+        Visible = false, AccessibleName = "Appliquer la date conseillée",
+        AccessibleDescription = "Remplace la date de retrait par la date conseillée selon le délai et la charge de l'atelier"
+    };
     private readonly SelectBox _delivery = new();
     private readonly InputBox _address = new() { PlaceholderText = "Adresse de livraison" };
     private readonly InputBox _fee = new() { Suffix = "FCFA", TextAlign = HorizontalAlignment.Right, SelectAllOnFocus = true, Text = "0" };
@@ -123,6 +136,7 @@ public sealed class NewOrderView : BaseView
     private InlineField _feeField = null!;
     private InlineField _pointsField = null!;
     private readonly System.Windows.Forms.Timer _quoteTimer = new() { Interval = 300 };
+    private readonly System.Windows.Forms.Timer _dueTimer = new() { Interval = 400 };
 
     // ---- Récapitulatif -------------------------------------------------------------------
     private Label _sumSubtotal = null!;
@@ -316,6 +330,8 @@ public sealed class NewOrderView : BaseView
         VStack recap = new VStack(12)
             .Add(_globalExpress)
             .Add(new InlineField("Retrait prévu le", _due))
+            .Add(_dueHint)
+            .Add(_applyDue, StackSize.Fixed, 36)
             .Add(new InlineField("Livraison", _delivery))
             .Add(_addressField)
             .Add(_feeField)
@@ -539,7 +555,22 @@ public sealed class NewOrderView : BaseView
 
         // Options -> nouveau devis
         _globalExpress.CheckedChanged += (_, _) => { RefreshLinesGrid(); UpdateDueEstimate(); ScheduleQuote(); };
-        _due.ValueChanged += (_, _) => { if (!_settingDue) _dueTouched = true; };
+        _due.ValueChanged += (_, _) =>
+        {
+            if (!_settingDue)
+            {
+                _dueTouched = true;
+                _dueFromSuggestion = false;
+            }
+
+            ShowDueHint();
+        };
+        _applyDue.Click += (_, _) => ApplyDueSuggestion();
+        _dueTimer.Tick += async (_, _) =>
+        {
+            _dueTimer.Stop();
+            await RequestDueSuggestionAsync();
+        };
         _delivery.SelectedIndexChanged += (_, _) => { SetDeliveryUi(); ScheduleQuote(); };
         _fee.TextChanged += (_, _) => ScheduleQuote();
         _discount.TextChanged += (_, _) => ScheduleQuote();
@@ -583,6 +614,7 @@ public sealed class NewOrderView : BaseView
         {
             _clientDebounce.Dispose();
             _quoteTimer.Dispose();
+            _dueTimer.Dispose();
         }
 
         base.Dispose(disposing);
@@ -883,17 +915,161 @@ public sealed class NewOrderView : BaseView
         }
     }
 
+    /// <summary>Planifie un nouveau calcul de la date conseillée (temporisé : une saisie rapide n'envoie qu'un appel).</summary>
     private void UpdateDueEstimate()
     {
-        if (_dueTouched || _lines.Count == 0)
+        if (!Alive)
         {
             return;
         }
 
+        _dueTimer.Stop();
+        if (_lines.Count == 0)
+        {
+            _dueVersion++;
+            _dueStale = false;
+            _dueSuggestion = null;
+            _dueFromSuggestion = false;
+            ShowDueHint();
+            return;
+        }
+
+        _dueStale = true;
+        _dueTimer.Start();
+    }
+
+    /// <summary>
+    /// Lignes envoyées à l'API : si tout le dépôt est express, toutes les lignes (délai express, charge ignorée) ;
+    /// sinon seules les lignes non express, car ce sont elles qui fixent le délai et pèsent sur la charge.
+    /// </summary>
+    private (List<WorkshopSuggestLineRequest> Items, bool Express) BuildSuggestionRequest()
+    {
+        bool allExpress = _globalExpress.Checked || _lines.All(l => l.Express);
+        IEnumerable<LineVm> source = allExpress ? _lines : _lines.Where(l => !l.Express);
+        List<WorkshopSuggestLineRequest> items = source
+            .GroupBy(l => (l.Category.Id, l.Service))
+            .Select(g => new WorkshopSuggestLineRequest(g.Key.Id, g.Key.Service, g.Sum(l => l.Quantity)))
+            .ToList();
+        return (items, allExpress);
+    }
+
+    private async Task RequestDueSuggestionAsync()
+    {
+        int version = ++_dueVersion;
+        if (_lines.Count == 0)
+        {
+            _dueStale = false;
+            return;
+        }
+
+        (List<WorkshopSuggestLineRequest> items, bool express) = BuildSuggestionRequest();
+        WorkshopDueDateSuggestionDto? suggestion = null;
+        string? error = null;
+        try
+        {
+            suggestion = await Api.SuggestDueDateAsync(items, express);
+        }
+        catch (ApiException ex) when (!ex.IsUnauthorized)
+        {
+            error = ex.Message;
+        }
+
+        if (!Alive || version != _dueVersion)
+        {
+            return;
+        }
+
+        _dueStale = false;
+        _dueSuggestion = suggestion;
+        if (suggestion is null)
+        {
+            // Repli : estimation locale selon le seul délai du catalogue ; le serveur recalculera la date à l'enregistrement.
+            _dueFromSuggestion = false;
+            if (!_dueTouched)
+            {
+                SetDueValue(LocalDueEstimate());
+            }
+
+            ShowDueHint(error is null ? null : "Date conseillée indisponible : " + error);
+            return;
+        }
+
+        if (!_dueTouched)
+        {
+            SetDueValue(suggestion.SuggestedDate);
+            _dueFromSuggestion = true;
+        }
+
+        ShowDueHint();
+    }
+
+    /// <summary>Estimation de repli (sans la charge de l'atelier) : aujourd'hui + délai le plus long du dépôt.</summary>
+    private DateTime LocalDueEstimate()
+    {
         int days = _lines.Max(l => (l.Express || _globalExpress.Checked) ? 1 : (l.Grid?.EstimatedDays > 0 ? l.Grid.EstimatedDays : 3));
+        return DateTime.Today.AddDays(days);
+    }
+
+    private void SetDueValue(DateTime value)
+    {
         _settingDue = true;
-        _due.Value = DateTime.Today.AddDays(days);
+        _due.Value = value;
         _settingDue = false;
+    }
+
+    /// <summary>Le caissier revient à la date conseillée : le mode automatique reprend (elle suivra les prochaines modifications).</summary>
+    private void ApplyDueSuggestion()
+    {
+        if (_dueSuggestion is not { } suggestion)
+        {
+            return;
+        }
+
+        _dueTouched = false;
+        _dueFromSuggestion = true;
+        SetDueValue(suggestion.SuggestedDate);
+        ShowDueHint();
+    }
+
+    /// <summary>Explication sous la date (charge, jours complets) ; bouton si la date saisie diffère de la conseillée.</summary>
+    private void ShowDueHint(string? overrideText = null)
+    {
+        _applyDue.Visible = false;
+        if (_lines.Count == 0)
+        {
+            _dueHint.Text = string.Empty;
+            this.RequestPageLayout();
+            return;
+        }
+
+        if (overrideText is not null)
+        {
+            _dueHint.Text = overrideText;
+            _dueHint.ForeColor = Theme.TextMuted;
+        }
+        else if (_dueSuggestion is not { } s)
+        {
+            _dueHint.Text = _dueStale ? "Calcul de la date conseillée…" : string.Empty;
+            _dueHint.ForeColor = Theme.TextMuted;
+        }
+        else if (!s.CapacityRespected)
+        {
+            _dueHint.Text = "Atelier saturé : " + s.Explanation;
+            _dueHint.ForeColor = Theme.Amber;
+        }
+        else if (_due.Value.Date < s.EarliestDate.Date)
+        {
+            _dueHint.Text = $"Date plus courte que le délai du catalogue ({Fmt.Date(s.EarliestDate)}). Conseillée : {Fmt.Date(s.SuggestedDate)}.";
+            _dueHint.ForeColor = Theme.Amber;
+        }
+        else
+        {
+            _dueHint.Text = (_dueTouched && _due.Value.Date != s.SuggestedDate.Date ? "Conseillée : " : "Date conseillée — ") + s.Explanation;
+            _dueHint.ForeColor = s.SkippedDays > 0 ? Theme.Amber : Theme.TextMuted;
+        }
+
+        _applyDue.Visible = _dueSuggestion is { } sg && _dueTouched && _due.Value.Date != sg.SuggestedDate.Date;
+        this.RequestPageLayout();
     }
 
     // ==== Options ==========================================================================
@@ -1090,11 +1266,22 @@ public sealed class NewOrderView : BaseView
             return;
         }
 
+        // Le calcul de la date conseillée est temporisé : on le termine avant d'enregistrer, pour ne pas envoyer une date périmée.
+        if (!_dueTouched && _dueStale)
+        {
+            _dueTimer.Stop();
+            await RequestDueSuggestionAsync();
+            if (!Alive)
+            {
+                return;
+            }
+        }
+
         CreateOrderRequest request = new(
             _client.Id,
             BuildItems(),
             _globalExpress.Checked,
-            _dueTouched ? _due.Value : null,
+            (_dueTouched || _dueFromSuggestion) ? _due.Value : null,
             delivery,
             delivery == DeliveryType.HomeDelivery ? _address.Text.Trim() : null,
             delivery == DeliveryType.HomeDelivery ? _fee.AmountValue : 0,
@@ -1287,6 +1474,13 @@ public sealed class NewOrderView : BaseView
         _editing = null;
         _quote = null;
         _dueTouched = false;
+        _dueTimer.Stop();
+        _dueVersion++;
+        _dueStale = false;
+        _dueSuggestion = null;
+        _dueFromSuggestion = false;
+        _dueHint.Text = string.Empty;
+        _applyDue.Visible = false;
         _clientChip.Visible = false;
         _clientSearchRow.Visible = true;
         _clientResults.Visible = false;
