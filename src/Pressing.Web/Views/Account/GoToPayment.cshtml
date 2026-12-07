@@ -1,0 +1,15 @@
+@model string
+@{
+    Layout = "_AccountLayout";
+    ViewData["Title"] = "Redirection vers le paiement";
+    ViewData["Section"] = "orders";
+}
+
+<section class="panel pay-result">
+    <span class="pay-icon" aria-hidden="true">@Icons.Svg("wallet", size: 30)</span>
+    <h1 class="display-2">Redirection vers le paiement…</h1>
+    <p class="muted">Vous allez être redirigé vers la page de paiement sécurisée. Si rien ne se passe, utilisez le bouton ci-dessous.</p>
+    <div class="form-actions">
+        <a class="btn btn-brass" href="@Model" rel="noopener">@Icons.Svg("arrow-right", size: 18)Ouvrir la page de paiement</a>
+    </div>
+</section>

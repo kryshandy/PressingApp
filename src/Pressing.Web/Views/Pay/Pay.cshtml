@@ -1,0 +1,63 @@
+@model PayLinkViewModel
+@{
+    ViewData["Title"] = "Payer le solde";
+    ViewData["BodyClass"] = "auth-page";
+    var info = Model.Info;
+}
+
+<section class="auth">
+    <div class="container">
+        <div class="auth-card auth-card-single">
+            <div class="auth-form">
+                <p class="eyebrow">Paiement du solde</p>
+                @if (info is null)
+                {
+                    <h1 class="display-3">Lien invalide</h1>
+                    <div class="flash flash-error" role="alert">@Icons.Svg("alert", size: 20)<p>Ce lien de paiement est invalide ou a expiré. Demandez un nouveau reçu au pressing ou connectez-vous à votre espace client.</p></div>
+                    <a class="btn btn-ink" href="/compte/connexion">Mon espace client</a>
+                }
+                else
+                {
+                    <h1 class="display-3">Commande @info.TicketNumber</h1>
+                    @if (!info.CanPay)
+                    {
+                        <div class="flash flash-info" role="status">@Icons.Svg("check", size: 20)<p>@info.Message</p></div>
+                        <a class="btn btn-ink" href="/">Retour à l'accueil</a>
+                    }
+                    else
+                    {
+                        <p class="pay-amount" data-testid="pay-balance">@Fmt.Money(info.Balance)</p>
+                        <p class="muted">Solde à payer pour cette commande.</p>
+                        @if (!string.IsNullOrWhiteSpace(Model.Error))
+                        {
+                            <div class="flash flash-error" role="alert" tabindex="-1" data-focus-on-load>@Icons.Svg("alert", size: 20)<p>@Model.Error</p></div>
+                        }
+                        <form method="post" action="/payer/@Model.Token" class="pay-online">
+                            @Html.AntiForgeryToken()
+                            @if (info.Providers.Count > 1)
+                            {
+                                <fieldset class="pay-providers">
+                                    <legend>Choisissez comment payer</legend>
+                                    @for (int i = 0; i < info.Providers.Count; i++)
+                                    {
+                                        var c = info.Providers[i];
+                                        <label class="pay-provider">
+                                            <input type="radio" name="provider" value="@c.Id" checked="@(i == 0)" />
+                                            <span><strong>@c.Label</strong><small>@c.Description</small></span>
+                                        </label>
+                                    }
+                                </fieldset>
+                            }
+                            else if (info.Providers.Count == 1)
+                            {
+                                <input type="hidden" name="provider" value="@info.Providers[0].Id" />
+                            }
+                            <button type="submit" class="btn btn-brass btn-block">@Icons.Svg("wallet", size: 18)Payer le solde en ligne</button>
+                            <p class="muted pay-online-note">@(Model.Simulated ? "Mode démonstration : aucun argent réel n'est débité." : "Vous serez redirigé vers la page de paiement sécurisée de notre partenaire.")</p>
+                        </form>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</section>

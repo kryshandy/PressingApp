@@ -1,0 +1,45 @@
+@using Pressing.Core.Entities
+@model PaymentReturnViewModel
+@{
+    Layout = "_AccountLayout";
+    var p = Model.Payment;
+    ViewData["Title"] = "Paiement en ligne";
+    ViewData["Section"] = "orders";
+    bool paid = p.Status == OnlinePaymentStatus.Completed;
+    bool waiting = !p.IsFinal;
+    string cls = paid ? "is-ok" : waiting ? "" : "is-fail";
+}
+
+<a class="back-link" href="/compte/commandes/@p.OrderId">@Icons.Svg("arrow-left", size: 18)Retour à la commande @p.TicketNumber</a>
+
+<section class="panel pay-result @cls" aria-live="polite">
+    @if (paid)
+    {
+        <span class="pay-icon" aria-hidden="true">@Icons.Svg("check", size: 30)</span>
+        <h1 class="display-2">Paiement reçu, merci !</h1>
+        <p class="pay-amount">@Fmt.Money(p.Amount)</p>
+        <p class="muted">Votre règlement de la commande @p.TicketNumber a bien été enregistré@(Model.Order is { Balance: <= 0 } ? " : la commande est soldée." : ".")</p>
+    }
+    else if (waiting)
+    {
+        <span class="pay-icon" aria-hidden="true">@Icons.Svg("clock", size: 30)</span>
+        <h1 class="display-2">@(p.NeedsManualConfirmation ? "En attente de confirmation par le pressing" : "Paiement en attente")</h1>
+        <p class="pay-amount">@Fmt.Money(p.Amount)</p>
+        <p class="muted">@(p.NeedsManualConfirmation ? "Votre paiement par lien SasPay sera confirmé par notre équipe dès qu'il sera constaté. Indiquez le ticket " + p.TicketNumber + " sur la page SasPay." : "Nous attendons la confirmation de votre opérateur. Cette page se met à jour toute seule ; vous pouvez aussi la recharger.")</p>
+        @if (!string.IsNullOrWhiteSpace(p.PayUrl) && !Model.Simulated)
+        {
+            <div class="form-actions"><a class="btn btn-ink" href="/compte/paiements/@p.Id/payer">Reprendre le paiement</a></div>
+        }
+    }
+    else
+    {
+        <span class="pay-icon" aria-hidden="true">@Icons.Svg("alert", size: 30)</span>
+        <h1 class="display-2">@(p.Status == OnlinePaymentStatus.Cancelled ? "Paiement annulé" : p.Status == OnlinePaymentStatus.AmountMismatch ? "Montant insuffisant" : "Le paiement n'a pas abouti")</h1>
+        <p class="pay-amount">@Fmt.Money(p.Amount)</p>
+        <p class="muted">@(string.IsNullOrWhiteSpace(p.FailureReason) ? "Aucun montant n'a été débité." : p.FailureReason)</p>
+        <div class="form-actions">
+            <a class="btn btn-ink" href="/compte/commandes/@p.OrderId">Réessayer depuis la commande</a>
+        </div>
+    }
+    <p class="muted"><small>Référence : @p.InvoiceId@(Model.Simulated ? " · mode démonstration" : "")</small></p>
+</section>

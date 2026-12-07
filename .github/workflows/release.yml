@@ -1,0 +1,97 @@
+name: Release
+
+# Publication d'une version : poussez une étiquette « v<version> » (ex. v3.1.0) identique à <Version> de
+# Directory.Build.props. GitHub construit alors le setup (clé d'activation obligatoire) sur une machine Windows neuve,
+# vérifie le code, puis crée la Release avec le setup et son empreinte SHA-256.
+# Le zip portable n'est PAS publié : il permettrait de lancer l'application sans passer par la clé d'activation.
+# Aucun secret n'est nécessaire : le dépôt ne contient ni .env, ni licence, ni clé privée.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Étiquette existante à publier (ex. v3.1.0)"
+        required: true
+
+permissions:
+  contents: write   # créer la Release et y déposer les fichiers
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # L'étiquette doit correspondre à la version compilée (sinon le setup porterait un autre numéro).
+      - name: Contrôle de la version
+        shell: powershell
+        run: |
+          [xml]$props = Get-Content Directory.Build.props
+          $version = $props.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if ("v$version" -ne $env:TAG) { throw "L'étiquette $env:TAG ne correspond pas à la version $version de Directory.Build.props." }
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Contrôle d'encodage
+        shell: powershell
+        run: ./scripts/check-encoding.ps1
+
+      - name: Compilation (avertissements = erreurs)
+        run: dotnet build PressingApp.sln -c Release -warnaserror
+
+      # Les tests de bout en bout et l'autotest tournent dans la CI de chaque push ; ici, les tests unitaires et
+      # d'intégration garantissent que la version publiée est saine.
+      - name: Tests
+        run: dotnet test PressingApp.sln --no-build -c Release --filter "FullyQualifiedName!~Pressing.E2E"
+
+      - name: Inno Setup
+        shell: powershell
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          if (-not (Test-Path $iscc)) { throw "Inno Setup n'a pas pu être installé." }
+
+      - name: Construction du setup
+        shell: powershell
+        run: ./scripts/publish.ps1 -SansTests -SansZip -Installeur
+
+      - name: Empreinte SHA-256
+        shell: powershell
+        run: |
+          $setup = Get-Item "dist/$env:VERSION/PressingEclat-Setup-$env:VERSION.exe"
+          $hash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $($setup.Name)" | Out-File -FilePath "dist/$env:VERSION/SHA256SUMS.txt" -Encoding ascii
+          Get-Content "dist/$env:VERSION/SHA256SUMS.txt"
+
+      - name: Création de la Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Pressing Éclat ${{ env.VERSION }}
+          generate_release_notes: true
+          body: |
+            ## Installation
+
+            1. Téléchargez **PressingEclat-Setup-${{ env.VERSION }}.exe** (Windows 10/11, 64 bits ; tout est inclus).
+            2. Lancez-le sur l'ordinateur **serveur** du pressing, puis sur les postes de caisse.
+            3. Une **clé d'activation officielle** est demandée (clé d'essai de 30 jours ou licence achetée) : le setup
+               affiche le code d'installation à transmettre à votre revendeur.
+
+            Guide complet : [docs/GUIDE-LANCEMENT.md](https://github.com/${{ github.repository }}/blob/${{ env.TAG }}/docs/GUIDE-LANCEMENT.md).
+            Mise à jour : relancez le setup ; la configuration, la licence et les données sont conservées.
+
+            Vérification de l'intégrité : `Get-FileHash PressingEclat-Setup-${{ env.VERSION }}.exe -Algorithm SHA256`
+            doit donner la valeur de **SHA256SUMS.txt**.
+          files: |
+            dist/${{ env.VERSION }}/PressingEclat-Setup-${{ env.VERSION }}.exe
+            dist/${{ env.VERSION }}/SHA256SUMS.txt
+          fail_on_unmatched_files: true

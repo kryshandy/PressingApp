@@ -1,0 +1,51 @@
+# Build
+bin/
+obj/
+artifacts/
+publish/
+dist/
+TestResults/
+*.user
+*.suo
+.vs/
+.idea/
+
+# Runtime data
+/data/
+/logs/
+/backups/
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# Assistant IA local : enregistrements réels et jeu annoté (jamais versionnés)
+/tools/assistant/eval/dataset.jsonl
+/tools/assistant/eval/audio/
+
+# Banc vocal TTS : audio généré localement, non versionné
+/tools/assistant/eval/audio-tts/
+
+# Secrets / environment
+.env
+.env.local
+.env.*.local
+!.env.example
+appsettings.Local.json
+jwt.key
+
+# OS
+Thumbs.db
+.DS_Store
+
+run/
+dataprotection-keys/
+
+# Photos des articles (données des clients, jamais dans le dépôt)
+Photos/
+/photos/
+
+# Clés privées de licence : JAMAIS dans le dépôt
+*.pem
+*.lic
+!tests/**/*.lic
