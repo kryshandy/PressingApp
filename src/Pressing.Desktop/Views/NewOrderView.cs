@@ -748,6 +748,7 @@ public sealed class NewOrderView : BaseView
         _client = client;
         _clientName.Text = client.FullName;
         _clientMeta.Text = $"{client.Phone} · {client.LoyaltyPoints} point(s) de fidélité" +
+                           (client.WalletBalance > 0 ? $" · porte-monnaie {Fmt.Money(client.WalletBalance)}" : string.Empty) +
                            (client.Balance > 0 ? $" · solde dû {Fmt.Money(client.Balance)}" : string.Empty);
         _clientMeta.ForeColor = client.Balance > 0 ? Theme.Amber : Theme.TextMuted;
         _clientChip.Visible = true;
@@ -1246,6 +1247,11 @@ public sealed class NewOrderView : BaseView
 
             _quote = quote;
             _sumError.Text = string.Empty;
+            if (quote?.PackageUses is { Count: > 0 } uses)
+            {
+                _promoMessage.Text = "Forfait : " + string.Join(", ", uses.Select(u => $"{u.Quantity} article(s) « {u.Name} »")) + " couverts";
+                _promoMessage.ForeColor = Theme.Green;
+            }
             if (quote is { PromotionValid: false, PromotionMessage: { Length: > 0 } message } && !string.IsNullOrWhiteSpace(_promo.Text))
             {
                 _promoMessage.Text = message;
@@ -1277,7 +1283,7 @@ public sealed class NewOrderView : BaseView
         _sumSubtotal.Text = Fmt.Money(q?.Subtotal ?? 0);
         _sumExpress.Text = Fmt.Money(q?.ExpressTotal ?? 0);
         _sumDelivery.Text = Fmt.Money(q?.DeliveryFee ?? 0);
-        decimal discounts = (q?.DiscountAmount ?? 0) + (q?.PromotionDiscount ?? 0) + (q?.LoyaltyDiscount ?? 0) + (q?.AccountDiscount ?? 0);
+        decimal discounts = (q?.DiscountAmount ?? 0) + (q?.PromotionDiscount ?? 0) + (q?.LoyaltyDiscount ?? 0) + (q?.AccountDiscount ?? 0) + (q?.PackageDiscount ?? 0);
         _sumDiscounts.Text = discounts > 0 ? "− " + Fmt.Money(discounts) : Fmt.Money(0);
         _sumTotal.Text = Fmt.Money(q?.Total ?? 0);
         SyncPayAll();

@@ -40,6 +40,7 @@ public sealed class ExpenseService
         string label = (request.Label ?? string.Empty).Trim();
         if (label.Length is 0 or > 120) throw new ArgumentException("Le libellé est obligatoire (120 caractères au plus).");
         if (request.Amount <= 0) throw new ArgumentException("Le montant d'une dépense doit être positif.");
+        if (request.Method == PaymentMethod.Wallet) throw new ArgumentException("Une dépense ne se paie pas avec un porte-monnaie client.");
         InputLimits.RequireAmountInRange(request.Amount, "Le montant de la dépense");
         string? supplier = string.IsNullOrWhiteSpace(request.Supplier) ? null : request.Supplier.Trim();
         if (supplier is { Length: > 80 }) throw new ArgumentException("Le fournisseur ne peut pas dépasser 80 caractères.");

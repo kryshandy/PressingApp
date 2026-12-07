@@ -55,6 +55,12 @@ public class PaymentService
             throw new InvalidOperationException("La date de paiement ne peut pas être dans le futur.");
         }
 
+        if (method == PaymentMethod.Wallet)
+        {
+            Client client = order.Client ?? await _db.Clients.FirstAsync(c => c.Id == order.ClientId, ct);
+            PrepaidService.DebitForOrder(_db, client, amount, order, user);
+        }
+
         var payment = new Payment
         {
             OrderId = order.Id,
@@ -95,6 +101,12 @@ public class PaymentService
         if (amount > order.PaidAmount + 0.005m)
         {
             throw new InvalidOperationException("Le remboursement dépasse le montant déjà encaissé.");
+        }
+
+        if (method == PaymentMethod.Wallet)
+        {
+            Client client = order.Client ?? await _db.Clients.FirstAsync(c => c.Id == order.ClientId, ct);
+            PrepaidService.CreditForRefund(_db, client, amount, order, user);
         }
 
         var payment = new Payment

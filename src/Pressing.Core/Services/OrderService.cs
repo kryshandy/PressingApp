@@ -67,7 +67,8 @@ public class OrderService
             request.ClientId,
             strictPromotion: true,
             ct,
-            request.ChargeToAccount);
+            request.ChargeToAccount,
+            request.UsePackages);
 
         if (request.DepositAmount > quote.Total + 0.005m)
         {
@@ -104,6 +105,7 @@ public class OrderService
                 LoyaltyDiscount = quote.LoyaltyDiscount,
                 CorporateAccountId = quote.Account?.Id,
                 AccountDiscount = quote.AccountDiscount,
+                PackageDiscount = quote.PackageDiscount,
                 Total = quote.Total,
                 IsExpress = request.IsExpress || request.Items.Any(i => i.IsExpress),
                 Notes = request.Notes?.Trim(),
@@ -149,6 +151,7 @@ public class OrderService
             await _db.SaveChangesAsync(ct);
 
             order.TicketNumber = $"PRESS-{order.CreatedAt:yyyy}-{order.Id:00000}";
+            await PrepaidService.ConsumeAsync(_db, order, quote.PackageAllocations, ct);
 
             if (!string.IsNullOrWhiteSpace(order.PromotionCode))
             {
@@ -209,7 +212,8 @@ public class OrderService
             request.ClientId,
             strictPromotion: false,
             ct,
-            request.ChargeToAccount);
+            request.ChargeToAccount,
+            request.UsePackages);
 
         return new OrderQuoteDto(
             quote.Subtotal,
@@ -222,7 +226,9 @@ public class OrderService
             quote.LoyaltyPointsUsed,
             quote.PromotionMessage,
             quote.PromotionValid,
-            quote.AccountDiscount);
+            quote.AccountDiscount,
+            quote.PackageDiscount,
+            quote.PackageAllocations.Select(a => new PackageUseDto(a.ClientPackageId, a.Name, a.Quantity, a.Value)).ToList());
     }
 
     public async Task<OrderDto?> GetAsync(int id, CancellationToken ct = default)
@@ -618,6 +624,8 @@ public class OrderService
                 }
             }
 
+            await PrepaidService.RestoreAsync(_db, order.Id, ct);
+
             if (order.LoyaltyPointsRedeemed > 0)
             {
                 Client client = order.Client;
@@ -833,7 +841,8 @@ public class OrderService
         int? clientId,
         bool strictPromotion,
         CancellationToken ct,
-        bool chargeToAccount = false)
+        bool chargeToAccount = false,
+        bool usePackages = false)
     {
         if (items is null || items.Count == 0)
         {
@@ -921,11 +930,20 @@ public class OrderService
         decimal safeDelivery = deliveryType == DeliveryType.HomeDelivery ? Math.Max(0, deliveryFee) : 0;
         decimal grossAmount = subtotal + expressTotal + safeDelivery;
 
-        // Remise négociée du compte entreprise : appliquée en premier, les autres remises portent sur le reste.
+        // Forfaits prépayés du client : les articles à la pièce couverts ne sont pas refacturés (l'express reste dû).
+        List<PrepaidService.Allocation> allocations = usePackages && clientId.HasValue
+            ? await PrepaidService.AllocateAsync(_db, clientId.Value, lines
+                .Where(l => l.BilledWeightKg == 0)
+                .Select(l => new PrepaidService.LineToCover(l.Category.Id, l.ServiceType, l.Quantity, l.UnitPrice))
+                .ToList(), ct)
+            : [];
+        decimal packageDiscount = allocations.Sum(a => a.Value);
+
+        // Remise négociée du compte entreprise : appliquée ensuite, les autres remises portent sur le reste.
         decimal accountDiscount = account is null
             ? 0
-            : Math.Round(grossAmount * account.DiscountPercent / 100m, 0, MidpointRounding.AwayFromZero);
-        decimal baseAmount = grossAmount - accountDiscount;
+            : Math.Round((grossAmount - packageDiscount) * account.DiscountPercent / 100m, 0, MidpointRounding.AwayFromZero);
+        decimal baseAmount = grossAmount - packageDiscount - accountDiscount;
 
         if (manualDiscount > baseAmount * maxDiscountPercent / 100m + 0.005m)
         {
@@ -997,7 +1015,9 @@ public class OrderService
             total,
             orderDue,
             accountDiscount,
-            account);
+            account,
+            packageDiscount,
+            allocations);
     }
 
     /// <summary>Compte entreprise actif du client, pour un dépôt « sur compte ».</summary>
@@ -1071,6 +1091,8 @@ public class OrderService
         decimal Total,
         DateTime DueDate,
         decimal AccountDiscount,
-        CorporateAccount? Account);
+        CorporateAccount? Account,
+        decimal PackageDiscount,
+        List<PrepaidService.Allocation> PackageAllocations);
 }
 

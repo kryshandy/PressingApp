@@ -242,9 +242,13 @@ public class CashClosingService
             .Select(p => new { p.Amount, p.Type, p.Method })
             .ToListAsync(ct);
 
+        // Argent du prépayé (recharges, retraits, forfaits vendus ou remboursés) : entre dans la caisse du jour.
+        // Les paiements de commande par porte-monnaie (Wallet) ne sont pas de l'argent reçu : ils sont ignorés.
+        Dictionary<PaymentMethod, decimal> prepaid = await PrepaidService.CashMovementsAsync(_db, day, ct);
+
         decimal Net(PaymentMethod method) => payments
             .Where(p => p.Method == method)
-            .Sum(p => p.Type == PaymentType.Refund ? -p.Amount : p.Amount);
+            .Sum(p => p.Type == PaymentType.Refund ? -p.Amount : p.Amount) + prepaid.GetValueOrDefault(method);
 
         return new Expected(
             Net(PaymentMethod.Cash),

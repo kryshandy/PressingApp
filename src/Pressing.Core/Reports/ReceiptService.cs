@@ -196,6 +196,7 @@ public class ReceiptService
                     TotalRow(totals, "Sous-total", order.Subtotal, shop.Currency);
                     if (order.ExpressTotal > 0) TotalRow(totals, "Supplément express", order.ExpressTotal, shop.Currency);
                     if (order.DeliveryFee > 0) TotalRow(totals, "Livraison", order.DeliveryFee, shop.Currency);
+                    if (order.PackageDiscount > 0) TotalRow(totals, "Forfait prépayé", -order.PackageDiscount, shop.Currency);
                     if (order.AccountDiscount > 0) TotalRow(totals, "Remise compte entreprise", -order.AccountDiscount, shop.Currency);
                     if (order.DiscountAmount > 0) TotalRow(totals, "Remise", -order.DiscountAmount, shop.Currency);
                     if (order.PromotionDiscount > 0) TotalRow(totals, $"Promotion {order.PromotionCode}", -order.PromotionDiscount, shop.Currency);

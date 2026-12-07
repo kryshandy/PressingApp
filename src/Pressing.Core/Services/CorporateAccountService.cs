@@ -217,6 +217,10 @@ public sealed class CorporateAccountService
     public async Task<CorporateInvoiceDto> PayInvoiceAsync(int invoiceId, PayCorporateInvoiceRequest request, CurrentUser user, CancellationToken ct = default)
     {
         InputLimits.RequirePositiveAmount(request.Amount, "Le montant du règlement");
+        if (request.Method == PaymentMethod.Wallet)
+        {
+            throw new InvalidOperationException("Une facture d'entreprise ne se règle pas avec le porte-monnaie d'un client.");
+        }
 
         CorporateInvoice invoice = await FindInvoiceAsync(invoiceId, ct);
         if (invoice.Status == CorporateInvoiceStatus.Cancelled) throw new InvalidOperationException("Cette facture est annulée.");

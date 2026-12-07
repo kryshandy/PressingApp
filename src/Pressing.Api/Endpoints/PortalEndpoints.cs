@@ -48,6 +48,12 @@ public static class PortalEndpoints
                 balance));
         });
 
+        group.MapGet("/wallet", async (CurrentUser current, PrepaidService prepaid, CancellationToken ct) =>
+        {
+            if (!current.ClientId.HasValue) return Results.Unauthorized();
+            return Results.Ok(await prepaid.GetWalletAsync(current.ClientId.Value, ct));
+        });
+
         group.MapGet("/orders", async (CurrentUser current, OrderService orders, CancellationToken ct) =>
         {
             if (!current.ClientId.HasValue) return Results.Unauthorized();
