@@ -57,6 +57,14 @@ public enum PricingUnit
     Kilogram = 1
 }
 
+/// <summary>Cycle de vie d'une facture de compte entreprise.</summary>
+public enum CorporateInvoiceStatus
+{
+    Issued = 0,
+    Paid = 1,
+    Cancelled = 2
+}
+
 public enum DeliveryType
 {
     StorePickup = 0,
@@ -148,6 +156,14 @@ public static class EnumLabels
     {
         PricingUnit.Piece => "À la pièce",
         PricingUnit.Kilogram => "Au kilo",
+        _ => value.ToString()
+    };
+
+    public static string Label(this CorporateInvoiceStatus value) => value switch
+    {
+        CorporateInvoiceStatus.Issued => "Émise",
+        CorporateInvoiceStatus.Paid => "Payée",
+        CorporateInvoiceStatus.Cancelled => "Annulée",
         _ => value.ToString()
     };
 

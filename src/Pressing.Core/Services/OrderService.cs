@@ -66,11 +66,17 @@ public class OrderService
             request.LoyaltyPointsToRedeem,
             request.ClientId,
             strictPromotion: true,
-            ct);
+            ct,
+            request.ChargeToAccount);
 
         if (request.DepositAmount > quote.Total + 0.005m)
         {
             throw new InvalidOperationException("L'acompte ne peut pas dépasser le total de la commande.");
+        }
+
+        if (quote.Account is not null)
+        {
+            await RequireAccountCreditAsync(quote.Account, quote.Total - request.DepositAmount, ct);
         }
 
         await using var transaction = await _db.Database.BeginTransactionAsync(ct);
@@ -96,6 +102,8 @@ public class OrderService
                 PromotionCode = string.IsNullOrWhiteSpace(request.PromotionCode) ? null : request.PromotionCode.Trim().ToUpperInvariant(),
                 LoyaltyPointsRedeemed = quote.LoyaltyPointsUsed,
                 LoyaltyDiscount = quote.LoyaltyDiscount,
+                CorporateAccountId = quote.Account?.Id,
+                AccountDiscount = quote.AccountDiscount,
                 Total = quote.Total,
                 IsExpress = request.IsExpress || request.Items.Any(i => i.IsExpress),
                 Notes = request.Notes?.Trim(),
@@ -200,7 +208,8 @@ public class OrderService
             request.LoyaltyPointsToRedeem,
             request.ClientId,
             strictPromotion: false,
-            ct);
+            ct,
+            request.ChargeToAccount);
 
         return new OrderQuoteDto(
             quote.Subtotal,
@@ -212,7 +221,8 @@ public class OrderService
             quote.Total,
             quote.LoyaltyPointsUsed,
             quote.PromotionMessage,
-            quote.PromotionValid);
+            quote.PromotionValid,
+            quote.AccountDiscount);
     }
 
     public async Task<OrderDto?> GetAsync(int id, CancellationToken ct = default)
@@ -472,7 +482,8 @@ public class OrderService
                     ct);
             }
 
-            if (order.Total - order.PaidAmount > 0.005m && !allowBalance)
+            // Un dépôt sur compte entreprise se règle par facture : le retrait n'attend pas le paiement.
+            if (order.Total - order.PaidAmount > 0.005m && !allowBalance && order.CorporateAccountId is null)
             {
                 throw new InvalidOperationException(
                     "Le solde doit être réglé avant le retrait. Activez l'option dans les paramètres pour autoriser un retrait avec solde.");
@@ -557,6 +568,12 @@ public class OrderService
         if (order.Items.Any(i => i.PickedUpQuantity > 0))
         {
             throw new InvalidOperationException("Impossible d'annuler une commande dont des articles ont déjà été retirés.");
+        }
+
+        if (order.CorporateInvoiceId is int invoiceId &&
+            await _db.CorporateInvoices.AnyAsync(i => i.Id == invoiceId && i.Status != CorporateInvoiceStatus.Cancelled, ct))
+        {
+            throw new InvalidOperationException("Cette commande figure sur une facture de compte entreprise : annulez d'abord la facture.");
         }
 
         await using var transaction = await _db.Database.BeginTransactionAsync(ct);
@@ -815,12 +832,15 @@ public class OrderService
         int loyaltyPoints,
         int? clientId,
         bool strictPromotion,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool chargeToAccount = false)
     {
         if (items is null || items.Count == 0)
         {
             throw new InvalidOperationException("Ajoutez au moins un article.");
         }
+
+        CorporateAccount? account = chargeToAccount ? await ResolveAccountAsync(clientId, ct) : null;
 
         InputLimits.RequireAmountInRange(manualDiscount, "La remise");
         InputLimits.RequireAmountInRange(deliveryFee, "Les frais de livraison");
@@ -899,7 +919,13 @@ public class OrderService
         decimal expressTotal = lines.Sum(l =>
             LinePricing.Express(l.UnitPrice, l.ExpressSupplement, l.IsExpress, l.Quantity, l.BilledWeightKg));
         decimal safeDelivery = deliveryType == DeliveryType.HomeDelivery ? Math.Max(0, deliveryFee) : 0;
-        decimal baseAmount = subtotal + expressTotal + safeDelivery;
+        decimal grossAmount = subtotal + expressTotal + safeDelivery;
+
+        // Remise négociée du compte entreprise : appliquée en premier, les autres remises portent sur le reste.
+        decimal accountDiscount = account is null
+            ? 0
+            : Math.Round(grossAmount * account.DiscountPercent / 100m, 0, MidpointRounding.AwayFromZero);
+        decimal baseAmount = grossAmount - accountDiscount;
 
         if (manualDiscount > baseAmount * maxDiscountPercent / 100m + 0.005m)
         {
@@ -969,7 +995,53 @@ public class OrderService
             loyaltyDiscount,
             loyaltyUsed,
             total,
-            orderDue);
+            orderDue,
+            accountDiscount,
+            account);
+    }
+
+    /// <summary>Compte entreprise actif du client, pour un dépôt « sur compte ».</summary>
+    private async Task<CorporateAccount> ResolveAccountAsync(int? clientId, CancellationToken ct)
+    {
+        if (!clientId.HasValue)
+        {
+            throw new InvalidOperationException("Sélectionnez un client rattaché à un compte entreprise.");
+        }
+
+        int? accountId = await _db.Clients.AsNoTracking()
+            .Where(c => c.Id == clientId.Value)
+            .Select(c => c.CorporateAccountId)
+            .FirstOrDefaultAsync(ct);
+        if (accountId is null)
+        {
+            throw new InvalidOperationException("Ce client n'est rattaché à aucun compte entreprise.");
+        }
+
+        CorporateAccount account = await _db.CorporateAccounts.AsNoTracking().FirstOrDefaultAsync(a => a.Id == accountId.Value, ct)
+            ?? throw new InvalidOperationException("Le compte entreprise de ce client n'existe plus.");
+        if (!account.IsActive)
+        {
+            throw new InvalidOperationException($"Le compte entreprise « {account.Name} » est suspendu : encaissez le dépôt normalement.");
+        }
+
+        return account;
+    }
+
+    /// <summary>Plafond d'encours : les dépôts sur compte non réglés + ce dépôt ne doivent pas le dépasser.</summary>
+    private async Task RequireAccountCreditAsync(CorporateAccount account, decimal newDebt, CancellationToken ct)
+    {
+        if (account.CreditLimit <= 0)
+        {
+            return;
+        }
+
+        decimal outstanding = await CorporateAccountService.OutstandingAsync(_db, account.Id, ct);
+        if (outstanding + newDebt > account.CreditLimit + 0.005m)
+        {
+            throw new InvalidOperationException(
+                $"Plafond du compte « {account.Name} » dépassé : encours {outstanding:N0} + ce dépôt {newDebt:N0} > plafond {account.CreditLimit:N0}. " +
+                "Encaissez un acompte ou faites régler une facture.");
+        }
     }
 
     private sealed record LineData(
@@ -997,6 +1069,8 @@ public class OrderService
         decimal LoyaltyDiscount,
         int LoyaltyPointsUsed,
         decimal Total,
-        DateTime DueDate);
+        DateTime DueDate,
+        decimal AccountDiscount,
+        CorporateAccount? Account);
 }
 

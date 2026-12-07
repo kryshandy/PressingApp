@@ -94,6 +94,7 @@ builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<CashClosingService>();
 builder.Services.AddScoped<ExpenseService>();
+builder.Services.AddScoped<CorporateAccountService>();
 builder.Services.AddScoped<ClientImportService>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddReminders(builder.Configuration);
@@ -274,6 +275,7 @@ app.MapOnlinePaymentEndpoints();
 app.MapPhotoEndpoints();
 app.MapLicenseEndpoints();
 app.MapExpenseEndpoints();
+app.MapCorporateAccountEndpoints();
 app.MapIntegrationEndpoints();
 app.MapBrandingEndpoints();
 

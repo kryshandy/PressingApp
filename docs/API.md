@@ -214,6 +214,37 @@ ni supprimée une fois la caisse du jour validée (400). Création et suppressio
 | DELETE | `/api/expenses/{id}` | ManagerOrAdmin | | `204` · 400 si caisse validée · 403 · 404 |
 | GET | `/api/expenses/summary` | ManagerOrAdmin | `?from&to` (défaut : mois en cours) | `ExpenseSummaryDto` : `revenue` (paiements nets), `expenses`, `result`, `byCategory[]` |
 
+## Comptes entreprises et factures groupées
+
+| Méthode | Route | Politique | Corps / query | Réponse |
+| --- | --- | --- | --- | --- |
+| GET | `/api/corporate-accounts` | StaffOnly | `?includeInactive=false` | `CorporateAccountDto[]` (encours, non facturé, échu) |
+| GET | `/api/corporate-accounts/{id}` | StaffOnly | | `CorporateAccountDto` · 404 |
+| POST | `/api/corporate-accounts` | ManagerOrAdmin + licence opérationnelle | `SaveCorporateAccountRequest` | `201 CorporateAccountDto` |
+| PUT | `/api/corporate-accounts/{id}` | ManagerOrAdmin | `SaveCorporateAccountRequest` | `CorporateAccountDto` |
+| GET | `/api/corporate-accounts/{id}/statement` | ManagerOrAdmin | | `CorporateStatementDto` (factures, dépôts à facturer, clients) |
+| PUT | `/api/corporate-accounts/clients/{clientId}` | ManagerOrAdmin | `SetClientCorporateAccountRequest` (`corporateAccountId` null = détacher) | `ClientDto` |
+| POST | `/api/corporate-accounts/{id}/invoices` | ManagerOrAdmin + licence opérationnelle | `CreateCorporateInvoiceRequest` | `201 CorporateInvoiceDto` |
+| GET | `/api/corporate-invoices/{id}` | StaffOnly | | `CorporateInvoiceDto` |
+| GET | `/api/corporate-invoices/{id}/pdf` | StaffOnly | | `application/pdf` (A4) |
+| POST | `/api/corporate-invoices/{id}/payments` | StaffOnly | `PayCorporateInvoiceRequest` | `CorporateInvoiceDto` |
+| POST | `/api/corporate-invoices/{id}/cancel` | ManagerOrAdmin | | `CorporateInvoiceDto` |
+
+Règles :
+- `CreateOrderRequest.chargeToAccount = true` (et `OrderQuoteRequest.chargeToAccount`) : le client doit être rattaché
+  à un compte **actif**. La remise négociée (`discountPercent`, 0..50 %) est calculée sur le montant brut (articles +
+  express + livraison), arrondie à l'unité, et appliquée **avant** remise manuelle, promotion et fidélité
+  (`OrderDto.accountDiscount`, `OrderQuoteDto.accountDiscount`).
+- Plafond (`creditLimit` > 0) : encours du compte + (total − acompte) ≤ plafond, sinon 400 « Plafond … dépassé ».
+- Un dépôt sur compte se retire **sans** régler le solde (quel que soit `Orders.AllowPickupWithBalance`).
+- Facture : dépôts sur compte de la période, non annulés, non facturés et non soldés ; numéro `FAC-AAAA-NNNN`
+  continu par année ; échéance = émission + `paymentTermsDays`. Le reste à payer se lit sur les commandes : un
+  paiement au comptoir d'une commande facturée réduit aussi la facture.
+- Règlement : réparti de la commande la plus ancienne à la plus récente via des encaissements ordinaires
+  (`Payment`, référence = numéro de facture par défaut) : caisse, clôture et rapports restent cohérents.
+- Annulation de facture refusée après un règlement ; annulation d'une commande facturée refusée tant que la facture
+  n'est pas annulée.
+
 ## Import de clients (CSV / Excel)
 
 | Méthode | Route | Politique | Corps | Réponse |

@@ -66,6 +66,15 @@ public class Order
 
     public DateTime UpdatedAt { get; set; } = DateTime.Now;
 
+    /// <summary>Dépôt « sur compte » d'une entreprise : réglé par facture groupée, retrait possible avec solde.</summary>
+    public int? CorporateAccountId { get; set; }
+
+    /// <summary>Remise négociée du compte entreprise, appliquée avant les autres remises.</summary>
+    public decimal AccountDiscount { get; set; }
+
+    /// <summary>Facture groupée qui regroupe ce dépôt (null = pas encore facturé).</summary>
+    public int? CorporateInvoiceId { get; set; }
+
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
 
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();

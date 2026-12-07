@@ -46,6 +46,9 @@ public class Client
 
     public DateTime? ConsentRevokedAt { get; set; }
 
+    /// <summary>Compte entreprise auquel le client est rattaché (dépôts sur compte, remise négociée).</summary>
+    public int? CorporateAccountId { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
     public DateTime UpdatedAt { get; set; } = DateTime.Now;

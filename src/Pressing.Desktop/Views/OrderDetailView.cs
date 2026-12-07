@@ -444,6 +444,16 @@ public sealed class OrderDetailView : BaseView
             _amounts.Add("Livraison", Fmt.Money(order.DeliveryFee));
         }
 
+        if (order.CorporateAccountId is not null)
+        {
+            _amounts.Add("Règlement", order.CorporateInvoiceId is null ? "Sur compte entreprise · à facturer" : "Sur compte entreprise · facturé", Theme.Blue);
+        }
+
+        if (order.AccountDiscount > 0)
+        {
+            _amounts.Add("Remise compte entreprise", "− " + Fmt.Money(order.AccountDiscount), Theme.Green);
+        }
+
         if (order.DiscountAmount > 0)
         {
             _amounts.Add("Remise", "− " + Fmt.Money(order.DiscountAmount), Theme.Green);

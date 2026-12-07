@@ -25,7 +25,8 @@ public record CreateOrderRequest(
     string? Notes,
     decimal DepositAmount,
     PaymentMethod DepositMethod,
-    string? DepositReference);
+    string? DepositReference,
+    bool ChargeToAccount = false);
 
 public record OrderQuoteRequest(
     IReadOnlyList<CreateOrderItemRequest> Items,
@@ -35,7 +36,8 @@ public record OrderQuoteRequest(
     decimal DiscountAmount,
     string? PromotionCode,
     int LoyaltyPointsToRedeem,
-    int? ClientId);
+    int? ClientId,
+    bool ChargeToAccount = false);
 
 public record OrderQuoteDto(
     decimal Subtotal,
@@ -47,7 +49,8 @@ public record OrderQuoteDto(
     decimal Total,
     int LoyaltyPointsUsed,
     string? PromotionMessage,
-    bool PromotionValid);
+    bool PromotionValid,
+    decimal AccountDiscount = 0);
 
 public record OrderItemDto(
     int Id,
@@ -138,7 +141,10 @@ public record OrderDto(
     DateTime UpdatedAt,
     IReadOnlyList<OrderItemDto> Items,
     IReadOnlyList<PaymentDto> Payments,
-    IReadOnlyList<PickupDto> Pickups);
+    IReadOnlyList<PickupDto> Pickups,
+    int? CorporateAccountId = null,
+    decimal AccountDiscount = 0,
+    int? CorporateInvoiceId = null);
 
 public record OrderSummaryDto(
     int Id,
