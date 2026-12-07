@@ -57,7 +57,7 @@ public class PaymentService
 
         if (method == PaymentMethod.Wallet)
         {
-            Client client = order.Client ?? await _db.Clients.FirstAsync(c => c.Id == order.ClientId, ct);
+            Client client = await _db.Clients.FirstAsync(c => c.Id == order.ClientId, ct);
             PrepaidService.DebitForOrder(_db, client, amount, order, user);
         }
 
@@ -105,7 +105,7 @@ public class PaymentService
 
         if (method == PaymentMethod.Wallet)
         {
-            Client client = order.Client ?? await _db.Clients.FirstAsync(c => c.Id == order.ClientId, ct);
+            Client client = await _db.Clients.FirstAsync(c => c.Id == order.ClientId, ct);
             PrepaidService.CreditForRefund(_db, client, amount, order, user);
         }
 
