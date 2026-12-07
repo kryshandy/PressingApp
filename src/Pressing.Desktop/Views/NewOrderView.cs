@@ -117,6 +117,8 @@ public sealed class NewOrderView : BaseView
 
     // ---- Options -------------------------------------------------------------------------
     private readonly ToggleBox _globalExpress = new() { Text = "Dépôt express (tous les articles)" };
+    private readonly ToggleBox _chargeAccount = new() { Text = "Déposer sur le compte entreprise", Visible = false };
+    private CorporateAccountDto? _account;
     private readonly DateBox _due = new();
     private readonly TextLabel _dueHint = new() { Wrap = true, Font = Theme.F(9f), ForeColor = Theme.TextMuted };
     private readonly FlatButton _applyDue = new()
@@ -339,6 +341,7 @@ public sealed class NewOrderView : BaseView
 
         _globalExpress.Text = "Dépôt express (tous les articles)";
         VStack recap = new VStack(12)
+            .Add(_chargeAccount)
             .Add(_globalExpress)
             .Add(new InlineField("Retrait prévu le", _due))
             .Add(_dueHint)
@@ -584,6 +587,12 @@ public sealed class NewOrderView : BaseView
             await RequestDueSuggestionAsync();
         };
         _delivery.SelectedIndexChanged += (_, _) => { SetDeliveryUi(); ScheduleQuote(); };
+        _chargeAccount.CheckedChanged += (_, _) =>
+        {
+            // Sur compte : rien n'est encaissé au dépôt, l'entreprise paiera sur facture.
+            if (_chargeAccount.Checked) { _payAll.Checked = false; _deposit.Text = "0"; }
+            ScheduleQuote();
+        };
         _fee.TextChanged += (_, _) => ScheduleQuote();
         _discount.TextChanged += (_, _) => ScheduleQuote();
         _promo.TextChanged += (_, _) => { _promoMessage.Text = string.Empty; ScheduleQuote(); };
@@ -747,6 +756,7 @@ public sealed class NewOrderView : BaseView
         _clientSearch.Text = string.Empty;
         _pointsField.Control.Tag = client.LoyaltyPoints;
         SetPointsHint();
+        _ = LoadAccountAsync(client);
         UpdateSubmitState();
         ScheduleQuote();
         if (_lines.Count == 0)
@@ -755,9 +765,39 @@ public sealed class NewOrderView : BaseView
         }
     }
 
+    /// <summary>Client rattaché à un compte entreprise : propose (et coche) le dépôt sur compte.</summary>
+    private async Task LoadAccountAsync(ClientDto client)
+    {
+        _account = null;
+        _chargeAccount.Visible = false;
+        _chargeAccount.Checked = false;
+        if (client.CorporateAccountId is not int id) return;
+        CorporateAccountDto? account = null;
+        try
+        {
+            account = await Api.GetCorporateAccountAsync(id);
+        }
+        catch (ApiException)
+        {
+            return;
+        }
+
+        if (!Alive || _client?.Id != client.Id || account is not { IsActive: true }) return;
+        _account = account;
+        _chargeAccount.Text = $"Déposer sur le compte {account.Name}" +
+                              (account.DiscountPercent > 0 ? $" (−{account.DiscountPercent:0.##} %)" : string.Empty) +
+                              (account.AvailableCredit is decimal left ? $" · disponible {Fmt.Money(left)}" : string.Empty);
+        _chargeAccount.Visible = true;
+        _chargeAccount.Checked = true;
+        RecapCard.PerformLayout();
+    }
+
     private void ClearClient()
     {
         _client = null;
+        _account = null;
+        _chargeAccount.Checked = false;
+        _chargeAccount.Visible = false;
         _clientChip.Visible = false;
         _clientSearchRow.Visible = true;
         _points.Text = "0";
@@ -1173,7 +1213,10 @@ public sealed class NewOrderView : BaseView
         _discount.AmountValue,
         string.IsNullOrWhiteSpace(_promo.Text) ? null : _promo.Text.Trim(),
         PointsValue(),
-        _client?.Id);
+        _client?.Id,
+        ChargeToAccount());
+
+    private bool ChargeToAccount() => _account is not null && _chargeAccount.Visible && _chargeAccount.Checked;
 
     private List<CreateOrderItemRequest> BuildItems() => _lines
         .Select(l => new CreateOrderItemRequest(l.Category.Id, l.Service, l.Quantity, l.UnitPrice, l.Express, null, l.Description, null,
@@ -1234,7 +1277,7 @@ public sealed class NewOrderView : BaseView
         _sumSubtotal.Text = Fmt.Money(q?.Subtotal ?? 0);
         _sumExpress.Text = Fmt.Money(q?.ExpressTotal ?? 0);
         _sumDelivery.Text = Fmt.Money(q?.DeliveryFee ?? 0);
-        decimal discounts = (q?.DiscountAmount ?? 0) + (q?.PromotionDiscount ?? 0) + (q?.LoyaltyDiscount ?? 0);
+        decimal discounts = (q?.DiscountAmount ?? 0) + (q?.PromotionDiscount ?? 0) + (q?.LoyaltyDiscount ?? 0) + (q?.AccountDiscount ?? 0);
         _sumDiscounts.Text = discounts > 0 ? "− " + Fmt.Money(discounts) : Fmt.Money(0);
         _sumTotal.Text = Fmt.Money(q?.Total ?? 0);
         SyncPayAll();
@@ -1329,7 +1372,8 @@ public sealed class NewOrderView : BaseView
             string.IsNullOrWhiteSpace(_notes.Text) ? null : _notes.Text.Trim(),
             deposit,
             _depositMethod.SelectedValue<PaymentMethod>(),
-            string.IsNullOrWhiteSpace(_depositRef.Text) ? null : _depositRef.Text.Trim());
+            string.IsNullOrWhiteSpace(_depositRef.Text) ? null : _depositRef.Text.Trim(),
+            ChargeToAccount());
 
         OrderDto? order = null;
         bool ok = await RunAsync(async () => order = await Api.CreateOrderAsync(request), "Le dépôt n'a pas pu être enregistré");
@@ -1508,6 +1552,9 @@ public sealed class NewOrderView : BaseView
         _quoteVersion++;
         _createdOrder = null;
         _client = null;
+        _account = null;
+        _chargeAccount.Checked = false;
+        _chargeAccount.Visible = false;
         _lines.Clear();
         _editing = null;
         _quote = null;

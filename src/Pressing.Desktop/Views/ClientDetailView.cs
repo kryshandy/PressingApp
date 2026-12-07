@@ -43,6 +43,8 @@ public sealed class ClientDetailView : BaseView
     private readonly FlatButton _access = new() { Text = "Accès web", Kind = ButtonKind.Secondary, IconGlyph = Icons.Key };
     private readonly FlatButton _revoke = new() { Text = "Désactiver l'accès web", Kind = ButtonKind.Secondary, IconGlyph = Icons.Cancel };
     private readonly FlatButton _loyalty = new() { Text = "Ajuster les points", Kind = ButtonKind.Secondary, IconGlyph = Icons.Gift };
+    private readonly FlatButton _corporate = new() { Text = "Compte entreprise", Kind = ButtonKind.Secondary, IconGlyph = Icons.Inbox };
+    private string? _corporateName;
     private readonly StatCard _statOrders = new("Commandes", "—", Theme.Blue);
     private readonly StatCard _statSpent = new("Total dépensé", "—", Theme.Accent);
     private readonly StatCard _statBalance = new("Solde dû", "—", Theme.Amber);
@@ -67,6 +69,7 @@ public sealed class ClientDetailView : BaseView
         if (Session.IsManagerOrAdmin)
         {
             _header.Actions.Add(_loyalty);
+            _header.Actions.Add(_corporate);
         }
 
         foreach (FlatButton b in new[] { _revoke, _access, _edit, _newOrder })
@@ -136,6 +139,7 @@ public sealed class ClientDetailView : BaseView
         _access.Click += async (_, _) => await AccessAsync();
         _revoke.Click += async (_, _) => await RevokeAsync();
         _loyalty.Click += async (_, _) => await LoyaltyAsync();
+        _corporate.Click += async (_, _) => await CorporateAsync();
     }
 
     public override string Title => _detail is null ? "Client" : _detail.Client.FullName;
@@ -153,6 +157,21 @@ public sealed class ClientDetailView : BaseView
             Host.Toast("Client introuvable.", MessageKind.Warning);
             Host.GoBack();
             return;
+        }
+
+        _corporateName = null;
+        if (detail.Client.CorporateAccountId is int accountId)
+        {
+            try
+            {
+                _corporateName = (await Api.GetCorporateAccountAsync(accountId))?.Name;
+            }
+            catch (Pressing.Client.ApiException)
+            {
+                _corporateName = "compte introuvable";
+            }
+
+            if (!Alive) return;
         }
 
         Bind(detail);
@@ -186,6 +205,10 @@ public sealed class ClientDetailView : BaseView
         _contact.Add("Adresse", string.IsNullOrWhiteSpace(c.Address) ? "—" : c.Address);
         _contact.AddSeparator();
         _contact.Add("Accès web", c.WebAccessEnabled ? "Activé" : "Non activé", c.WebAccessEnabled ? Theme.Blue : Theme.TextMuted);
+        if (_corporateName is not null)
+        {
+            _contact.Add("Compte entreprise", _corporateName, Theme.Accent, bold: true);
+        }
         if (!string.IsNullOrWhiteSpace(c.Notes))
         {
             _contact.AddSeparator();
@@ -239,6 +262,34 @@ public sealed class ClientDetailView : BaseView
             int top = (Height - _name.Font.Height - Theme.S(4) - since) / 2;
             _name.SetBounds(TextLeft, top, w, _name.Font.Height);
             _since.SetBounds(TextLeft, top + _name.Font.Height + Theme.S(4), w, since);
+        }
+    }
+
+    private async Task CorporateAsync()
+    {
+        if (_detail is null)
+        {
+            return;
+        }
+
+        List<CorporateAccountDto>? accounts = null;
+        if (!await RunAsync(async () => accounts = await Api.GetCorporateAccountsAsync(includeInactive: true), "Comptes entreprises"))
+        {
+            return;
+        }
+
+        if (accounts is not { Count: > 0 })
+        {
+            AppDialogs.Info(this, "Aucun compte entreprise",
+                "Créez d'abord le compte de l'entreprise dans Finances › Comptes entreprises.", MessageKind.Info);
+            return;
+        }
+
+        using ClientCorporateDialog dialog = new(Api, _detail.Client, accounts);
+        if (dialog.ShowDialog(FindForm()) == DialogResult.OK)
+        {
+            Host.Toast(dialog.Result?.CorporateAccountId is null ? "Client détaché du compte entreprise." : "Client rattaché au compte entreprise.");
+            await RunAsync(LoadAsync);
         }
     }
 

@@ -24,8 +24,11 @@ public static class ChoiceExtensions
 
 public static class Choices
 {
-    public static IEnumerable<Choice<PaymentMethod>> PaymentMethods() =>
-        Enum.GetValues<PaymentMethod>().Select(m => new Choice<PaymentMethod>(m, m.Label()));
+    /// <summary>Modes de paiement ; <paramref name="includeWallet"/> = false pour les flux où le porte-monnaie n'a pas de sens.</summary>
+    public static IEnumerable<Choice<PaymentMethod>> PaymentMethods(bool includeWallet = true) =>
+        Enum.GetValues<PaymentMethod>()
+            .Where(m => includeWallet || m.ToString() != "Wallet")
+            .Select(m => new Choice<PaymentMethod>(m, m.Label()));
 
     public static IEnumerable<Choice<ServiceType>> Services() =>
         Enum.GetValues<ServiceType>().Select(m => new Choice<ServiceType>(m, m.Label()));

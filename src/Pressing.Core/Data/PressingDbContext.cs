@@ -35,6 +35,8 @@ public DbSet<ComplaintHistory> ComplaintHistories => Set<ComplaintHistory>();
     public DbSet<OnlinePayment> OnlinePayments => Set<OnlinePayment>();
     public DbSet<ItemPhoto> ItemPhotos => Set<ItemPhoto>();
     public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<CorporateAccount> CorporateAccounts => Set<CorporateAccount>();
+    public DbSet<CorporateInvoice> CorporateInvoices => Set<CorporateInvoice>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -67,6 +69,8 @@ public DbSet<ComplaintHistory> ComplaintHistories => Set<ComplaintHistory>();
             entity.Property(c => c.Phone).HasMaxLength(30).IsRequired();
             entity.Property(c => c.WhatsApp).HasMaxLength(30).IsRequired();
             entity.Property(c => c.NotificationPreference).HasConversion<string>();
+            // Simple colonne indexée (pas de clé étrangère) : ajoutée sans reconstruire la table Clients.
+            entity.HasIndex(c => c.CorporateAccountId);
         });
 
         modelBuilder.Entity<StaffUser>(entity =>
@@ -123,6 +127,10 @@ public DbSet<ComplaintHistory> ComplaintHistories => Set<ComplaintHistory>();
                 .WithOne(p => p.Order)
                 .HasForeignKey(p => p.OrderId)
                 .OnDelete(DeleteBehavior.Restrict);
+            // Colonnes indexées sans clé étrangère : la migration n'a pas à reconstruire la table Orders ;
+            // l'intégrité est garantie par CorporateAccountService.
+            entity.HasIndex(o => o.CorporateAccountId);
+            entity.HasIndex(o => o.CorporateInvoiceId);
         });
 
         modelBuilder.Entity<OrderItem>(entity =>
@@ -320,6 +328,24 @@ modelBuilder.Entity<Feedback>(entity =>
                 .WithMany()
                 .HasForeignKey(p => p.TakenByStaffId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<CorporateAccount>(entity =>
+        {
+            entity.Property(a => a.Name).HasMaxLength(120).IsRequired();
+            entity.HasIndex(a => a.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<CorporateInvoice>(entity =>
+        {
+            entity.Property(i => i.Number).HasMaxLength(30).IsRequired();
+            entity.Property(i => i.Status).HasConversion<string>().HasMaxLength(20);
+            entity.HasIndex(i => i.Number).IsUnique();
+            entity.HasIndex(i => new { i.CorporateAccountId, i.IssuedAt });
+            entity.HasOne<CorporateAccount>()
+                .WithMany()
+                .HasForeignKey(i => i.CorporateAccountId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<AppSetting>(entity =>

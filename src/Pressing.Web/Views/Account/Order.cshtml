@@ -177,6 +177,7 @@
                 <div><dt>Sous-total</dt><dd>@Fmt.Money(o.Subtotal)</dd></div>
                 @if (o.ExpressTotal > 0) { <div><dt>Supplément express</dt><dd>@Fmt.Money(o.ExpressTotal)</dd></div> }
                 @if (o.DeliveryFee > 0) { <div><dt>Livraison</dt><dd>@Fmt.Money(o.DeliveryFee)</dd></div> }
+                @if (o.AccountDiscount > 0) { <div class="is-minus"><dt>Remise entreprise</dt><dd>−@Fmt.Money(o.AccountDiscount)</dd></div> }
                 @if (o.DiscountAmount > 0) { <div class="is-minus"><dt>Remise</dt><dd>−@Fmt.Money(o.DiscountAmount)</dd></div> }
                 @if (o.PromotionDiscount > 0) { <div class="is-minus"><dt>Promotion@(string.IsNullOrWhiteSpace(o.PromotionCode) ? "" : " " + o.PromotionCode)</dt><dd>−@Fmt.Money(o.PromotionDiscount)</dd></div> }
                 @if (o.LoyaltyDiscount > 0) { <div class="is-minus"><dt>Points fidélité (@o.LoyaltyPointsRedeemed)</dt><dd>−@Fmt.Money(o.LoyaltyDiscount)</dd></div> }

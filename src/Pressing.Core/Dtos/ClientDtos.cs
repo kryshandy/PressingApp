@@ -23,7 +23,8 @@ public record ClientDto(
     DateTime? LastOrderAt,
     ClientNotificationPreference NotificationPreference,
     DateTime? ConsentGivenAt,
-    DateTime? ConsentRevokedAt);
+    DateTime? ConsentRevokedAt,
+    int? CorporateAccountId = null);
 
 public record CreateClientRequest(
     string FirstName,
