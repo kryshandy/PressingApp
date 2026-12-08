@@ -69,6 +69,10 @@ Les trois partagent **la même base SQLite** à travers l'API : un dépôt enreg
 - **Stock de consommables** (Finances → Stock) : détergents, cintres, housses… Achats (enregistrables en dépense,
   sortie de caisse comprise), consommations, inventaire, pertes ; alerte « Stock bas » au seuil, valeur du stock et
   jours restants estimés.
+- **Équipe et objectifs** (Administration, manager) : par employé et par mois, dépôts, articles, chiffre d'affaires,
+  encaissements, retraits, panier moyen ; objectifs mensuels (dépôts, CA) et avancement comparé au mois écoulé.
+- **SMS de secours** (Paramètres → Intégrations → SMS) : un rappel WhatsApp en échec, ou un client sans WhatsApp,
+  part par SMS via la passerelle de votre agrégateur.
 - **Collecte et livraison** (Quotidien → Collectes et livraisons) : zones et frais, livreurs, créneaux matin /
   après-midi / soir avec capacité, demandes du site client (Mon compte → Collecte à domicile) à confirmer,
   planification (livreur, ordre de passage), feuille de tournée PDF avec sommes à encaisser et signatures, preuve
