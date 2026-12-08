@@ -38,6 +38,7 @@ public DbSet<ComplaintHistory> ComplaintHistories => Set<ComplaintHistory>();
     public DbSet<Consumable> Consumables => Set<Consumable>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();
     public DbSet<Supply> Supplies => Set<Supply>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -305,6 +306,20 @@ modelBuilder.Entity<Feedback>(entity =>
     entity.HasOne(s => s.Supplier)
         .WithMany()
         .HasForeignKey(s => s.SupplierId)
+        .OnDelete(DeleteBehavior.Restrict);
+});
+modelBuilder.Entity<StockMovement>(entity =>
+{
+    entity.Property(m => m.Type).HasConversion<string>();
+
+    entity.Property(m => m.Reason).HasMaxLength(300);
+
+    entity.HasIndex(m => m.MovementDate);
+    entity.HasIndex(m => m.ConsumableId);
+
+    entity.HasOne(m => m.Consumable)
+        .WithMany()
+        .HasForeignKey(m => m.ConsumableId)
         .OnDelete(DeleteBehavior.Restrict);
 });
 
