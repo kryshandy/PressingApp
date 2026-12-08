@@ -393,6 +393,45 @@ Les photos sont stockées dans le dossier défini par `PRESSING_PHOTOS_PATH`. El
 
 ---
 
+## 8 bis. Offres professionnelles et services à domicile
+
+### 8 bis.1 Linge au kilo
+
+Dans **Tarifs**, modifiez (ou créez) une catégorie et activez **Facturer au kilo** : les prix saisis deviennent des
+prix **au kilo**, et un **poids minimum facturé** peut être fixé (ex. 3 kg). Au **Nouveau dépôt**, le champ
+**Poids pesé** s'active pour cette catégorie : saisissez le poids lu sur la balance (ex. 4,5) ; la quantité compte
+alors les sacs. Le total est calculé sur le poids facturé (pesé, relevé au minimum) et arrondi au franc.
+
+### 8 bis.2 Comptes entreprises (managers)
+
+**Finances → Comptes entreprises** : créez le compte (raison sociale, remise négociée, délai de paiement, plafond
+d'encours), puis rattachez les clients concernés depuis leur fiche (**Compte entreprise**). Au dépôt, l'option
+**Déposer sur le compte** applique la remise et dispense de payer : le client retire ses articles sans régler.
+En fin de période, **Facturer** émet la facture PDF groupée ; **Encaisser** enregistre le règlement (total ou
+partiel), réparti sur les commandes et visible dans la caisse du jour.
+
+### 8 bis.3 Porte-monnaie et forfaits
+
+Sur la fiche client, **Porte-monnaie** : **Recharger** (l'argent reçu entre dans la caisse du jour ; un manager
+peut offrir un bonus), puis payer une commande avec le mode **Porte-monnaie**. Les **forfaits** (« carnet de
+10 chemises ») se créent dans **Administration → Forfaits prépayés** et se vendent depuis le porte-monnaie : les
+articles couverts sont déduits automatiquement au dépôt (l'express reste dû) et restitués si la commande est annulée.
+
+### 8 bis.4 Collecte et livraison
+
+**Quotidien → Collectes et livraisons** :
+
+- **Zones et livreurs** (managers) : quartiers desservis avec leurs frais, liste des livreurs.
+- **Nouvelle collecte** : recherchez le client, choisissez le jour, le créneau (matin, après-midi, soir), la zone
+  et le livreur. Pour une commande prête, utilisez le bouton **Livrer** de son détail.
+- Les demandes faites sur le site (**Mon compte → Collecte à domicile**) arrivent dans **Demandes à confirmer** :
+  double-cliquez pour les planifier.
+- Le jour J : **Feuille de tournée** (PDF par livreur, avec les sommes à encaisser et une case de signature),
+  **En route**, puis **Terminer** avec le nom de la personne qui a reçu et la somme encaissée. Une livraison
+  terminée enregistre le retrait de la commande, comme au comptoir. **Échec** permet de replanifier.
+- **Paramètres → Commandes → Collecte et livraison** : nombre de missions par créneau (0 = sans limite) et délai
+  de réservation.
+
 ## 9. Espace client web
 
 ### 9.1 Connexion
