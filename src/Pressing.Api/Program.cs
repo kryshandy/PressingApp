@@ -98,6 +98,7 @@ builder.Services.AddScoped<CorporateAccountService>();
 builder.Services.AddScoped<PrepaidService>();
 builder.Services.AddScoped<DeliveryService>();
 builder.Services.AddScoped<StockService>();
+builder.Services.AddScoped<ProductivityService>();
 builder.Services.AddScoped<ClientImportService>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddReminders(builder.Configuration);
@@ -282,6 +283,7 @@ app.MapCorporateAccountEndpoints();
 app.MapPrepaidEndpoints();
 app.MapDeliveryEndpoints();
 app.MapStockEndpoints();
+app.MapProductivityEndpoints();
 app.MapIntegrationEndpoints();
 app.MapBrandingEndpoints();
 
