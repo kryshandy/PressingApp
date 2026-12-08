@@ -17,12 +17,14 @@ public sealed class StockService
     private readonly PressingDbContext _db;
     private readonly NotificationService _notifications;
     private readonly AuditService _audit;
+    private readonly ExpenseService _expenses;
 
-    public StockService(PressingDbContext db, NotificationService notifications, AuditService audit)
+    public StockService(PressingDbContext db, NotificationService notifications, AuditService audit, ExpenseService expenses)
     {
         _db = db;
         _notifications = notifications;
         _audit = audit;
+        _expenses = expenses;
     }
 
     public async Task<IReadOnlyList<StockItemDto>> ListAsync(bool includeInactive = false, CancellationToken ct = default)
@@ -77,6 +79,11 @@ public sealed class StockService
             StockMovementType.Adjustment => quantity - item.Quantity,
             _ => -quantity
         };
+        if (request.CreateExpense && (request.Type != StockMovementType.Purchase || request.UnitCost <= 0))
+        {
+            throw new ArgumentException("Seul un achat avec un coût unitaire peut être enregistré en dépense.");
+        }
+
         if (item.Quantity + delta < 0)
         {
             throw new InvalidOperationException(
@@ -100,7 +107,21 @@ public sealed class StockService
             CreatedAt = DateTime.Now
         };
         _db.StockMovements.Add(movement);
+
+        // Achat payé : la dépense est créée dans la même transaction (refusée si la caisse du jour est déjà clôturée).
+        await using var transaction = await _db.Database.BeginTransactionAsync(ct);
         await _db.SaveChangesAsync(ct);
+        if (request.CreateExpense)
+        {
+            ExpenseDto expense = await _expenses.CreateAsync(new CreateExpenseRequest(
+                DateTime.Today, "Produits et consommables", $"{item.Name} : {quantity:0.##} {item.Unit}"[..Math.Min(120, $"{item.Name} : {quantity:0.##} {item.Unit}".Length)],
+                Math.Round(quantity * request.UnitCost, 0, MidpointRounding.AwayFromZero), request.ExpenseMethod,
+                request.ExpenseFromTill, request.Supplier), user, ct);
+            movement.ExpenseId = expense.Id;
+            await _db.SaveChangesAsync(ct);
+        }
+
+        await transaction.CommitAsync(ct);
 
         bool isLow = item.AlertThreshold > 0 && item.Quantity <= item.AlertThreshold;
         if (isLow && !wasLow)
