@@ -43,6 +43,7 @@ public static class NavRegistry
     public const string PrepaidPackages = "prepaid-packages";
     public const string Deliveries = "deliveries";
     public const string Stock = "stock";
+    public const string Productivity = "productivity";
 
     public static readonly Func<UserRole, bool> Everyone = _ => true;
     public static readonly Func<UserRole, bool> ManagerOrAdmin = r => r is UserRole.Admin or UserRole.Manager;
@@ -72,6 +73,8 @@ public static class NavRegistry
             h => new PrepaidPackagesView(h), ManagerOrAdmin),
         new(Reports, "Rapports", Icons.Reports, "Administration",
             h => new ReportsView(h), ManagerOrAdmin),
+        new(Productivity, "Équipe et objectifs", Icons.Reports, "Administration",
+            h => new ProductivityView(h), ManagerOrAdmin),
         new(Staff, "Personnel", Icons.Staff, "Administration",
             h => new StaffView(h), AdminOnly),
         new(Settings, "Paramètres", Icons.Settings, "Administration",
