@@ -2,7 +2,7 @@ namespace Pressing.Core.Configuration;
 
 /// <summary>Un réglage d'intégration modifiable depuis l'application (stocké dans le .env du serveur).</summary>
 /// <param name="Key">Nom de la variable (.env).</param>
-/// <param name="Group">Paiements, E-mails, WhatsApp ou Serveur.</param>
+/// <param name="Group">Paiements, E-mails, WhatsApp, SMS ou Serveur.</param>
 /// <param name="Label">Libellé affiché.</param>
 /// <param name="Help">Aide affichée sous le champ.</param>
 /// <param name="Secret">Jamais renvoyé par l'API : seul « renseigné / vide » est visible.</param>
@@ -21,6 +21,7 @@ public static class IntegrationCatalog
     public const string Payments = "Paiements";
     public const string Emails = "E-mails";
     public const string WhatsApp = "WhatsApp";
+    public const string Sms = "SMS";
     public const string Server = "Serveur";
 
     public static readonly IReadOnlyList<IntegrationSetting> All =
@@ -61,6 +62,13 @@ public static class IntegrationCatalog
         new("WHATSAPP_APP_SECRET", WhatsApp, "Meta : secret de l'application", "Vérifie la signature du webhook.", Secret: true),
         new("WHATSAPP_WEBHOOK_VERIFY_TOKEN", WhatsApp, "Meta : jeton de vérification du webhook", "Valeur libre, recopiée chez Meta.", Secret: true),
 
+        new("SMS_PROVIDER", Sms, "SMS de secours",
+            "Envoyé quand WhatsApp échoue ou que le client n'a pas de numéro WhatsApp. none = aucun SMS ; http = passerelle d'un agrégateur.",
+            Options: ["none", "simulated", "http"]),
+        new("SMS_API_URL", Sms, "Passerelle SMS : adresse", "Adresse qui reçoit un POST JSON { to, from, text }."),
+        new("SMS_API_KEY", Sms, "Passerelle SMS : clé d'API", "Envoyée en « Authorization: Bearer ».", Secret: true),
+        new("SMS_SENDER", Sms, "Nom d'expéditeur", "11 caractères au plus (lettres et chiffres), selon l'opérateur."),
+
         new("NGROK_ENABLED", Server, "Tunnel ngrok (mode serveur)", "true = adresse https publique automatique pour les webhooks.", Options: ["true", "false"]),
         new("NGROK_AUTHTOKEN", Server, "ngrok : jeton", "dashboard.ngrok.com → Your Authtoken.", Secret: true)
     ];
@@ -86,11 +94,13 @@ public static class IntegrationCatalog
         if (value.Length == 0) return null;
         if (setting.Key == "SMTP_PORT" && (!int.TryParse(value, out int port) || port is < 1 or > 65535))
             return "Port SMTP : nombre entre 1 et 65535.";
-        if (setting.Key is "PRESSING_PUBLIC_API_URL" or "CAMERPAY_BASE_URL" or "SASPAY_PAYMENT_LINK_URL" or "GREENAPI_API_URL"
+        if (setting.Key is "PRESSING_PUBLIC_API_URL" or "CAMERPAY_BASE_URL" or "SASPAY_PAYMENT_LINK_URL" or "GREENAPI_API_URL" or "SMS_API_URL"
             && !(Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) && uri.Scheme is "https" or "http"))
             return $"{setting.Label} : adresse http(s) complète attendue.";
         if (setting.Key == "WHATSAPP_DEFAULT_COUNTRY_CODE" && (value.Length > 4 || !value.All(char.IsDigit)))
             return "Indicatif : 1 à 4 chiffres, sans « + ».";
+        if (setting.Key == "SMS_SENDER" && (value.Length > 11 || !value.All(char.IsLetterOrDigit)))
+            return "Nom d'expéditeur SMS : 11 lettres ou chiffres au plus, sans espace.";
         return null;
     }
 }
