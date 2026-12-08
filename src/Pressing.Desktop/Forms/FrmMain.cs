@@ -131,7 +131,8 @@ public sealed class FrmMain : Form, IAppHost
     /// </summary>
     private async Task OfferSetupAsync()
     {
-        if (!_session.IsAdmin) return;
+        // Autotest sans fenêtre (CI) : une boîte modale bloquerait l'exécution.
+        if (!_session.IsAdmin || AppDialogs.Headless) return;
         try
         {
             SetupStatusDto? status = await _session.Api.GetSetupStatusAsync();
