@@ -637,12 +637,29 @@ public sealed partial class SettingsView : BaseView
         unclaimed.AddField("Délai après le dernier avis", Stepper(SettingsKeys.UnclaimedNoticeDays, "Délai après avis", 1, 90), 1,
             "Jours laissés au client entre le dernier avis et la sortie.");
 
+        FormGrid report = new(2);
+        report.Add(Toggle(SettingsKeys.DailyReportEnabled, "Rapport du soir", "Envoyer chaque soir le bilan de la journée par e-mail"), 2);
+        report.AddField("Destinataires", TextField(SettingsKeys.DailyReportRecipients, "Destinataires du rapport", "gerant@exemple.com, associe@exemple.com"), 2,
+            "1 à 5 adresses séparées par des virgules : recette, dépôts, retraits, impayés, dépenses, stock bas, livraisons.");
+        report.AddField("Heure d'envoi", Stepper(SettingsKeys.DailyReportHour, "Heure d'envoi", 0, 23), 1, "Heure du serveur (20 = 20 h).");
+        FlatButton sendNow = new() { Text = "Envoyer le bilan du jour maintenant", Kind = ButtonKind.Secondary, IconGlyph = Icons.Mail };
+        sendNow.Click += async (_, _) => await RunAsync(SendDailyReportAsync, "Rapport du soir");
+        report.Add(sendNow, 1);
+
         return ScrollPage(
             Card("Délais et remises", "Valeurs proposées lors d'un nouveau dépôt.", delays),
             Card("Retrait des articles", "Règle appliquée lors de la remise des vêtements.", pickup),
             Card("Charge de l'atelier", "Utilisée par la charge prévisionnelle et la date de retrait conseillée · modifiable par les managers.", capacity),
             Card("Collecte et livraison", "Créneaux proposés au comptoir et dans l'espace client.", delivery),
-            Card("Articles non réclamés", "Politique affichée au client sur ses conditions de dépôt et appliquée avant toute sortie.", unclaimed));
+            Card("Articles non réclamés", "Politique affichée au client sur ses conditions de dépôt et appliquée avant toute sortie.", unclaimed),
+            Card("Rapport du soir", "Le bilan de la journée dans la boîte mail du gérant, même loin du comptoir · enregistrez avant d'envoyer.", report));
+    }
+
+    private async Task SendDailyReportAsync()
+    {
+        SendDailyReportResponse? sent = await Api.SendDailyReportAsync(new SendDailyReportRequest(null, null));
+        if (Alive && sent is not null)
+            Host.Toast($"Bilan du {sent.Date:dd/MM} mis en file d'envoi pour {string.Join(", ", sent.Recipients)}.");
     }
 
     private Control BuildLoyaltyPage()
