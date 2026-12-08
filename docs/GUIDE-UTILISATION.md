@@ -432,6 +432,19 @@ articles couverts sont déduits automatiquement au dépôt (l'express reste dû)
 - **Paramètres → Commandes → Collecte et livraison** : nombre de missions par créneau (0 = sans limite) et délai
   de réservation.
 
+### 8 bis.5 Stock de consommables
+
+**Finances → Stock** : un manager crée les articles suivis (**Nouvel article** : nom, catégorie, unité, seuil
+d'alerte). Ensuite, tout le personnel enregistre :
+
+- **Achat** : quantité et coût unitaire ; laissez **Enregistrer aussi la dépense** coché pour créer la dépense
+  « Produits et consommables » (et cochez **Payé avec les espèces du tiroir** si l'argent sort de la caisse) ;
+- **Consommer** (ou double-clic) : ce qui a été utilisé ; cochez **Perte ou casse** pour un produit abîmé ;
+- **Inventaire** : la quantité réellement comptée remplace le stock théorique.
+
+Un article au seuil passe **À racheter** et une notification « Stock bas » prévient le personnel. La colonne
+**Reste env.** estime les jours de stock au rythme des 30 derniers jours.
+
 ## 9. Espace client web
 
 ### 9.1 Connexion
