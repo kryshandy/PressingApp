@@ -338,6 +338,10 @@ internal static class SelfTest
             t.GetMethod("AddOrUpdateLine", flags)!.Invoke(view, null);
             ((ToggleBox)t.GetField("_globalExpress", flags)!.GetValue(view)!).Checked = false;
             ((InputBox)t.GetField("_deposit", flags)!.GetValue(view)!).Text = "500";
+            // Le devis est normalement calculé par le minuteur de saisie (300 ms). Ici on l'appelle
+            // explicitement : on arrête d'abord ce minuteur pour qu'une seconde requête concurrente
+            // (plus lente sur PostgreSQL) ne remplace pas le résultat attendu par une annulation.
+            ((System.Windows.Forms.Timer)t.GetField("_quoteTimer", flags)!.GetValue(view)!).Stop();
             await (Task)t.GetMethod("RequestQuoteAsync", flags)!.Invoke(view, null)!;
             OrderQuoteDto? quote = (OrderQuoteDto?)t.GetField("_quote", flags)!.GetValue(view);
             Check(quote is { Total: > 0 }, "devis non calculé");

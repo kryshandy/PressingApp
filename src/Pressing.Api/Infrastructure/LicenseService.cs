@@ -305,7 +305,7 @@ public static class LicenseServiceCollectionExtensions
 {
     public static IServiceCollection AddLicensing(this IServiceCollection services, PressingDatabaseOptions database)
     {
-        string dataDirectory = Path.GetDirectoryName(Path.GetFullPath(database.Path)) ?? AppContext.BaseDirectory;
+        string dataDirectory = Path.GetFullPath(database.DataDirectory);
         bool explicitFile = Environment.GetEnvironmentVariable("PRESSING_LICENSE_FILE") is { Length: > 0 };
         DirectoryInfo apiDirectory = new(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
         string? installed = !explicitFile && apiDirectory.Name.Equals("api", StringComparison.OrdinalIgnoreCase) && apiDirectory.Parent is not null

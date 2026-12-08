@@ -41,8 +41,9 @@ gérant du pressing).
      - *WhatsApp* : fournisseur (`greenapi`, `meta` ou `simulated`), indicatif (237), identifiants GREEN-API.
 6. Terminez l'installation et lancez **Pressing Éclat**.
 
-Au premier lancement, le serveur crée la base de données, démarre l'API (port **5180**), le site client (port **5181**)
-et, s'il est activé, le tunnel ngrok pour les paiements en ligne. L'écran de connexion apparaît ensuite.
+L'installeur a déjà déployé le serveur PostgreSQL local (service Windows `PressingEclatPostgres`) et créé la base.
+Au premier lancement, l'API applique les migrations puis démarre (port **5180**), le site client (port **5181**) et,
+s'il est activé, le tunnel ngrok pour les paiements en ligne. L'écran de connexion apparaît ensuite.
 
 **Premier compte** : `admin`, avec le mot de passe défini par l'installateur (`PRESSING_ADMIN_PASSWORD` dans le `.env`,
 sinon `Admin@2026!`). **Changez-le immédiatement** dans *Mon compte*.
@@ -136,13 +137,13 @@ Sans ces moteurs, le bouton micro indique que l'assistant n'est pas démarré ; 
 
 | Élément | Emplacement |
 | --- | --- |
-| Application | Dossier d'installation (par défaut `%LOCALAPPDATA%\Programs\PressingEclat`) |
+| Application | Dossier d'installation (par défaut `C:\Program Files\PressingEclat`) |
 | Configuration du serveur (`.env`) | Dossier d'installation (conservé à la désinstallation) |
 | Licence installée par le setup | `<dossier d'installation>\licence.lic` |
-| Licence importée depuis l'application | `%LOCALAPPDATA%\Pressing\licence.lic` (prioritaire) |
-| Base de données | `%LOCALAPPDATA%\Pressing\pressing.db` |
-| Sauvegardes | `%LOCALAPPDATA%\Pressing\Backups` |
-| Logo de l'enseigne | `%LOCALAPPDATA%\Pressing\Branding` |
+| Licence importée depuis l'application | `PRESSING_DATA_DIR` (`licence.lic`, prioritaire) |
+| Base de données | serveur PostgreSQL local, service `PressingEclatPostgres` ; données dans `C:\ProgramData\PressingEclat\pgsql-data` |
+| Sauvegardes | `PRESSING_BACKUP_PATH`, par défaut `C:\ProgramData\PressingEclat\Backups` |
+| Logo de l'enseigne | `PRESSING_DATA_DIR\Branding` |
 | Rôle du poste (`poste.json`) | `%LOCALAPPDATA%\PressingEclat\poste.json` |
 
 ## 8. Installation automatisée (parc de postes)

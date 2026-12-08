@@ -19,7 +19,7 @@ Le contrat JSON est celui de la section 4.1 de la feuille de route v3. Les types
 Règles fortes :
 
 - les deux serveurs écoutent uniquement sur `127.0.0.1` : LLM `8081`, STT `8082` ;
-- l’IA ne touche jamais SQLite : elle reçoit un texte et des indices de catalogue, puis renvoie une intention structurée ;
+- l’IA ne touche jamais la base : elle reçoit un texte et des indices de catalogue, puis renvoie une intention structurée ;
 - aucun champ inconnu n’est inventé : la valeur est `null` ;
 - `express` vaut `true` seulement sur mention explicite, `false` seulement sur refus explicite, `null` sinon ; jamais `false` par défaut ;
 - confiance < `0,6` ou intention `unknown` ⇒ message `je n'ai pas compris` + transcription ;
@@ -124,7 +124,7 @@ dotnet tools\assistant\eval\EvaluationHarness\bin\Debug\net10.0\EvaluationHarnes
 - `IIntentExtractor.ExtractAsync(string texte, CatalogHints catalog, CancellationToken)` renvoie `IntentExtraction` (`RawJson`, `Payload`, `Warnings`) ; `IsReadyAsync(CancellationToken)` et la surcharge M2 `ExtractAsync(string text, AssistantCatalogHints hints, CancellationToken)` sont disponibles.
 - `IM2SpeechToText.TranscribeAsync(Stream wav, CancellationToken)` renvoie `Task<string>`, et `IM2IntentExtractor.ExtractAsync(string text, AssistantCatalogHints hints, CancellationToken)` renvoie `Task<AssistantIntentDto>`. `M2SpeechToTextAdapter` et `M2IntentExtractorAdapter` permettent de les consommer dans le pipeline M1. `AssistantUnavailableException` est prise en charge par le pipeline comme indisponibilité moteur. Ces façades n'ajoutent aucune route ni aucune opération métier.
 - `LocalAssistantPipeline.ProcessAsync(Stream wav, CatalogHints catalog, CancellationToken)` enchaîne les deux et renvoie `PipelineResult` avec un `PipelineStatus` (`Ok`, `NotUnderstood`, `Silence`, `EngineUnavailable`, `InvalidAudio`). Le backend doit transformer le brouillon en commande via les routes existantes, jamais directement.
-- `AssistantClientFactory` construit les clients HTTP avec les options lues dans l’environnement ; `CreateM2SpeechToText()` et `CreateM2IntentExtractor()` exposent les façades M2 ; aucun accès SQLite.
+- `AssistantClientFactory` construit les clients HTTP avec les options lues dans l’environnement ; `CreateM2SpeechToText()` et `CreateM2IntentExtractor()` exposent les façades M2 ; aucun accès à la base.
 - `CatalogHints` est fourni par l’appelant : catégories, services, synonymes et date de référence. La forme M2 `AssistantCatalogHints(Categories, Services)` est réduite : elle ne transporte ni synonymes ni date figée. Pour les décisions sensibles aux dates et aux alias, utiliser le pipeline M1 complet. `update-vocab.ps1` propose un exemple de récupération via `GET /api/public/catalog`.
 
 ## Divergence de documentation

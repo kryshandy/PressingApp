@@ -3,7 +3,7 @@
   T1.6 : consultation en lecture seule, affichee a l'ecran.
 .DESCRIPTION
   Demonstration M1 : phrase ou WAV -> intention JSON -> reponse lisible.
-  Aucun acces SQLite, aucune commande creee, aucune route M2 ajoutee.
+  Aucun acces a la base, aucune commande creee, aucune route M2 ajoutee.
   Le resultat reste un brouillon a confirmer par M2 puis par l'humain.
 .EXAMPLE
   .\tools\assistant\consultation.ps1 -Texte "Ou en est le ticket 142 ?"

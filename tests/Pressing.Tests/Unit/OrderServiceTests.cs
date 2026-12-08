@@ -8,7 +8,7 @@ using ClientEntity = Pressing.Core.Entities.Client;
 
 namespace Pressing.Tests.Unit;
 
-/// <summary>Logique métier des commandes, paiements et retraits sur une base SQLite temporaire.</summary>
+/// <summary>Logique métier des commandes, paiements et retraits sur une base PostgreSQL jetable.</summary>
 public class OrderServiceTests : IDisposable
 {
     // Tarifs du catalogue seed (WashAndIron) : Chemise 1000 (express +400), Pantalon 1500 (express +600).

@@ -6,7 +6,7 @@ Ce guide s'adresse au gérant et au personnel du pressing. Il décrit l'applicat
 
 ## 1. Présentation de l'application
 
-Pressing Éclat est composé de trois applications qui partagent **la même base SQLite** à travers l'API :
+Pressing Éclat est composé de trois applications qui partagent **la même base PostgreSQL** à travers l'API :
 
 | Application | Public | Adresse |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Pressing Éclat est composé de trois applications qui partagent **la même base
 | **Site client** (ASP.NET Core MVC) | clients du pressing | `http://localhost:5181` |
 | **API REST** | utilisée par le Desktop et le site | `http://localhost:5180` |
 
-Un dépôt enregistré au comptoir est immédiatement visible par le client sur le site. Aucun serveur de base de données n'est à installer : SQLite est embarqué.
+Un dépôt enregistré au comptoir est immédiatement visible par le client sur le site. Aucun serveur de base de données n'est à installer : l'installeur déploie PostgreSQL localement et l'enregistre comme service Windows.
 
 Le Desktop est l'outil de travail quotidien. Le site sert au suivi des commandes, au paiement du solde et à l'envoi d'avis.
 
@@ -30,6 +30,7 @@ Le Desktop est l'outil de travail quotidien. Le site sert au suivi des commandes
 | .NET SDK | 10 ou plus récent (runtime Windows Desktop inclus) | `dotnet --list-sdks` |
 | PowerShell | celui de Windows suffit | — |
 | Git | pour cloner le dépôt | `git --version` |
+| PostgreSQL | 17, localement (serveur installé ou binaires `pgsql\bin`) | voir [DEVELOPPEMENT.md](DEVELOPPEMENT.md) |
 
 Si PowerShell refuse de lancer les scripts, autorisez-les une fois pour votre compte :
 
@@ -47,7 +48,7 @@ copy .env.example .env
 .\scripts\start.ps1
 ```
 
-`start.ps1` attend que l'API réponde sur `http://localhost:5180/api/health` avant de lancer le site et le Desktop. La base, le catalogue, les tarifs, les comptes et les données de démonstration sont créés au premier démarrage.
+`start.ps1` attend que l'API réponde sur `http://localhost:5180/api/health` avant de lancer le site et le Desktop. Au premier démarrage, l'API applique les migrations puis crée le catalogue, les tarifs, les comptes et les données de démonstration. Un serveur PostgreSQL local doit être démarré (voir [DEVELOPPEMENT.md](DEVELOPPEMENT.md)).
 
 ### 2.3 Au quotidien
 
@@ -78,8 +79,10 @@ Le fichier `.env` se crée à partir de `.env.example`. Il n'est jamais versionn
 
 | Variable | Rôle |
 | --- | --- |
-| `PRESSING_DB_PATH` | emplacement de la base (défaut : `%LOCALAPPDATA%\Pressing\pressing.db`) |
-| `PRESSING_BACKUP_PATH` | dossier des sauvegardes (à placer sur un autre disque) |
+| `PRESSING_DB_CONNECTION` | connexion PostgreSQL complète (remplace les variables `PRESSING_DB_*`) |
+| `PRESSING_DB_HOST` / `PRESSING_DB_PORT` / `PRESSING_DB_NAME` / `PRESSING_DB_USER` / `PRESSING_DB_PASSWORD` | connexion PostgreSQL (défaut : `127.0.0.1`, port choisi à l'installation, `pressing`, `pressing`, généré) |
+| `PRESSING_DATA_DIR` | dossier local (photos, logo, clé JWT, licence) ; `C:\ProgramData\PressingEclat` en service Windows |
+| `PRESSING_BACKUP_PATH` | dossier des sauvegardes `.dump` (à placer sur un autre disque) |
 | `PRESSING_WEB_URL` | adresse publique du site, utilisée dans les e-mails |
 | `PRESSING_PUBLIC_API_URL` | adresse publique de l'API |
 | `PRESSING_PHOTOS_PATH` | dossier des photos d'articles |
@@ -604,13 +607,13 @@ Toutes les opérations sensibles sont inscrites dans le **Journal d'audit** : sc
 - Les sauvegardes automatiques sont conservées `BACKUP_RETENTION_DAYS` jours (30 par défaut).
 - Une **copie secondaire** peut être faite sur un autre disque, une clé USB ou un dossier synchronisé (`BACKUP_COPY_PATH`).
 - La **sauvegarde manuelle** reste disponible dans **Paramètres → Sauvegardes → Sauvegarder maintenant**.
-- Les sauvegardes manuelles et celles « avant-migration » ne sont jamais supprimées automatiquement.
+- Les sauvegardes manuelles ne sont jamais supprimées automatiquement.
 - Les **photos** ne sont pas dans la sauvegarde de la base : copiez le dossier des photos séparément.
 
 ### 11.3 Bonnes pratiques
 
-- Gardez le fichier de base sur un disque local ; ne le partagez pas via un dossier réseau SMB.
-- Placez les sauvegardes sur un support différent de la base.
+- Laissez PostgreSQL écouter uniquement sur `127.0.0.1` ; ne partagez pas le dossier `pgsql-data` via un dossier réseau SMB.
+- Placez les sauvegardes sur un support différent de la base ; les dossiers, eux, doivent rester sur un disque local.
 - Ne communiquez jamais les secrets du `.env` (jetons de paiement, clés WhatsApp, mot de passe SMTP).
 - En production : `ASPNETCORE_ENVIRONMENT=Production`, `PRESSING_SEED_DEMO=false`, mot de passe administrateur unique.
 

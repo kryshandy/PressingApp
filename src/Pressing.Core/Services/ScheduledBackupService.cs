@@ -38,8 +38,8 @@ public sealed record ScheduledBackupResult(
 /// <summary>
 /// Sauvegarde automatique quotidienne : une fois par jour, à partir de l'heure <see cref="BackupScheduleOptions.Hour"/>,
 /// puis rotation des sauvegardes <b>automatiques</b> de plus de <see cref="BackupScheduleOptions.RetentionDays"/> jours.
-/// Seuls les fichiers <c>pressing-auto-AAAAMMJJ-HHmmss.db</c> sont supprimés : les sauvegardes manuelles
-/// (<c>pressing-AAAAMMJJ-HHmmss.db</c>) et celles d'avant migration / adoption ne sont jamais touchées.
+/// Seuls les fichiers <c>pressing-auto-AAAAMMJJ-HHmmss.dump</c> sont supprimés : les sauvegardes manuelles
+/// (<c>pressing-AAAAMMJJ-HHmmss.dump</c>) et celles d'avant migration / adoption ne sont jamais touchées.
 /// « Déjà fait aujourd'hui » se lit dans le dossier de sauvegarde (pas en mémoire) : un redémarrage de l'API
 /// ne provoque donc ni doublon ni oubli. Appelée toutes les quelques minutes par la tâche de fond de l'API.
 /// </summary>
@@ -47,7 +47,7 @@ public sealed partial class ScheduledBackupService
 {
     public const string AutoKind = "auto";
 
-    [GeneratedRegex(@"^pressing-auto-(?<date>\d{8})-\d{6}\.db$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^pressing-auto-(?<date>\d{8})-\d{6}\.dump$", RegexOptions.CultureInvariant)]
     private static partial Regex AutoBackupName();
 
     private readonly SettingsService _settings;
@@ -85,7 +85,7 @@ public sealed partial class ScheduledBackupService
 
         string folder = _databaseOptions.BackupPath;
         string todayPrefix = $"pressing-{AutoKind}-{now:yyyyMMdd}-";
-        if (Directory.Exists(folder) && Directory.EnumerateFiles(folder, todayPrefix + "*.db").Any())
+        if (Directory.Exists(folder) && Directory.EnumerateFiles(folder, todayPrefix + "*.dump").Any())
         {
             return new ScheduledBackupResult(ScheduledBackupStatus.AlreadyDone);
         }
@@ -99,7 +99,7 @@ public sealed partial class ScheduledBackupService
         {
             _logger.LogError(ex, "Sauvegarde automatique impossible (nouvel essai au prochain passage).");
             // Un fichier à moitié écrit ne doit pas passer pour « la sauvegarde du jour ».
-            string partial = Path.Combine(folder, $"pressing-{AutoKind}-{now:yyyyMMdd-HHmmss}.db");
+            string partial = Path.Combine(folder, $"pressing-{AutoKind}-{now:yyyyMMdd-HHmmss}.dump");
             if (File.Exists(partial))
             {
                 TryDelete(partial);
@@ -176,7 +176,7 @@ public sealed partial class ScheduledBackupService
         int deleted = 0;
         try
         {
-            foreach (string file in Directory.EnumerateFiles(folder, "pressing-auto-*.db"))
+            foreach (string file in Directory.EnumerateFiles(folder, "pressing-auto-*.dump"))
             {
                 Match match = AutoBackupName().Match(Path.GetFileName(file));
                 if (!match.Success

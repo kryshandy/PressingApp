@@ -1,6 +1,11 @@
 ﻿; Installeur de Pressing Éclat (Inno Setup 6). Compilé par scripts\publish.ps1 :
 ;   ISCC.exe /DAppVersion=3.1.0 /DSourceDir=<dist\3.1.0\PressingEclat> /DOutputDir=<dist\3.1.0> installer\PressingEclat.iss
 ;
+; Rôle serveur : l'installeur embarque PostgreSQL (dossier pgsql\) et l'installe comme service Windows local
+; (127.0.0.1), crée la base « pressing » et renseigne le .env. Aucune base externe (XAMPP, WAMP, MySQL...) n'est
+; nécessaire. Les migrations EF Core s'appliquent automatiquement au premier démarrage de l'API.
+; Rôle client : seul PressingEclat.exe est nécessaire, aucun serveur de base n'est installé.
+;
 ; L'installation EXIGE une clé d'activation officielle (licence signée par l'éditeur) : le setup affiche le code
 ; d'installation de l'ordinateur, puis vérifie la clé saisie (signature, échéance et, pour le serveur, le code
 ; d'installation) avec PressingEclat.exe --setup-licence avant de copier le moindre fichier.
@@ -30,8 +35,8 @@ AppPublisher=Pressing Éclat
 DefaultDirName={autopf}\PressingEclat
 DefaultGroupName=Pressing Éclat
 DisableProgramGroupPage=yes
-PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
+; L'installation du serveur PostgreSQL comme service Windows exige les droits administrateur.
+PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
@@ -56,17 +61,18 @@ Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; GroupDesc
 ; L'exécutable est extrait seul dans {tmp} pendant l'assistant pour calculer le code d'installation et vérifier la clé.
 Source: "{#SourceDir}\PressingEclat.exe"; Flags: dontcopy
 ; Jamais de .env, de journaux, de base de données ni de clé : le dossier publié n'en contient pas et on les exclut quand même.
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: ".env,.env.local,jwt.key,*.db,*.db-wal,*.db-shm,*.lic,*.pem,logs\*"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: ".env,.env.local,jwt.key,*.db,*.db-wal,*.db-shm,*.lic,*.dump,*.pem,logs\*,pgsql\data\*"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Pressing Éclat"; Filename: "{app}\PressingEclat.exe"; WorkingDir: "{app}"
 Name: "{autodesktop}\Pressing Éclat"; Filename: "{app}\PressingEclat.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\PressingEclat.exe"; Description: "Lancer Pressing Éclat"; Flags: nowait postinstall skipifsilent
+; runasoriginaluser : l'application démarre sans élévation (le serveur PostgreSQL, lui, est déjà un service Windows).
+Filename: "{app}\PressingEclat.exe"; Description: "Lancer Pressing Éclat"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [Messages]
-french.FinishedLabel=L'installation de Pressing Éclat est terminée et activée.%n%nSur le serveur, l'API, le site client et le tunnel démarrent avec le Desktop. Les intégrations (paiements, e-mails, WhatsApp) se modifient à tout moment dans Paramètres → Intégrations ; la licence dans Paramètres → Licence.
+french.FinishedLabel=L'installation de Pressing Éclat est terminée et activée.%n%nSur le serveur, PostgreSQL est installé comme service Windows local, puis l'API, le site client et le tunnel démarrent avec le Desktop. Les intégrations (paiements, e-mails, WhatsApp) se modifient à tout moment dans Paramètres → Intégrations ; la licence dans Paramètres → Licence.
 
 [CustomMessages]
 french.RoleTitle=Rôle de cet ordinateur
@@ -392,6 +398,49 @@ begin
   SaveStringToFile(Target, AnsiString(UTF8Encode(Lines)), False);
 end;
 
+function RunPowerShellScript(const ScriptName, Arguments: String): Boolean;
+var
+  Script: String;
+  Code: Integer;
+begin
+  Script := ExpandConstant('{app}\scripts\' + ScriptName);
+  Result := False;
+  if not FileExists(Script) then
+    Exit;
+  Result := Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '" ' + Arguments,
+    '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+end;
+
+procedure InstallEmbeddedPostgres;
+var
+  Script, Message: String;
+begin
+  if not IsServer then
+    Exit;
+  Script := ExpandConstant('{app}\scripts\init-postgres.ps1');
+  if not FileExists(Script) then
+    Exit;
+  if not RunPowerShellScript('init-postgres.ps1', '-InstallDir "' + ExpandConstant('{app}') + '"') then
+  begin
+    Message := 'Le serveur PostgreSQL embarqué n''a pas pu être installé automatiquement.' + #13#10 + #13#10 +
+      'Ouvrez PowerShell en administrateur, puis lancez :' + #13#10 +
+      '"' + Script + '" -InstallDir "' + ExpandConstant('{app}') + '"' + #13#10 + #13#10 +
+      'Tant que cette étape n''est pas terminée, l''application ne peut pas démarrer sur ce poste.';
+    MsgBox(Message, mbError, MB_OK);
+  end;
+end;
+
+procedure RemovePressingServices;
+begin
+  // Arrête et supprime d'abord les services de l'application, puis le service PostgreSQL.
+  // Le dossier de données PostgreSQL (C:\ProgramData\PressingEclat\pgsql-data) n'est jamais supprimé ici.
+  if FileExists(ExpandConstant('{app}\scripts\install-service.ps1')) then
+    RunPowerShellScript('install-service.ps1', '-Desinstaller');
+  if FileExists(ExpandConstant('{app}\scripts\remove-postgres.ps1')) then
+    RunPowerShellScript('remove-postgres.ps1', '-InstallDir "' + ExpandConstant('{app}') + '"');
+end;
+
 procedure WriteStation;
 var
   Target, Json: String;
@@ -414,7 +463,11 @@ begin
     // Clé d'activation vérifiée : enregistrée à côté de l'application (lue par l'API au démarrage).
     FileCopy(ExpandConstant('{tmp}\cle-activation.lic'), ExpandConstant('{app}\licence.lic'), False);
     if IsServer then
+    begin
+      // Le .env est écrit AVANT l'initialisation : le script PostgreSQL le complète avec la connexion.
       WriteServerConfiguration;
+      InstallEmbeddedPostgres;
+    end;
     WriteStation;
   end;
 end;
@@ -423,7 +476,12 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Target: String;
 begin
-  if CurUninstallStep = usPostUninstall then
+  if CurUninstallStep = usUninstall then
+  begin
+    // Avant la suppression des fichiers : services de l'application puis service PostgreSQL.
+    RemovePressingServices;
+  end
+  else if CurUninstallStep = usPostUninstall then
   begin
     // Le .env et la licence ne sont pas supprimés. La base et les sauvegardes (%LOCALAPPDATA%\PressingEclat,
     // C:\ProgramData\PressingEclat) ne sont jamais touchées.

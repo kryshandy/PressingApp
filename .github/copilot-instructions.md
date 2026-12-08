@@ -1,7 +1,7 @@
 # Consignes de relecture — Pressing Éclat
 
 Tu relis les pull requests d'une équipe de 5 étudiants sur une application de pressing en .NET 10 :
-`Pressing.Core` (métier, EF Core SQLite), `Pressing.Api` (minimal API, JWT), `Pressing.Client`,
+`Pressing.Core` (métier, EF Core PostgreSQL), `Pressing.Api` (minimal API, JWT), `Pressing.Client`,
 `Pressing.Desktop` (WinForms, thème sombre), `Pressing.Web` (MVC), `tests/Pressing.Tests` (xUnit).
 **Rédige tes commentaires en français.** Sois précis : fichier, ligne, scénario concret qui échoue, correction proposée.
 N'approuve une PR que si **aucun** point « bloquant » ci-dessous n'est présent.
@@ -19,7 +19,7 @@ N'approuve une PR que si **aucun** point « bloquant » ci-dessous n'est présen
 4. **Sécurité** : chaque route a la bonne politique (`StaffOnly`, `ManagerOrAdmin`, `AdminOnly`, `ClientOnly`) ou est
    volontairement anonyme et limitée en débit ; un client ne voit jamais les données d'un autre ; aucune donnée
    sensible dans les journaux ; formulaires web avec anti-falsification ; pas de redirection ouverte ; aucun secret,
-   fichier `.env`, `.db`, `jwt.key` ou modèle `.gguf` commité.
+   fichier `.env`, base ou sauvegarde (`.db`, `.dump`, `pgsql-data`), `jwt.key` ou modèle `.gguf` commité.
 5. **Architecture** : le Desktop et le Web ne lisent jamais la base (tout passe par l'API) ; la logique métier est dans
    `Pressing.Core`, pas dans les endpoints ni les formulaires. L'assistant vocal (`Pressing.Core/Assistant`) est en
    **lecture seule** : il ne crée ni commande, ni paiement, ni retrait, et n'appelle jamais `SaveChanges`.

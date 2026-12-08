@@ -2,7 +2,7 @@
 .SYNOPSIS
   Recupere le catalogue reel via l'API publique existante et ecrit les indices de vocabulaire IA.
 .DESCRIPTION
-  Lecture seule : GET /api/public/catalog. Aucun acces direct a SQLite, aucune route creee.
+  Lecture seule : GET /api/public/catalog. Aucun acces direct a la base, aucune route creee.
   Ecrit stt-vocab.txt (indice --prompt de whisper) et catalogue.json (prompts du LLM et banc d'essai).
   Les alias accentues sont construits avec des codes Unicode : PowerShell 5.1 lit les scripts
   sans BOM en ANSI, ce qui corrompait les accents dans catalogue.json.

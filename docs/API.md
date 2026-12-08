@@ -663,7 +663,7 @@ contrat JSON concurrent.
   sont rejetés avant tout appel réseau ; 20 secondes maximum. `IsReadyAsync(CancellationToken)` interroge `/health`.
 - `IIntentExtractor.ExtractAsync(string texte, CatalogHints catalog, CancellationToken)` — renvoie
   `IntentExtraction` (`RawJson`, `Payload`, `Warnings`). Le catalogue est fourni par l'appelant (lecture seule,
-  par exemple `GET /api/public/catalog`) : le moteur n'accède jamais à SQLite. `IsReadyAsync(CancellationToken)`
+  par exemple `GET /api/public/catalog`) : le moteur n'accède jamais à la base de données. `IsReadyAsync(CancellationToken)`
   interroge également `/health`.
 - Façade M2 (aucune route ajoutée ici) : `IM2SpeechToText.TranscribeAsync(Stream wav, CancellationToken)` renvoie
   `Task<string>`, et `IM2IntentExtractor.ExtractAsync(string text, AssistantCatalogHints hints, CancellationToken)`
@@ -679,7 +679,7 @@ contrat JSON concurrent.
   renvoie `PipelineResult` (`Ok`, `NotUnderstood`, `Silence`, `EngineUnavailable`, `InvalidAudio`).
 - `AssistantClientFactory.CreatePipeline()` construit les clients HTTP avec les variables `ASSISTANT_*` documentées
   dans `.env.example`. Les URL sont forcées en boucle locale.
-- `tools/assistant/consultation.ps1 -Texte "..."` (ou `-Wav`) illustre T1.6 : intention `find_order` lue à l'écran, sans accès SQLite ni création de commande ; le résultat reste un brouillon à confirmer.
+- `tools/assistant/consultation.ps1 -Texte "..."` (ou `-Wav`) illustre T1.6 : intention `find_order` lue à l'écran, sans accès à la base ni création de commande ; le résultat reste un brouillon à confirmer.
 - `AssistantMessages.EngineNotStarted` contient exactement « L'assistant vocal n'est pas démarré ».
 
 Contrat de sortie figé : `IntentPayload` dans `AssistantContracts.cs` et son miroir officiel

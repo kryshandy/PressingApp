@@ -2,7 +2,8 @@
 .SYNOPSIS
   Autotest Desktop sans interaction (CI et poste de développeur) sur une solution déjà compilée en Release.
 .DESCRIPTION
-  1. crée une base jetable dans un dossier temporaire (données de démonstration, e-mails simulés, rappels coupés) ;
+  1. crée une base PostgreSQL jetable (nom unique, supprimée à la fin) : données de démonstration, e-mails simulés,
+     rappels coupés ;
   2. démarre l'API sur http://127.0.0.1:<Port> et attend /api/health ;
   3. lance Pressing.Desktop.exe --selftest (avec un %TEMP% privé : le journal pressing-selftest.log n'est jamais
      mélangé à celui d'un autre autotest), attend la fin (délai maximal) et affiche le journal ;
@@ -18,16 +19,23 @@
   Attente maximale de la fermeture d'un autre Pressing.Desktop déjà ouvert avant de lancer l'autotest (défaut 600 s).
 .PARAMETER Captures
   Dossier où enregistrer une capture de chaque écran (documentation, vitrine produit). Facultatif.
+.PARAMETER DbConnection
+  Connexion d'administration PostgreSQL (base « postgres ») servant à créer une base jetable. Par défaut :
+  PRESSING_DB_CONNECTION, PRESSING_TEST_DB_CONNECTION, puis le .env, puis PRESSING_DB_* (postgres/postgres sur
+  127.0.0.1:5432). Le serveur PostgreSQL doit être démarré (voir docs/DEVELOPPEMENT.md).
 .EXAMPLE
   dotnet build PressingApp.sln -c Release
   .\scripts\ci-selftest.ps1 -Port 5290
+  .\scripts\ci-selftest.ps1 -DbConnection "Host=127.0.0.1;Port=5433;Database=postgres;Username=postgres;Password=postgres"
 #>
 param(
     [int]$Port = 5290,
     [int]$DelaiSecondes = 300,
     [int]$AttenteSecondes = 600,
     # Dossier où enregistrer les captures d'écran de chaque écran (documentation, vitrine produit). Facultatif.
-    [string]$Captures
+    [string]$Captures,
+    # Connexion d'administration PostgreSQL (base « postgres ») pour créer la base jetable de l'autotest.
+    [string]$DbConnection
 )
 
 $ErrorActionPreference = 'Stop'
@@ -54,6 +62,75 @@ if (Test-Sante $url) {
     exit 1
 }
 
+# --- Base PostgreSQL jetable ---------------------------------------------------------------------------
+function Read-EnvFile([string]$Path) {
+    $values = @{}
+    if (Test-Path $Path) {
+        foreach ($line in [IO.File]::ReadAllLines($Path)) {
+            $clean = $line.Trim()
+            if (-not $clean -or $clean.StartsWith('#')) { continue }
+            $index = $clean.IndexOf('=')
+            if ($index -gt 0) { $values[$clean.Substring(0, $index).Trim()] = $clean.Substring($index + 1).Trim() }
+        }
+    }
+    return $values
+}
+
+$fichierEnv = Read-EnvFile (Join-Path $root '.env')
+function Get-Reglage([string]$Nom) {
+    $valeur = [Environment]::GetEnvironmentVariable($Nom)
+    if ([string]::IsNullOrWhiteSpace($valeur)) { $valeur = $fichierEnv[$Nom] }
+    if ([string]::IsNullOrWhiteSpace($valeur)) { return $null }
+    return $valeur.Trim()
+}
+
+if (-not $DbConnection) {
+    $DbConnection = Get-Reglage 'PRESSING_DB_CONNECTION'
+    if (-not $DbConnection) { $DbConnection = Get-Reglage 'PRESSING_TEST_DB_CONNECTION' }
+    if (-not $DbConnection) {
+        $dbHost = Get-Reglage 'PRESSING_DB_HOST'
+        $dbPort = Get-Reglage 'PRESSING_DB_PORT'
+        $dbUser = Get-Reglage 'PRESSING_DB_USER'
+        $dbPassword = Get-Reglage 'PRESSING_DB_PASSWORD'
+        if (-not $dbHost) { $dbHost = '127.0.0.1' }
+        if (-not $dbPort) { $dbPort = '5432' }
+        # Même valeur par défaut que les tests (PostgresTestDatabase) : serveur de développement local.
+        if (-not $dbUser) { $dbUser = 'postgres' }
+        if ($null -eq $dbPassword) { $dbPassword = 'postgres' }
+        $DbConnection = "Host=$dbHost;Port=$dbPort;Database=postgres;Username=$dbUser;Password=$dbPassword"
+    }
+}
+
+# Remplace seulement le nom de la base : la base jetable est créée par l'API au démarrage (rôle CREATEDB).
+$morceaux = [System.Collections.Specialized.OrderedDictionary]::new([StringComparer]::OrdinalIgnoreCase)
+foreach ($partie in $DbConnection.Split(';')) {
+    $index = $partie.IndexOf('=')
+    if ($index -gt 0) { $morceaux[$partie.Substring(0, $index).Trim()] = $partie.Substring($index + 1).Trim() }
+}
+$baseCi = 'pressing_ci_' + [guid]::NewGuid().ToString('N')
+$morceaux['Database'] = $baseCi
+$connexionCi = (($morceaux.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ';')
+$hoteDb = if ($morceaux['Host']) { $morceaux['Host'] } else { '127.0.0.1' }
+$portDb = if ($morceaux['Port']) { $morceaux['Port'] } else { '5432' }
+$utilisateurDb = if ($morceaux['Username']) { $morceaux['Username'] } else { 'postgres' }
+$motDePasseDb = if ($null -ne $morceaux['Password']) { $morceaux['Password'] } else { '' }
+
+function Find-Psql {
+    $candidats = @()
+    if ($env:PRESSING_PG_BIN) { $candidats += (Join-Path $env:PRESSING_PG_BIN 'psql.exe') }
+    $candidats += (Join-Path $root 'pgsql\bin\psql.exe')
+    $candidats += (Join-Path $root 'vendor\pgsql\bin\psql.exe')
+    $commande = Get-Command psql.exe -ErrorAction SilentlyContinue
+    if ($commande) { $candidats += $commande.Source }
+    foreach ($racine in @("$env:ProgramFiles\PostgreSQL", "${env:ProgramFiles(x86)}\PostgreSQL")) {
+        if (Test-Path $racine) {
+            $candidats += (Get-ChildItem $racine -Directory -ErrorAction SilentlyContinue |
+                Sort-Object Name -Descending | ForEach-Object { Join-Path $_.FullName 'bin\psql.exe' })
+        }
+    }
+    return $candidats | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+}
+
 $dossier = Join-Path ([System.IO.Path]::GetTempPath()) ("pressing-ci-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force $dossier | Out-Null
 $journalApi = Join-Path $dossier 'api.log'
@@ -67,9 +144,10 @@ $journalTest = Join-Path $tempAutotest 'pressing-selftest.log'
 # Variables d'environnement propres à ce test (restaurées dans le bloc finally). Elles sont posées AVANT le
 # lancement : un fichier .env du dépôt ne remplace jamais une variable déjà définie.
 $variables = [ordered]@{
-    'PRESSING_DB_PATH'         = (Join-Path $dossier 'pressing-ci.db')
+    'PRESSING_DB_CONNECTION'   = $connexionCi
     'PRESSING_LICENSE_MARKER_DIR' = (Join-Path $dossier 'licence-temoin')
     'PRESSING_ENV_FILE'        = (Join-Path $dossier '.env')
+    'PRESSING_DATA_DIR'        = (Join-Path $dossier 'data')
     'PRESSING_BACKUP_PATH'     = (Join-Path $dossier 'Backups')
     'PRESSING_JWT_KEY'         = 'ci-selftest-jwt-key-0123456789-abcdefghijklmnopqrstuvwxyz'
     'PRESSING_SEED_DEMO'       = 'true'
@@ -176,6 +254,26 @@ try {
         [Environment]::SetEnvironmentVariable($nom, $anciennes[$nom])
     }
     Start-Sleep -Seconds 1
+
+    # Base jetable : suppression (l'API et ses enfants sont arrêtés ci-dessus).
+    $psql = Find-Psql
+    if ($psql) {
+        $ancienMotDePasse = $env:PGPASSWORD
+        $env:PGPASSWORD = $motDePasseDb
+        try {
+            & $psql -h $hoteDb -p $portDb -U $utilisateurDb -d postgres -q `
+                -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$baseCi' AND pid <> pg_backend_pid();" `
+                -c "DROP DATABASE IF EXISTS `"$baseCi`";" 2>$null | Out-Null
+        } catch {
+            Write-Warning "Suppression de la base jetable $baseCi impossible : $($_.Exception.Message)"
+        } finally {
+            if ($null -eq $ancienMotDePasse) { Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue }
+            else { $env:PGPASSWORD = $ancienMotDePasse }
+        }
+    } else {
+        Write-Warning "psql introuvable : la base jetable $baseCi n'a pas été supprimée (renseignez PRESSING_PG_BIN)."
+    }
+
     # Journaux conservés dans artifacts/selftest (ignoré par Git) : la CI les publie en cas d'échec.
     try {
         $sortie = Join-Path $root 'artifacts\selftest'

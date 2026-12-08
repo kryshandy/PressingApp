@@ -42,6 +42,7 @@ public sealed class SandboxSite : IAsyncLifetime
     private readonly List<Process> _processes = [];
     private readonly StringBuilder _logs = new();
     private string? _workDir;
+    private string? _database;
     private IPlaywright? _playwright;
 
     public IBrowser Browser { get; private set; } = null!;
@@ -59,13 +60,16 @@ public sealed class SandboxSite : IAsyncLifetime
 
         _workDir = Path.Combine(Path.GetTempPath(), "pressing-sandbox-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_workDir);
+        (string databaseName, string databaseConnection) = PostgresSandbox.Create("pressing_sandbox");
+        _database = databaseName;
         string? publicWeb = Environment.GetEnvironmentVariable("SANDBOX_WEB_URL");
         string? publicApi = Environment.GetEnvironmentVariable("SANDBOX_API_URL");
         var env = new Dictionary<string, string>
         {
             ["ASPNETCORE_ENVIRONMENT"] = "Production",
             ["DOTNET_ENVIRONMENT"] = "Production",
-            ["PRESSING_DB_PATH"] = Path.Combine(_workDir, "pressing-sandbox.db"),
+            ["PRESSING_DB_CONNECTION"] = databaseConnection,
+            ["PRESSING_DATA_DIR"] = _workDir,
             ["PRESSING_LICENSE_MARKER_DIR"] = Path.Combine(_workDir, "licence-temoin"),
             ["PRESSING_BACKUP_PATH"] = Path.Combine(_workDir, "Backups"),
             ["PRESSING_JWT_KEY"] = "sandbox-jwt-key-0123456789-abcdefghijklmnopqrstuvwxyz-ABCDEF",
@@ -117,6 +121,12 @@ public sealed class SandboxSite : IAsyncLifetime
         {
             try { if (!p.HasExited) p.Kill(entireProcessTree: true); p.WaitForExit(5000); } catch { /* déjà arrêté */ }
             p.Dispose();
+        }
+
+        if (_database is not null)
+        {
+            try { PostgresSandbox.Drop(_database); } catch (Npgsql.NpgsqlException) { }
+            _database = null;
         }
 
         if (_workDir is not null)

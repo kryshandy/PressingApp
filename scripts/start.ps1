@@ -25,6 +25,50 @@ if (-not $SansBuild) {
     & (Join-Path $PSScriptRoot 'build.ps1')
 }
 
+# PostgreSQL doit être démarré avant l'API (service local, serveur installé ou binaires embarqués).
+# Voir docs/DEVELOPPEMENT.md. Un simple avertissement : la connexion peut aussi viser un autre hôte.
+function Get-DatabaseEndpoint {
+    $connection = [Environment]::GetEnvironmentVariable('PRESSING_DB_CONNECTION')
+    if ([string]::IsNullOrWhiteSpace($connection) -and (Test-Path (Join-Path $root '.env'))) {
+        $line = [IO.File]::ReadAllLines((Join-Path $root '.env')) |
+            Where-Object { $_ -match '^\s*PRESSING_DB_CONNECTION\s*=' } | Select-Object -Last 1
+        if ($line) { $connection = $line.Substring($line.IndexOf('=') + 1).Trim() }
+    }
+    $host_ = '127.0.0.1'
+    $port = '5432'
+    if ($connection) {
+        foreach ($part in $connection.Split(';')) {
+            $i = $part.IndexOf('=')
+            if ($i -le 0) { continue }
+            $key = $part.Substring(0, $i).Trim()
+            $value = $part.Substring($i + 1).Trim()
+            if ($key -ieq 'Host' -and $value) { $host_ = $value }
+            if ($key -ieq 'Port' -and $value -match '^\d+$') { $port = $value }
+        }
+    } else {
+        $envPort = [Environment]::GetEnvironmentVariable('PRESSING_DB_PORT')
+        if ([string]::IsNullOrWhiteSpace($envPort) -and (Test-Path (Join-Path $root '.env'))) {
+            $line = [IO.File]::ReadAllLines((Join-Path $root '.env')) |
+                Where-Object { $_ -match '^\s*PRESSING_DB_PORT\s*=' } | Select-Object -Last 1
+            if ($line) { $envPort = $line.Substring($line.IndexOf('=') + 1).Trim() }
+        }
+        if ($envPort -match '^\d+$') { $port = $envPort }
+    }
+    return @{ Host = $host_; Port = [int]$port }
+}
+
+function Test-PortOuvert([string]$TargetHost, [int]$TargetPort) {
+    $client = [System.Net.Sockets.TcpClient]::new()
+    try { return $client.ConnectAsync($TargetHost, $TargetPort).Wait(1500) }
+    catch { return $false }
+    finally { $client.Dispose() }
+}
+
+$db = Get-DatabaseEndpoint
+if (-not (Test-PortOuvert $db.Host $db.Port)) {
+    Write-Warning "PostgreSQL ne répond pas sur $($db.Host):$($db.Port). Démarrez le serveur local (service PressingEclatPostgres ou binaires pgsql\bin) avant de relancer : voir docs/DEVELOPPEMENT.md."
+}
+
 $logs = Join-Path $root 'logs'
 New-Item -ItemType Directory -Force $logs | Out-Null
 

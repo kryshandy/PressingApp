@@ -30,7 +30,7 @@ public sealed class ScheduledBackupTests : IDisposable
 
     private string[] AutoFiles(string? dir = null) =>
         Directory.Exists(dir ?? BackupDir)
-            ? Directory.GetFiles(dir ?? BackupDir, "pressing-auto-*.db").Select(f => Path.GetFileName(f)).Order().ToArray()
+            ? Directory.GetFiles(dir ?? BackupDir, "pressing-auto-*.dump").Select(f => Path.GetFileName(f)).Order().ToArray()
             : [];
 
     private static string Touch(string dir, string name)
@@ -60,8 +60,8 @@ public sealed class ScheduledBackupTests : IDisposable
         Assert.Equal(ScheduledBackupStatus.Created, result.Status);
         Assert.True(result.Backup!.IntegrityOk);
         Assert.False(result.CopyFailed);
-        Assert.Equal("pressing-auto-20261201-220000.db", result.Backup.FileName);
-        Assert.Equal(["pressing-auto-20261201-220000.db"], AutoFiles());
+        Assert.Equal("pressing-auto-20261201-220000.dump", result.Backup.FileName);
+        Assert.Equal(["pressing-auto-20261201-220000.dump"], AutoFiles());
     }
 
     [Fact]
@@ -118,59 +118,59 @@ public sealed class ScheduledBackupTests : IDisposable
     {
         _now = new DateTimeOffset(2026, 12, 1, 22, 0, 0, TimeSpan.Zero);
         // Conservation 30 jours : le 1er décembre, la limite est le 1er novembre (inclus).
-        Touch(BackupDir, "pressing-auto-20261031-220000.db");   // 31 jours : supprimée
-        Touch(BackupDir, "pressing-auto-20260101-220000.db");   // très ancienne : supprimée
-        Touch(BackupDir, "pressing-auto-20261101-220000.db");   // 30 jours : conservée
-        Touch(BackupDir, "pressing-auto-20261130-220000.db");   // hier : conservée
+        Touch(BackupDir, "pressing-auto-20261031-220000.dump");   // 31 jours : supprimée
+        Touch(BackupDir, "pressing-auto-20260101-220000.dump");   // très ancienne : supprimée
+        Touch(BackupDir, "pressing-auto-20261101-220000.dump");   // 30 jours : conservée
+        Touch(BackupDir, "pressing-auto-20261130-220000.dump");   // hier : conservée
         // Jamais supprimées, même très anciennes :
-        Touch(BackupDir, "pressing-20260101-100000.db");                    // manuelle
-        Touch(BackupDir, "pressing-avant-migration-20260101-100000.db");   // avant migration
-        Touch(BackupDir, "pressing-avant-adoption-20260101-100000.db");    // avant adoption
-        Touch(BackupDir, "pressing-auto-notes.db");                         // nom inattendu : ignoré
+        Touch(BackupDir, "pressing-20260101-100000.dump");                    // manuelle
+        Touch(BackupDir, "pressing-avant-migration-20260101-100000.dump");   // avant migration
+        Touch(BackupDir, "pressing-avant-adoption-20260101-100000.dump");    // avant adoption
+        Touch(BackupDir, "pressing-auto-notes.dump");                         // nom inattendu : ignoré
 
         var result = await Service().RunIfDueAsync();
 
         Assert.Equal(ScheduledBackupStatus.Created, result.Status);
         Assert.Equal(2, result.Deleted);
         Assert.Equal(
-            ["pressing-auto-20261101-220000.db", "pressing-auto-20261130-220000.db",
-             "pressing-auto-20261201-220000.db", "pressing-auto-notes.db"],
+            ["pressing-auto-20261101-220000.dump", "pressing-auto-20261130-220000.dump",
+             "pressing-auto-20261201-220000.dump", "pressing-auto-notes.dump"],
             AutoFiles());
-        Assert.True(File.Exists(Path.Combine(BackupDir, "pressing-20260101-100000.db")));
-        Assert.True(File.Exists(Path.Combine(BackupDir, "pressing-avant-migration-20260101-100000.db")));
-        Assert.True(File.Exists(Path.Combine(BackupDir, "pressing-avant-adoption-20260101-100000.db")));
+        Assert.True(File.Exists(Path.Combine(BackupDir, "pressing-20260101-100000.dump")));
+        Assert.True(File.Exists(Path.Combine(BackupDir, "pressing-avant-migration-20260101-100000.dump")));
+        Assert.True(File.Exists(Path.Combine(BackupDir, "pressing-avant-adoption-20260101-100000.dump")));
     }
 
     [Fact]
     public async Task Duree_de_conservation_parametrable()
     {
         _now = new DateTimeOffset(2026, 12, 10, 22, 0, 0, TimeSpan.Zero);
-        Touch(BackupDir, "pressing-auto-20261202-220000.db");   // 8 jours
-        Touch(BackupDir, "pressing-auto-20261208-220000.db");   // 2 jours
+        Touch(BackupDir, "pressing-auto-20261202-220000.dump");   // 8 jours
+        Touch(BackupDir, "pressing-auto-20261208-220000.dump");   // 2 jours
 
         await Service(new BackupScheduleOptions { RetentionDays = 7 }).RunIfDueAsync();
 
-        Assert.DoesNotContain("pressing-auto-20261202-220000.db", AutoFiles());
-        Assert.Contains("pressing-auto-20261208-220000.db", AutoFiles());
+        Assert.DoesNotContain("pressing-auto-20261202-220000.dump", AutoFiles());
+        Assert.Contains("pressing-auto-20261208-220000.dump", AutoFiles());
     }
 
     [Fact]
     public async Task Copie_secondaire_et_rotation_dans_le_dossier_de_copie()
     {
         _now = new DateTimeOffset(2026, 12, 1, 22, 0, 0, TimeSpan.Zero);
-        Touch(_copyRoot, "pressing-auto-20261001-220000.db");   // expirée : supprimée aussi sur le disque de copie
-        Touch(_copyRoot, "pressing-20260101-100000.db");        // manuelle : conservée
+        Touch(_copyRoot, "pressing-auto-20261001-220000.dump");   // expirée : supprimée aussi sur le disque de copie
+        Touch(_copyRoot, "pressing-20260101-100000.dump");        // manuelle : conservée
         var options = new BackupScheduleOptions { CopyPath = _copyRoot };
 
         var result = await Service(options).RunIfDueAsync();
 
         Assert.Equal(ScheduledBackupStatus.Created, result.Status);
         Assert.False(result.CopyFailed);
-        string copy = Path.Combine(_copyRoot, "pressing-auto-20261201-220000.db");
+        string copy = Path.Combine(_copyRoot, "pressing-auto-20261201-220000.dump");
         Assert.True(File.Exists(copy));
         Assert.Equal(new FileInfo(result.Backup!.Path).Length, new FileInfo(copy).Length);
-        Assert.Equal(["pressing-auto-20261201-220000.db"], AutoFiles(_copyRoot));
-        Assert.True(File.Exists(Path.Combine(_copyRoot, "pressing-20260101-100000.db")));
+        Assert.Equal(["pressing-auto-20261201-220000.dump"], AutoFiles(_copyRoot));
+        Assert.True(File.Exists(Path.Combine(_copyRoot, "pressing-20260101-100000.dump")));
     }
 
     [Fact]

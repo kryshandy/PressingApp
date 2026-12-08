@@ -1,85 +1,119 @@
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Pressing.Core.Options;
 
 namespace Pressing.Core.Data;
 
+/// <summary>
+/// Configuration de la base PostgreSQL : la chaîne de connexion vient de PRESSING_DB_CONNECTION
+/// (ou des variables PRESSING_DB_HOST/PORT/NAME/USER/PASSWORD), le serveur étant installé localement
+/// par l'installateur de Pressing Éclat.
+/// </summary>
 public static class PressingDatabase
 {
+    public const string DefaultHost = "127.0.0.1";
+    public const int DefaultPort = 5432;
+    public const string DefaultDatabase = "pressing";
+    public const string DefaultUsername = "pressing";
+
+    static PressingDatabase()
+    {
+        // Toute l'application utilise DateTime.Now (heure locale). On conserve donc le mapping Npgsql
+        // historique « timestamp without time zone » : sans ce commutateur, Npgsql 6+ refuse un DateTime
+        // de Kind Local sur timestamptz et l'application ne pourrait plus démarrer.
+        AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+    }
+
     public static PressingDatabaseOptions ResolveOptions(string? contentRoot = null)
     {
-        string? envPath = Environment.GetEnvironmentVariable("PRESSING_DB_PATH");
-        string defaultRoot = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Pressing");
+        string dataDirectory = Env("PRESSING_DATA_DIR")
+            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pressing");
 
-        string databasePath = !string.IsNullOrWhiteSpace(envPath)
-            ? envPath
-            : Path.Combine(defaultRoot, "pressing.db");
-
-        if (!Path.IsPathRooted(databasePath))
+        if (!Path.IsPathRooted(dataDirectory))
         {
-            databasePath = Path.GetFullPath(Path.Combine(contentRoot ?? Directory.GetCurrentDirectory(), databasePath));
+            dataDirectory = Path.GetFullPath(Path.Combine(contentRoot ?? Directory.GetCurrentDirectory(), dataDirectory));
         }
 
-        string? envBackup = Environment.GetEnvironmentVariable("PRESSING_BACKUP_PATH");
-        string backupPath = !string.IsNullOrWhiteSpace(envBackup)
-            ? envBackup
-            : Path.Combine(Path.GetDirectoryName(databasePath) ?? defaultRoot, "Backups");
-
+        string backupPath = Env("PRESSING_BACKUP_PATH") ?? Path.Combine(dataDirectory, "Backups");
         if (!Path.IsPathRooted(backupPath))
         {
             backupPath = Path.GetFullPath(Path.Combine(contentRoot ?? Directory.GetCurrentDirectory(), backupPath));
         }
 
+        string connectionString = Env("PRESSING_DB_CONNECTION") ?? BuildConnectionString();
+
         return new PressingDatabaseOptions
         {
-            Path = databasePath,
+            ConnectionString = connectionString,
+            DataDirectory = dataDirectory,
             BackupPath = backupPath,
             SeedDemoData = ReadBool("PRESSING_SEED_DEMO", true),
-            AdminUsername = Environment.GetEnvironmentVariable("PRESSING_ADMIN_USERNAME") ?? "admin",
-            AdminPassword = Environment.GetEnvironmentVariable("PRESSING_ADMIN_PASSWORD") ?? "Admin@2026!"
+            AdminUsername = Env("PRESSING_ADMIN_USERNAME") ?? "admin",
+            AdminPassword = Env("PRESSING_ADMIN_PASSWORD") ?? "Admin@2026!"
         };
     }
 
-    public static string BuildConnectionString(string databasePath)
+    public static string BuildConnectionString(
+        string? host = null, int? port = null, string? database = null, string? username = null, string? password = null)
     {
-        var builder = new SqliteConnectionStringBuilder
+        var builder = new NpgsqlConnectionStringBuilder
         {
-            DataSource = databasePath,
-            Cache = SqliteCacheMode.Shared,
-            ForeignKeys = true,
+            Host = host ?? Env("PRESSING_DB_HOST") ?? DefaultHost,
+            Port = port ?? ReadInt("PRESSING_DB_PORT", DefaultPort),
+            Database = database ?? Env("PRESSING_DB_NAME") ?? DefaultDatabase,
+            Username = username ?? Env("PRESSING_DB_USER") ?? DefaultUsername,
+            Password = password ?? Env("PRESSING_DB_PASSWORD") ?? string.Empty,
+            ApplicationName = "PressingEclat",
+            Timeout = 15,
+            CommandTimeout = 60,
             Pooling = true,
-            DefaultTimeout = 10
+            IncludeErrorDetail = false
         };
 
-        return builder.ToString();
+        return builder.ConnectionString;
     }
 
-    public static DbContextOptions<PressingDbContext> CreateOptions(string databasePath)
+    public static DbContextOptions<PressingDbContext> CreateOptions(string connectionString)
     {
-        EnsureDirectory(databasePath);
         return new DbContextOptionsBuilder<PressingDbContext>()
-            .UseSqlite(BuildConnectionString(databasePath))
+            .UseNpgsql(connectionString, npgsql =>
+            {
+                npgsql.MigrationsAssembly(typeof(PressingDbContext).Assembly.GetName().Name);
+                npgsql.CommandTimeout(60);
+            })
             .EnableSensitiveDataLogging(false)
             .Options;
     }
 
-    public static void EnsureDirectory(string databasePath)
+    /// <summary>Chaîne de connexion vers la base de maintenance « postgres » (création de la base applicative).</summary>
+    public static string BuildMaintenanceConnectionString(string connectionString)
     {
-        string? directory = Path.GetDirectoryName(Path.GetFullPath(databasePath));
-        if (!string.IsNullOrWhiteSpace(directory))
+        var builder = new NpgsqlConnectionStringBuilder(connectionString)
         {
-            Directory.CreateDirectory(directory);
-        }
+            Database = "postgres",
+            Pooling = false
+        };
+        return builder.ConnectionString;
+    }
+
+    private static string? Env(string name)
+    {
+        string? value = Environment.GetEnvironmentVariable(name);
+        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 
     private static bool ReadBool(string name, bool fallback)
     {
-        string? value = Environment.GetEnvironmentVariable(name);
-        if (string.IsNullOrWhiteSpace(value)) return fallback;
+        string? value = Env(name);
+        if (value is null) return fallback;
         return value.Equals("true", StringComparison.OrdinalIgnoreCase)
             || value.Equals("1", StringComparison.OrdinalIgnoreCase)
             || value.Equals("yes", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static int ReadInt(string name, int fallback)
+    {
+        string? value = Env(name);
+        return int.TryParse(value, out int parsed) && parsed is > 0 and < 65536 ? parsed : fallback;
     }
 }

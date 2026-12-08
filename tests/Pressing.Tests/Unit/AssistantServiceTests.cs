@@ -10,7 +10,7 @@ using ClientEntity = Pressing.Core.Entities.Client;
 namespace Pressing.Tests.Unit;
 
 /// <summary>
-/// AssistantService : intention → brouillon validé, sur une base SQLite temporaire avec le catalogue seed
+/// AssistantService : intention → brouillon validé, sur une base PostgreSQL jetable avec le catalogue seed
 /// (Chemise 1000 FCFA, express +400 ; Pantalon 1500 FCFA, express +600 ; deux « Costume … pièces »).
 /// </summary>
 public class AssistantServiceTests : IDisposable

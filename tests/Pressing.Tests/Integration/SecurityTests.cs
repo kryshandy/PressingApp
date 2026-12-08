@@ -42,20 +42,20 @@ public class SecurityTests : IClassFixture<ApiFactory>
     [Fact]
     public void Base_utilisee_est_la_base_temporaire_et_jamais_la_base_reelle()
     {
-        // Le conteneur d'injection de l'hôte de test doit pointer sur le fichier temporaire de la fabrique.
+        // Le conteneur d'injection de l'hôte de test doit pointer sur la base PostgreSQL jetable de la fabrique.
         _ = _factory.CreateClient();
         var options = _factory.Services.GetRequiredService<PressingDatabaseOptions>();
 
-        Assert.Equal(Path.GetFullPath(_factory.DbPath), Path.GetFullPath(options.Path));
-        Assert.StartsWith(Path.GetFullPath(Path.GetTempPath()), Path.GetFullPath(options.Path), StringComparison.OrdinalIgnoreCase);
-        Assert.True(File.Exists(_factory.DbPath));
+        Assert.Equal(_factory.ConnectionString, options.ConnectionString);
+        Assert.Contains(_factory.DatabaseName, options.ConnectionString, StringComparison.Ordinal);
+        Assert.StartsWith(Path.GetFullPath(Path.GetTempPath()), Path.GetFullPath(options.DataDirectory), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pressing"),
+            options.ConnectionString,
+            StringComparison.OrdinalIgnoreCase);
 
-        string realDb = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Pressing", "pressing.db");
-        Assert.NotEqual(Path.GetFullPath(realDb), Path.GetFullPath(options.Path), StringComparer.OrdinalIgnoreCase);
-
-        // PRESSING_DB_PATH est bien celui que lit ResolveOptions.
-        Assert.Equal(Path.GetFullPath(_factory.DbPath), Path.GetFullPath(PressingDatabase.ResolveOptions().Path));
+        // PRESSING_DB_CONNECTION est bien la variable lue par ResolveOptions.
+        Assert.Equal(_factory.ConnectionString, PressingDatabase.ResolveOptions().ConnectionString);
     }
 
     [Fact]
