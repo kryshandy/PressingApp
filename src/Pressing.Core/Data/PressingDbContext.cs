@@ -36,6 +36,7 @@ public DbSet<ComplaintHistory> ComplaintHistories => Set<ComplaintHistory>();
     public DbSet<ItemPhoto> ItemPhotos => Set<ItemPhoto>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<Consumable> Consumables => Set<Consumable>();
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -267,6 +268,20 @@ modelBuilder.Entity<Feedback>(entity =>
             entity.Property(c => c.Category).HasMaxLength(60).IsRequired();
             entity.Property(c => c.Unit).HasMaxLength(30).IsRequired();
             entity.HasIndex(c => new { c.IsActive, c.Name });
+        });
+                 modelBuilder.Entity<Supplier>(entity =>
+        {
+            entity.Property(s => s.CompanyName).HasMaxLength(150).IsRequired();
+            entity.Property(s => s.ContactName).HasMaxLength(120).IsRequired();
+            entity.Property(s => s.Phone).HasMaxLength(30).IsRequired();
+            entity.Property(s => s.WhatsApp).HasMaxLength(30).IsRequired();
+            entity.Property(s => s.Email).HasMaxLength(160);
+            entity.Property(s => s.Address).HasMaxLength(300);
+            entity.Property(s => s.SuppliedProducts).HasMaxLength(100);
+            entity.Property(s => s.Notes).HasMaxLength(1000);
+
+            entity.HasIndex(s => new { s.IsActive, s.CompanyName });
+            entity.HasIndex(s => s.Phone);
         });
 
         modelBuilder.Entity<Expense>(entity =>
