@@ -631,11 +631,18 @@ public sealed partial class SettingsView : BaseView
         delivery.AddField("Réservation jusqu'à", Stepper(SettingsKeys.DeliveryBookingDays, "Délai de réservation", 1, 90), 1,
             "Nombre de jours à l'avance pour réserver un créneau, au comptoir comme sur le site client.");
 
+        FormGrid unclaimed = new(2);
+        unclaimed.AddField("Délai de garde", Stepper(SettingsKeys.UnclaimedDisposalDays, "Délai de garde", 30, 730), 1,
+            "Jours après la date de retrait prévue avant qu'un article puisse être donné, vendu ou détruit.");
+        unclaimed.AddField("Délai après le dernier avis", Stepper(SettingsKeys.UnclaimedNoticeDays, "Délai après avis", 1, 90), 1,
+            "Jours laissés au client entre le dernier avis et la sortie.");
+
         return ScrollPage(
             Card("Délais et remises", "Valeurs proposées lors d'un nouveau dépôt.", delays),
             Card("Retrait des articles", "Règle appliquée lors de la remise des vêtements.", pickup),
             Card("Charge de l'atelier", "Utilisée par la charge prévisionnelle et la date de retrait conseillée · modifiable par les managers.", capacity),
-            Card("Collecte et livraison", "Créneaux proposés au comptoir et dans l'espace client.", delivery));
+            Card("Collecte et livraison", "Créneaux proposés au comptoir et dans l'espace client.", delivery),
+            Card("Articles non réclamés", "Politique affichée au client sur ses conditions de dépôt et appliquée avant toute sortie.", unclaimed));
     }
 
     private Control BuildLoyaltyPage()
