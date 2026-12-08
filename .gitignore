@@ -49,3 +49,6 @@ Photos/
 *.pem
 *.lic
 !tests/**/*.lic
+
+/mysql/
+/mysql-8.4.13.1-winx64/
