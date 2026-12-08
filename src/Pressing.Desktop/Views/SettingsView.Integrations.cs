@@ -110,6 +110,7 @@ public sealed partial class SettingsView
         "Paiements" => "Agrégateurs Mobile Money (Orange Money, MTN MoMo) et adresse des webhooks.",
         "E-mails" => "Messagerie utilisée pour les confirmations, reçus et rappels.",
         "WhatsApp" => "Rappels et confirmations envoyés depuis le numéro du pressing.",
+        "SMS" => "Secours des rappels WhatsApp : utile pour les clients sans smartphone ou hors connexion.",
         _ => "Accès Internet du serveur pour les webhooks."
     };
 
