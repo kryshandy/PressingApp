@@ -462,7 +462,23 @@ facturable.
 Réglages : **Paramètres → Boutique → Facturation**. Taux de TVA à 0 = prestataire non assujetti (la facture le
 mentionne) ; les tarifs saisis restent des prix TTC.
 
-### 8 bis.7 Équipe et objectifs (managers)
+### 8 bis.7 Articles non réclamés : avis et sortie
+
+**Atelier → Vêtements non récupérés** liste les articles dont la date de retrait est dépassée. La colonne **Sortie**
+indique où en est chaque article :
+
+- **Avis à donner** : cliquez sur **Dernier avis** (message WhatsApp, e-mail ou SMS selon le choix du client, s'il a
+  donné son accord) ou sur **Avis donné** si vous l'avez prévenu autrement (appel, visite, lettre : notez comment) ;
+- **Dès le JJ/MM/AAAA** : le client a encore le temps de venir ;
+- **Sortie possible** : le délai de garde (90 jours par défaut après la date prévue) et le délai après l'avis (15 jours
+  par défaut) sont écoulés. Un manager clique sur **Sortie** : don (bénéficiaire obligatoire), vente (montant
+  obligatoire) ou destruction, pour tout ou partie des pièces.
+
+Une sortie est définitive. Elle apparaît dans le **Registre des sorties** (date, ticket, article, client, mode,
+bénéficiaire, employé). Les deux délais se règlent dans **Paramètres → Commandes → Articles non réclamés**. Pensez à
+les indiquer dans vos conditions de dépôt affichées au comptoir.
+
+### 8 bis.8 Équipe et objectifs (managers)
 
 **Administration → Équipe et objectifs** montre, pour le mois choisi, l'activité de chaque employé : dépôts
 enregistrés, articles déposés, chiffre d'affaires de ses commandes, encaissements saisis (remboursements déduits),
