@@ -47,7 +47,7 @@ Effort : S ≈ 1–3 jours, M ≈ 1–2 semaines, L ≈ 3–6 semaines (une pers
 | --- | --- | --- | --- | --- |
 | 6 | ✅ **Stock de consommables** (détergents, cintres, housses) relié aux dépenses, alerte de seuil : **livré** | Éviter les ruptures, connaître le coût par article | Pro | M |
 | 7 | **Multi-boutiques** (un serveur, plusieurs comptoirs ou une franchise), rapports consolidés | Réseaux et franchises | Entreprise | L |
-| 8 | **Articles non réclamés** : politique (ex. 90 jours), liste, mise en don ou vente, trace légale | Libère l'espace, obligation d'information | Toutes | S |
+| 8 | ✅ **Articles non réclamés** : politique (ex. 90 jours), liste, mise en don ou vente, trace légale : **livré** | Libère l'espace, obligation d'information | Toutes | S |
 | 9 | ✅ **Objectifs et productivité** par employé (articles traités, dépôts, ventes) : **livré** | Primes, management | Entreprise | S |
 | 10 | ✅ **SMS** en secours de WhatsApp (Orange, MTN, agrégateur local) : **livré** (passerelle HTTP générique) | Clients sans smartphone | Pro | S |
 | 11 | ✅ **Factures normalisées** (TVA, mentions légales, numérotation fiscale) : **livré** | Clients entreprises, conformité | Toutes | S |

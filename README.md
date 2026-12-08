@@ -73,6 +73,8 @@ Les trois partagent **la même base PostgreSQL** à travers l'API : un dépôt e
   jours restants estimés.
 - **Équipe et objectifs** (Administration, manager) : par employé et par mois, dépôts, articles, chiffre d'affaires,
   encaissements, retraits, panier moyen ; objectifs mensuels (dépôts, CA) et avancement comparé au mois écoulé.
+- **Articles non réclamés** (Atelier → Vêtements non récupérés) : dernier avis au client (message ou avis noté),
+  délais de garde configurables, sortie tracée (don, vente, destruction) et registre des sorties.
 - **Assistant de mise en service** : à la première connexion de l'administrateur, cinq étapes (boutique, fiscalité,
   ajustement global des tarifs, imprimante, mot de passe) ; relançable depuis Paramètres → Boutique.
 - **Factures normalisées** (détail d'une commande → Facture) : numérotation continue par année, NIU, RCCM, TVA

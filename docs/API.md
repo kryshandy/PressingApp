@@ -301,6 +301,21 @@ Règles :
 - Collecte : pas de commande ni d'encaissement ; le dépôt se crée ensuite au comptoir. Frais de zone indicatifs (ceux de la commande font foi).
 - Site client : 3 demandes ouvertes au plus ; annulation possible tant que la mission est « à confirmer » ou « planifiée ».
 
+## Articles non réclamés
+
+| Méthode | Route | Politique | Corps / query | Réponse |
+| --- | --- | --- | --- | --- |
+| GET | `/api/unclaimed` | StaffOnly | `?take=200` | `UnclaimedItemDto[]` (`noticeSentAt`, `disposableFrom`, `canDispose`, `disposalBlocker`) |
+| GET | `/api/unclaimed/policy` | StaffOnly | | `{ disposalDays, noticeDays }` |
+| POST | `/api/unclaimed/orders/{orderId}/notice` | StaffOnly | `{ manual, note }` | `UnclaimedNoticeResultDto` (`channel`, `disposableFrom`) |
+| POST | `/api/unclaimed/items/{itemId}/dispose` | ManagerOrAdmin | `{ quantity, method, amount, recipient, note }` | `UnclaimedDisposalDto` |
+| GET | `/api/unclaimed/disposals` | ManagerOrAdmin | `?from&to` (90 derniers jours) | `UnclaimedDisposalDto[]` |
+
+Sortie possible seulement si le délai de garde (`Unclaimed.DisposalDays` après la date prévue) **et** le délai après le
+dernier avis (`Unclaimed.NoticeDays`) sont écoulés. Avis par message : consentement du client exigé ; avis manuel : note
+obligatoire. `method` : `Donated` (bénéficiaire obligatoire), `Sold` (montant > 0), `Destroyed`. Une pièce sortie n'est
+plus à retirer ; la commande passe « Terminée » quand plus rien n'est à remettre.
+
 ## Mise en service (assistant de première installation)
 
 | Méthode | Route | Politique | Corps / query | Réponse |
