@@ -21,6 +21,8 @@ public class Consumable
     public decimal QuantityOnHand { get; set; }
 
     public decimal MinimumQuantity { get; set; }
+    public bool IsLowStock =>
+    IsActive && QuantityOnHand <= MinimumQuantity;
 
     public decimal UnitCost { get; set; }
 
