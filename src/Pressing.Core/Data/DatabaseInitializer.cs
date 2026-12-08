@@ -20,9 +20,7 @@ public partial class DatabaseInitializer
         PressingDatabase.EnsureDirectory(_options.Path);
         // Schéma versionné : migrations EF Core (voir DatabaseInitializer.Migration.cs et CONTRIBUTING §5).
         await MigrateOrAdoptAsync(ct);
-        await _db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", ct);
-        await _db.Database.ExecuteSqlRawAsync("PRAGMA synchronous=NORMAL;", ct);
-        await _db.Database.ExecuteSqlRawAsync("PRAGMA busy_timeout=10000;", ct);
+        
 
         await DbSeeder.SeedSettingsAsync(_db, ct);
         await DbSeeder.SeedStaffAsync(_db, _options.AdminUsername, _options.AdminPassword, ct);
