@@ -274,6 +274,32 @@ Règles :
   remise manuelle → promotion → fidélité. Une commande annulée restitue les articles à ses forfaits.
 - Annulation d'un forfait : remboursement ≤ prix × restants ÷ total, en argent ou sur le porte-monnaie.
 
+## Collecte et livraison
+
+| Méthode | Route | Politique | Corps / query | Réponse |
+| --- | --- | --- | --- | --- |
+| GET | `/api/deliveries` | StaffOnly | `?from&to&status&courierId&clientId` (jour courant par défaut) | `DeliveryMissionDto[]` |
+| GET | `/api/deliveries/requests` | StaffOnly | | demandes « à confirmer » du site |
+| GET | `/api/deliveries/slots` | StaffOnly | `?from&days=7` | `DeliverySlotDto[]` (capacité, réservées, disponible) |
+| GET | `/api/deliveries/{id}` | StaffOnly | | `DeliveryMissionDto` |
+| POST | `/api/deliveries` | StaffOnly + licence opérationnelle | `CreateDeliveryRequest` | `201 DeliveryMissionDto` (planifiée) |
+| PUT | `/api/deliveries/{id}` | StaffOnly | `UpdateDeliveryRequest` | `DeliveryMissionDto` |
+| POST | `/api/deliveries/{id}/start` · `/complete` · `/fail` · `/cancel` | StaffOnly | — · `CompleteDeliveryRequest` · `DeliveryReasonRequest` | `DeliveryMissionDto` |
+| GET | `/api/deliveries/run-sheet` | StaffOnly | `?date&courierId` | `application/pdf` (feuille de tournée) |
+| GET/POST/PUT | `/api/deliveries/zones[/{id}]` | lecture StaffOnly, écriture ManagerOrAdmin | `SaveDeliveryZoneRequest` | `DeliveryZoneDto` |
+| GET/POST/PUT | `/api/deliveries/couriers[/{id}]` | lecture StaffOnly, écriture ManagerOrAdmin | `SaveCourierRequest` | `CourierDto` |
+| GET | `/api/portal/deliveries` · `/options` | ClientOnly (site client) | | ses missions · `PortalDeliveryOptionsDto` |
+| POST | `/api/portal/deliveries` · `/{id}/cancel` | ClientOnly (site client) | `PortalDeliveryRequest` | `DeliveryMissionDto` (« à confirmer ») |
+
+Règles :
+- Statuts : `Requested` (site) → `Scheduled` → `OnTheWay` (livreur attribué obligatoire) → `Done` ; ou `Failed` (replanifiable), `Cancelled`.
+- Créneaux `Morning` / `Afternoon` / `Evening` ; capacité par créneau et par jour : paramètre `Delivery.SlotCapacity` (10 par défaut,
+  0 = sans limite) ; réservation au plus `Delivery.BookingDays` jours à l'avance (30) ; un créneau du jour terminé est refusé.
+- Livraison : commande du client, non retirée ni annulée, une seule livraison ouverte par commande. À la clôture, les articles prêts
+  sont retirés et la somme encaissée est enregistrée via le retrait habituel (mêmes règles de solde qu'au comptoir).
+- Collecte : pas de commande ni d'encaissement ; le dépôt se crée ensuite au comptoir. Frais de zone indicatifs (ceux de la commande font foi).
+- Site client : 3 demandes ouvertes au plus ; annulation possible tant que la mission est « à confirmer » ou « planifiée ».
+
 ## Import de clients (CSV / Excel)
 
 | Méthode | Route | Politique | Corps | Réponse |

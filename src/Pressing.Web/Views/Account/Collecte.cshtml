@@ -1,0 +1,130 @@
+@using Pressing.Core
+@using Pressing.Core.Dtos
+@model CollecteForm
+@{
+    Layout = "_AccountLayout";
+    ViewData["Title"] = "Collecte à domicile";
+    ViewData["Section"] = "collecte";
+    var options = ViewBag.Options as PortalDeliveryOptionsDto;
+    var missions = ViewBag.Missions as List<DeliveryMissionDto> ?? new List<DeliveryMissionDto>();
+    var days = (options?.Slots ?? new List<DeliverySlotDto>()).Select(s => s.Date.Date).Distinct().ToList();
+}
+
+<header class="account-head">
+    <p class="eyebrow">Mon compte</p>
+    <h1 class="display-2">Collecte à domicile</h1>
+    <p class="muted">Choisissez un jour et un créneau : un livreur passe chercher votre linge. Le pressing confirme votre demande.</p>
+</header>
+
+<form class="panel" method="post" action="/compte/collecte" novalidate>
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="flash flash-error" role="alert"></div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="field">
+                <label asp-for="Date">Jour</label>
+                <select asp-for="Date">
+                    @foreach (var d in days)
+                    {
+                        <option value="@d.ToString("yyyy-MM-dd")" selected="@(d == Model.Date.Date)">@d.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("fr-FR"))</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="field">
+                <label asp-for="Slot">Créneau</label>
+                <select asp-for="Slot">
+                    @foreach (var s in Enum.GetValues<DeliverySlot>())
+                    {
+                        <option value="@s" selected="@(s == Model.Slot)">@s.Label()</option>
+                    }
+                </select>
+                <small class="muted">Créneaux complets ou passés refusés : vous pourrez en choisir un autre.</small>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="field">
+                <label asp-for="Address">Adresse</label>
+                <input asp-for="Address" autocomplete="street-address" required />
+                <span asp-validation-for="Address" class="field-error"></span>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="field">
+                <label asp-for="ZoneId">Quartier</label>
+                <select asp-for="ZoneId">
+                    <option value="">Je ne sais pas</option>
+                    @foreach (var z in options?.Zones ?? new List<DeliveryZoneDto>())
+                    {
+                        <option value="@z.Id" selected="@(z.Id == Model.ZoneId)">@z.Name (@Fmt.Money(z.Fee))</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="field">
+                <label asp-for="Landmark">Point de repère</label>
+                <input asp-for="Landmark" placeholder="ex. face pharmacie du carrefour" />
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="field">
+                <label asp-for="Phone">Téléphone à appeler</label>
+                <input asp-for="Phone" type="tel" autocomplete="tel" />
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="field">
+                <label asp-for="Notes">Précisions</label>
+                <textarea asp-for="Notes" rows="2" placeholder="Nombre de sacs, étage, horaires…"></textarea>
+            </div>
+        </div>
+    </div>
+    <div class="form-actions">
+        <button type="submit" class="btn btn-brass">@Icons.Svg("truck", size: 18) Demander la collecte</button>
+    </div>
+</form>
+
+<section class="block" aria-labelledby="missions-title">
+    <div class="block-head">
+        <h2 id="missions-title" class="block-title">Mes demandes</h2>
+    </div>
+    @if (missions.Count == 0)
+    {
+        <div class="empty-state empty-compact">
+            @Icons.Svg("truck", size: 30)
+            <h3>Aucune demande pour l'instant</h3>
+            <p>Vos collectes et livraisons apparaîtront ici avec leur statut.</p>
+        </div>
+    }
+    else
+    {
+        <div>
+            <table class="table-ui table-stack">
+                <thead><tr><th>Jour</th><th>Créneau</th><th>Type</th><th>Adresse</th><th>Statut</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var m in missions)
+                {
+                    <tr>
+                        <td data-label="Jour">@m.ScheduledDate.ToString("dd/MM/yyyy")</td>
+                        <td data-label="Créneau">@m.SlotLabel</td>
+                        <td data-label="Type">@m.KindLabel</td>
+                        <td data-label="Adresse">@m.Address</td>
+                        <td data-label="Statut"><strong>@m.StatusLabel</strong>@if (!string.IsNullOrWhiteSpace(m.FailureReason)) { <small class="cell-sub">@m.FailureReason</small> }</td>
+                        <td>
+                            @if (m.Status is DeliveryStatus.Requested or DeliveryStatus.Scheduled)
+                            {
+                                <form method="post" action="/compte/collecte/@m.Id/annuler">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-ghost-ink">Annuler</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

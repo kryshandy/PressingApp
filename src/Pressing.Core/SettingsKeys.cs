@@ -19,6 +19,12 @@ public static class SettingsKeys
     public const string AllowPickupWithBalance = "Orders.AllowPickupWithBalance";
     public const string MaxDiscountPercent = "Orders.MaxDiscountPercent";
 
+    /// <summary>Missions de collecte / livraison acceptées par créneau et par jour ; 0 = sans limite.</summary>
+    public const string DeliverySlotCapacity = "Delivery.SlotCapacity";
+
+    /// <summary>Délai maximal de réservation d'un créneau (jours).</summary>
+    public const string DeliveryBookingDays = "Delivery.BookingDays";
+
     public const string LoyaltyPointsPerAmount = "Loyalty.PointsPerAmount";
     public const string LoyaltyPointValue = "Loyalty.PointValue";
     public const string LoyaltyEnabled = "Loyalty.Enabled";
