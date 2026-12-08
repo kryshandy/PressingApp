@@ -45,7 +45,8 @@ if (!string.IsNullOrWhiteSpace(configuredDatabase))
 }
 
 PressingDatabase.EnsureDirectory(databaseOptions.Path);
-string connectionString = PressingDatabase.BuildConnectionString(databaseOptions.Path);
+PressingDatabase.CompleteMySqlOptions(databaseOptions);
+string connectionString = PressingDatabase.BuildConnectionString(databaseOptions);
 
 EmailOptions emailOptions = BuildEmailOptions(builder.Configuration);
 TokenOptions tokenOptions = new()
@@ -70,7 +71,7 @@ builder.Services.AddScoped<CurrentUser>(sp =>
 });
 
 builder.Services.AddDbContext<PressingDbContext>(options =>
-    options.UseSqlite(connectionString));
+    options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 4, 0))));
 
 builder.Services.AddScoped<DatabaseInitializer>();
 builder.Services.AddScoped<AuditService>();
@@ -274,6 +275,9 @@ app.MapLicenseEndpoints();
 app.MapExpenseEndpoints();
 app.MapIntegrationEndpoints();
 app.MapBrandingEndpoints();
+
+await EmbeddedMySql.EnsureRunningAsync(databaseOptions, app.Logger);
+app.Lifetime.ApplicationStopping.Register(() => EmbeddedMySql.StopIfStarted(databaseOptions));
 
 await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
 {

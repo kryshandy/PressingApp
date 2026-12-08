@@ -161,42 +161,33 @@ public class SettingsService
         return await GetDtoAsync(ct);
     }
 
-   // public Task<BackupResultDto> CreateBackupAsync(CurrentUser user, CancellationToken ct = default) =>
-      //  CreateBackupAsync(user, kind: null, at: null, ct);
-
+   public Task<BackupResultDto> CreateBackupAsync(CurrentUser user, CancellationToken ct = default) =>
+       CreateBackupAsync(user, kind: null, at: null, ct);
+    
     /// <summary>
     /// Sauvegarde vérifiée de la base. <paramref name="kind"/> (ex. « auto ») s'insère dans le nom du fichier
-    /// (<c>pressing-auto-AAAAMMJJ-HHmmss.db</c>) pour distinguer les sauvegardes planifiées des manuelles ;
+    /// (<c>pressing-auto-AAAAMMJJ-HHmmss.sql</c>) pour distinguer les sauvegardes planifiées des manuelles ;
     /// <paramref name="at"/> fixe l'horodatage du nom (heure locale, défaut : maintenant).
     /// </summary>
-    //public async Task<BackupResultDto> CreateBackupAsync(
-        //CurrentUser user, string? kind, DateTime? at, CancellationToken ct = default)
-    //{
-    //    Directory.CreateDirectory(_databaseOptions.BackupPath);
-    //    DateTime stamp = at ?? DateTime.Now;
-    //    string fileName = string.IsNullOrWhiteSpace(kind)
-    //        ? $"pressing-{stamp:yyyyMMdd-HHmmss}.db"
-    //        : $"pressing-{kind}-{stamp:yyyyMMdd-HHmmss}.db";
-    //    string target = Path.Combine(_databaseOptions.BackupPath, fileName);
-//
-    //    var sourceBuilder = new SqliteConnectionStringBuilder(PressingDatabase.BuildConnectionString(_databaseOptions.Path));
-    //    var targetBuilder = new SqliteConnectionStringBuilder { DataSource = target };
-//
-    //    await using (var source = new SqliteConnection(sourceBuilder.ToString()))
-    //    await using (var destination = new SqliteConnection(targetBuilder.ToString()))
-    //    {
-    //        await source.OpenAsync(ct);
-    //        await destination.OpenAsync(ct);
-    //        source.BackupDatabase(destination);
-    //    }
-//
-    //    bool integrityOk = await CheckIntegrityAsync(target, ct);
-    //    long size = new FileInfo(target).Length;
-    //    await _audit.LogAsync(
-    //        user, "backup", "Database", fileName, $"Sauvegarde vérifiée ({size} octets)", ct: ct);
-//
-    //    return new BackupResultDto(fileName, target, size, DateTime.Now, integrityOk);
-    //}
+    public async Task<BackupResultDto> CreateBackupAsync(
+        CurrentUser user, string? kind, DateTime? at, CancellationToken ct = default)
+    {
+        Directory.CreateDirectory(_databaseOptions.BackupPath);
+        DateTime stamp = at ?? DateTime.Now;
+        string fileName = string.IsNullOrWhiteSpace(kind)
+            ? $"pressing-{stamp:yyyyMMdd-HHmmss}.sql"
+            : $"pressing-{kind}-{stamp:yyyyMMdd-HHmmss}.sql";
+        string target = Path.Combine(_databaseOptions.BackupPath, fileName);
+
+        await MySqlBackup.DumpAsync(_databaseOptions, target, ct);
+
+        bool integrityOk = await MySqlBackup.CheckAsync(target, ct);
+        long size = new FileInfo(target).Length;
+        await _audit.LogAsync(
+            user, "backup", "Database", fileName, $"Sauvegarde vérifiée ({size} octets)", ct: ct);
+
+        return new BackupResultDto(fileName, target, size, DateTime.Now, integrityOk);
+    }
 
     public Task<IReadOnlyList<BackupResultDto>> GetBackupsAsync(CancellationToken ct = default)
     {
@@ -206,31 +197,14 @@ public class SettingsService
         }
 
         var files = new DirectoryInfo(_databaseOptions.BackupPath)
-            .GetFiles("pressing-*.db")
+            .GetFiles("pressing-*.sql")
             .OrderByDescending(f => f.CreationTime)
             .Select(f => new BackupResultDto(f.Name, f.FullName, f.Length, f.CreationTime, true))
             .ToList();
 
         return Task.FromResult<IReadOnlyList<BackupResultDto>>(files);
     }
-
-//    private static async Task<bool> CheckIntegrityAsync(string path, CancellationToken ct)
-//    {
-//        try
-//        {
-//            var builder = new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly };
-//            await using var connection = new SqliteConnection(builder.ToString());
-//            await connection.OpenAsync(ct);
-//            await using SqliteCommand command = connection.CreateCommand();
-//            command.CommandText = "PRAGMA integrity_check;";
-//            object? result = await command.ExecuteScalarAsync(ct);
-//            return string.Equals(result?.ToString(), "ok", StringComparison.OrdinalIgnoreCase);
-//        }
-//        catch
-//        {
-//            return false;
-//        }
-//    }
+    
 
     private static void ValidateSetting(string key, string value)
     {

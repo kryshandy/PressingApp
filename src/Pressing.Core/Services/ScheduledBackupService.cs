@@ -47,7 +47,7 @@ public sealed partial class ScheduledBackupService
 {
     public const string AutoKind = "auto";
 
-    [GeneratedRegex(@"^pressing-auto-(?<date>\d{8})-\d{6}\.db$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^pressing-auto-(?<date>\d{8})-\d{6}\.sql$$", RegexOptions.CultureInvariant)]
     private static partial Regex AutoBackupName();
 
     private readonly SettingsService _settings;
@@ -85,7 +85,7 @@ public sealed partial class ScheduledBackupService
 
         string folder = _databaseOptions.BackupPath;
         string todayPrefix = $"pressing-{AutoKind}-{now:yyyyMMdd}-";
-        if (Directory.Exists(folder) && Directory.EnumerateFiles(folder, todayPrefix + "*.db").Any())
+        if (Directory.Exists(folder) && Directory.EnumerateFiles(folder, todayPrefix + "*.sql").Any())
         {
             return new ScheduledBackupResult(ScheduledBackupStatus.AlreadyDone);
         }
@@ -99,7 +99,7 @@ public sealed partial class ScheduledBackupService
         {
             _logger.LogError(ex, "Sauvegarde automatique impossible (nouvel essai au prochain passage).");
             // Un fichier à moitié écrit ne doit pas passer pour « la sauvegarde du jour ».
-            string partial = Path.Combine(folder, $"pressing-{AutoKind}-{now:yyyyMMdd-HHmmss}.db");
+            string partial = Path.Combine(folder, $"pressing-{AutoKind}-{now:yyyyMMdd-HHmmss}.sql");
             if (File.Exists(partial))
             {
                 TryDelete(partial);
@@ -176,7 +176,7 @@ public sealed partial class ScheduledBackupService
         int deleted = 0;
         try
         {
-            foreach (string file in Directory.EnumerateFiles(folder, "pressing-auto-*.db"))
+            foreach (string file in Directory.EnumerateFiles(folder, "pressing-auto-*.sql"))
             {
                 Match match = AutoBackupName().Match(Path.GetFileName(file));
                 if (!match.Success
