@@ -301,6 +301,18 @@ Règles :
 - Collecte : pas de commande ni d'encaissement ; le dépôt se crée ensuite au comptoir. Frais de zone indicatifs (ceux de la commande font foi).
 - Site client : 3 demandes ouvertes au plus ; annulation possible tant que la mission est « à confirmer » ou « planifiée ».
 
+## Mise en service (assistant de première installation)
+
+| Méthode | Route | Politique | Corps / query | Réponse |
+| --- | --- | --- | --- | --- |
+| GET | `/api/setup/status` | AdminOnly | | `SetupStatusDto` (`completed`, `hasActivity`, `shouldPrompt`, `defaultAdminPassword`, `categoryCount`) |
+| POST | `/api/setup/complete` | AdminOnly | `{ settings: { clé: valeur }, priceAdjustmentPercent }` | `CompleteSetupResponse` (`status`, `pricesUpdated`) |
+| POST | `/api/setup/skip` | AdminOnly | | `SetupStatusDto` |
+
+`shouldPrompt` = assistant non terminé **et** aucun dépôt réel enregistré (les données de démonstration ne comptent pas).
+Les réglages suivent les règles de `PUT /api/settings` ; les clés `Setup.*` sont ignorées. Ajustement des tarifs : de −50 % à
++200 %, prix et suppléments express arrondis à la dizaine ; tout est enregistré dans une seule transaction.
+
 ## Productivité et objectifs par employé
 
 | Méthode | Route | Politique | Corps / query | Réponse |

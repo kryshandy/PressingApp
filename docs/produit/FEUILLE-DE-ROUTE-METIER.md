@@ -58,7 +58,7 @@ Effort : S ≈ 1–3 jours, M ≈ 1–2 semaines, L ≈ 3–6 semaines (une pers
 | # | Fonction | Pourquoi | Effort |
 | --- | --- | --- | --- |
 | 13 | **Serveur d'activation en ligne** : révocation, transfert de licence, renouvellement payé en Mobile Money | Revente maîtrisée, encaissement récurrent | L |
-| 14 | **Assistant de première installation** (nom, logo, tarifs types, imprimante, premier utilisateur) | Mise en service en 15 minutes sans technicien | M |
+| 14 | ✅ **Assistant de première installation** (nom, logo, tarifs types, imprimante, premier utilisateur) : **livré** | Mise en service en 15 minutes sans technicien | M |
 | 15 | **Mises à jour automatiques** (canal stable, sauvegarde avant mise à jour) | Parc client à jour sans déplacement | M |
 | 16 | **Signature Authenticode** du setup et des exécutables | Pas d'alerte Windows SmartScreen chez le client | S (+ certificat) |
 | 17 | Version **hébergée (SaaS cloud)** multi-locataires | Pressings sans serveur sur place | L+ |
