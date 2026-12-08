@@ -1,4 +1,5 @@
-using Microsoft.Data.Sqlite;
+using System.Security.Cryptography;
+using MySqlConnector;
 using Microsoft.EntityFrameworkCore;
 using Pressing.Core.Options;
 
@@ -42,28 +43,28 @@ public static class PressingDatabase
         };
     }
 
-    public static string BuildConnectionString(string databasePath)
-    {
-        var builder = new SqliteConnectionStringBuilder
-        {
-            DataSource = databasePath,
-            Cache = SqliteCacheMode.Shared,
-            ForeignKeys = true,
-            Pooling = true,
-            DefaultTimeout = 10
-        };
-
-        return builder.ToString();
-    }
-
-    public static DbContextOptions<PressingDbContext> CreateOptions(string databasePath)
-    {
-        EnsureDirectory(databasePath);
-        return new DbContextOptionsBuilder<PressingDbContext>()
-            .UseSqlite(BuildConnectionString(databasePath))
-            .EnableSensitiveDataLogging(false)
-            .Options;
-    }
+    //public static string BuildConnectionString//(string databasePath)
+//    {
+//        var builder = new SqliteConnectionStringBuilder
+//        {
+//            DataSource = databasePath,
+//            Cache = SqliteCacheMode.Shared,
+//            ForeignKeys = true,
+//            Pooling = true,
+//            DefaultTimeout = 10
+//        };
+//
+//        return builder.ToString();
+//    }
+//
+//    public static DbContextOptions<PressingDbContext> CreateOptions(string databasePath)
+//    {
+//        EnsureDirectory(databasePath);
+//        return new DbContextOptionsBuilder<PressingDbContext>()
+//            .UseSqlite(BuildConnectionString(databasePath))
+//            .EnableSensitiveDataLogging(false)
+//            .Options;
+//    }
 
     public static void EnsureDirectory(string databasePath)
     {

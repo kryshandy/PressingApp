@@ -49,3 +49,5 @@ Photos/
 *.pem
 *.lic
 !tests/**/*.lic
+
+/mysql/
