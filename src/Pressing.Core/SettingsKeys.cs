@@ -40,6 +40,12 @@ public static class SettingsKeys
     /// <summary>Mentions légales en pied de facture (régime fiscal, conditions de paiement, pénalités de retard…).</summary>
     public const string InvoiceLegalMentions = "Invoice.LegalMentions";
 
+    /// <summary>Jours après la date de retrait prévue au-delà desquels un article non réclamé peut sortir du pressing (don, vente, destruction).</summary>
+    public const string UnclaimedDisposalDays = "Unclaimed.DisposalDays";
+
+    /// <summary>Délai minimal (jours) entre le dernier avis au client et la sortie de l'article.</summary>
+    public const string UnclaimedNoticeDays = "Unclaimed.NoticeDays";
+
     /// <summary>Assistant de première installation terminé (true) ; il n'est plus proposé à l'administrateur.</summary>
     public const string SetupCompleted = "Setup.Completed";
 
@@ -93,6 +99,8 @@ public static class SettingsKeys
         [InvoiceTradeRegister] = string.Empty,
         [InvoicePrefix] = "F",
         [InvoiceLegalMentions] = "Prix TTC. Facture payable à réception.",
+        [UnclaimedDisposalDays] = "90",
+        [UnclaimedNoticeDays] = "15",
         [SetupCompleted] = "false",
         [LoyaltyPointsPerAmount] = "1000",
         [LoyaltyPointValue] = "10",
