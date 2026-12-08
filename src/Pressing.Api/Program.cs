@@ -99,6 +99,12 @@ builder.Services.AddScoped<ProductivityService>();
 builder.Services.AddScoped<InvoiceService>();
 builder.Services.AddScoped<SetupService>();
 builder.Services.AddScoped<UnclaimedService>();
+builder.Services.AddScoped<DailyReportService>();
+// Rapport de fin de journée : la tâche ne fait rien tant qu'il n'est pas activé dans les Paramètres.
+if (!string.Equals(Environment.GetEnvironmentVariable("DAILY_REPORT_SCHEDULER_ENABLED"), "false", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddHostedService<DailyReportBackgroundService>();
+}
 builder.Services.AddScoped<ClientImportService>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddReminders(builder.Configuration);
@@ -286,6 +292,7 @@ app.MapStockEndpoints();
 app.MapProductivityEndpoints();
 app.MapSetupEndpoints();
 app.MapUnclaimedEndpoints();
+app.MapDailyReportEndpoints();
 app.MapIntegrationEndpoints();
 app.MapBrandingEndpoints();
 
