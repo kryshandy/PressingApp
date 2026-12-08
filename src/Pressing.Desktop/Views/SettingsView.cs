@@ -557,11 +557,26 @@ public sealed partial class SettingsView : BaseView
         invoice.AddField("Mentions légales", Area(SettingsKeys.InvoiceLegalMentions, "Mentions légales", 90), 2,
             "Imprimées en bas de chaque facture : régime fiscal, conditions de paiement, pénalités de retard…");
 
-        return ScrollPage(
+        List<Control> cards =
+        [
             Card("Identité de la boutique", "Ces informations apparaissent sur les reçus et dans les e-mails.", identity),
             BuildBrandCard(),
             Card("Horaires et reçus", "Horaires d'ouverture et message de fin de ticket.", receipt),
-            Card("Facturation", "Factures normalisées des commandes (bouton « Facture » du détail d'une commande).", invoice));
+            Card("Facturation", "Factures normalisées des commandes (bouton « Facture » du détail d'une commande).", invoice)
+        ];
+        if (Session.IsAdmin)
+        {
+            FlatButton wizard = new() { Text = "Relancer l'assistant de mise en service", Kind = ButtonKind.Secondary, IconGlyph = Icons.Settings };
+            wizard.Click += async (_, _) =>
+            {
+                if (FindForm() is Forms.FrmMain main) await RunAsync(() => main.RunSetupWizardAsync(), "Assistant de mise en service");
+            };
+            FormGrid setup = new(2);
+            setup.Add(wizard, 1);
+            cards.Add(Card("Mise en service", "Boutique, fiscalité, tarifs, impression et mot de passe administrateur en cinq étapes.", setup));
+        }
+
+        return ScrollPage(cards.ToArray());
     }
 
     private Control BuildSecurityPage()
