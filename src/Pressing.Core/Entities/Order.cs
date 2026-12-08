@@ -152,7 +152,6 @@ public class OrderItem
     [NotMapped]
     public decimal LineTotal => Services.LinePricing.Total(UnitPrice, ExpressSupplement, IsExpress, Quantity, BilledWeightKg);
 
-    [NotMapped]
     /// <summary>Quantité sortie du pressing (don, vente, destruction) après le délai des articles non réclamés.</summary>
     public int DisposedQuantity { get; set; }
 
