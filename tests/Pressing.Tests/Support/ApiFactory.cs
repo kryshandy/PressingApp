@@ -21,7 +21,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         "PRESSING_ADMIN_USERNAME", "PRESSING_ADMIN_PASSWORD",
         "EMAIL_PROVIDER", "EMAIL_BACKGROUND_ENABLED",
         "RESEND_API_KEY", "SMTP_HOST", "SMTP_USER", "SMTP_APP_PASSWORD",
-        "REMINDERS_ENABLED", "WHATSAPP_PROVIDER", "SMS_PROVIDER", "BACKUP_SCHEDULE_ENABLED",
+        "REMINDERS_ENABLED", "WHATSAPP_PROVIDER", "SMS_PROVIDER", "DAILY_REPORT_SCHEDULER_ENABLED", "BACKUP_SCHEDULE_ENABLED",
         "PAYMENT_PROVIDER", "PAYMENT_SIMULATION_ENABLED", "CAMERPAY_API_TOKEN", "CAMERPAY_WEBHOOK_SECRET",
         "CAMERPAY_BASE_URL", "ONLINE_PAYMENT_RECONCILE_ENABLED", "PRESSING_PHOTOS_PATH",
         "PAYMENT_PROVIDERS", "SASPAY_ENVIRONMENT", "SASPAY_API_KEY", "SASPAY_WEBHOOK_SECRET", "SASPAY_COUNTRY",
@@ -68,6 +68,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("REMINDERS_ENABLED", "false");
         Environment.SetEnvironmentVariable("WHATSAPP_PROVIDER", "simulated");
         Environment.SetEnvironmentVariable("SMS_PROVIDER", "none");   // jamais la passerelle SMS réelle du .env
+        Environment.SetEnvironmentVariable("DAILY_REPORT_SCHEDULER_ENABLED", "false");   // envois testés explicitement
         // Les sauvegardes planifiées sont testées directement (ScheduledBackupTests) : pas de tâche de fond ici.
         Environment.SetEnvironmentVariable("BACKUP_SCHEDULE_ENABLED", "false");
         Environment.SetEnvironmentVariable("PRESSING_PHOTOS_PATH", PhotosPath);
