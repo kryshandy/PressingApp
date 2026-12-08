@@ -51,7 +51,7 @@ Effort : S ≈ 1–3 jours, M ≈ 1–2 semaines, L ≈ 3–6 semaines (une pers
 | 9 | ✅ **Objectifs et productivité** par employé (articles traités, dépôts, ventes) : **livré** | Primes, management | Entreprise | S |
 | 10 | ✅ **SMS** en secours de WhatsApp (Orange, MTN, agrégateur local) : **livré** (passerelle HTTP générique) | Clients sans smartphone | Pro | S |
 | 11 | ✅ **Factures normalisées** (TVA, mentions légales, numérotation fiscale) : **livré** | Clients entreprises, conformité | Toutes | S |
-| 12 | **Tableau de bord mobile** du gérant (lecture seule, PWA) | Le propriétaire n'est pas au comptoir | Pro | M |
+| 12 | **Tableau de bord mobile** du gérant (lecture seule, PWA) ; en attendant : ✅ **rapport du soir par e-mail** livré | Le propriétaire n'est pas au comptoir | Pro | M |
 
 ### Priorité 3 : plateforme commerciale
 

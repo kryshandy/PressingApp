@@ -73,6 +73,8 @@ Les trois partagent **la même base PostgreSQL** à travers l'API : un dépôt e
   jours restants estimés.
 - **Équipe et objectifs** (Administration, manager) : par employé et par mois, dépôts, articles, chiffre d'affaires,
   encaissements, retraits, panier moyen ; objectifs mensuels (dépôts, CA) et avancement comparé au mois écoulé.
+- **Rapport du soir** (Paramètres → Commandes) : bilan quotidien par e-mail au gérant (recette par mode, dépôts,
+  retraits, impayés, dépenses, stock bas, livraisons), à l'heure choisie, une fois par jour.
 - **Articles non réclamés** (Atelier → Vêtements non récupérés) : dernier avis au client (message ou avis noté),
   délais de garde configurables, sortie tracée (don, vente, destruction) et registre des sorties.
 - **Assistant de mise en service** : à la première connexion de l'administrateur, cinq étapes (boutique, fiscalité,

@@ -301,6 +301,17 @@ Règles :
 - Collecte : pas de commande ni d'encaissement ; le dépôt se crée ensuite au comptoir. Frais de zone indicatifs (ceux de la commande font foi).
 - Site client : 3 demandes ouvertes au plus ; annulation possible tant que la mission est « à confirmer » ou « planifiée ».
 
+## Rapport de fin de journée
+
+| Méthode | Route | Politique | Corps / query | Réponse |
+| --- | --- | --- | --- | --- |
+| GET | `/api/reports/daily` | ManagerOrAdmin | `?date=aaaa-mm-jj` (aujourd'hui) | `DailyReportDto` |
+| POST | `/api/reports/daily/send` | ManagerOrAdmin | `{ date, to }` (`to` vide = destinataires des paramètres) | `{ date, recipients }` |
+
+Envoi automatique par la tâche de fond (toutes les 10 minutes) : une fois par jour, après `DailyReport.Hour`, si
+`DailyReport.Enabled` et des destinataires valides (`DailyReport.Recipients`). La date du dernier envoi est conservée
+dans `DailyReport.LastSent`. `DAILY_REPORT_SCHEDULER_ENABLED=false` coupe la tâche (tests).
+
 ## Articles non réclamés
 
 | Méthode | Route | Politique | Corps / query | Réponse |
