@@ -68,6 +68,9 @@ public class Order
     /// <summary>Date d'émission de la facture normalisée.</summary>
     public DateTime? InvoicedAt { get; set; }
 
+    /// <summary>Dernier avis au client avant la sortie de ses articles non réclamés (message ou appel noté).</summary>
+    public DateTime? UnclaimedNoticeAt { get; set; }
+
     [MaxLength(500)]
     public string? CancelReason { get; set; }
 
@@ -150,7 +153,10 @@ public class OrderItem
     public decimal LineTotal => Services.LinePricing.Total(UnitPrice, ExpressSupplement, IsExpress, Quantity, BilledWeightKg);
 
     [NotMapped]
-    public int RemainingQuantity => Quantity - PickedUpQuantity;
+    /// <summary>Quantité sortie du pressing (don, vente, destruction) après le délai des articles non réclamés.</summary>
+    public int DisposedQuantity { get; set; }
+
+    public int RemainingQuantity => Quantity - PickedUpQuantity - DisposedQuantity;
 }
 
 public class Payment

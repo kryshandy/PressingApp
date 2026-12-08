@@ -1268,6 +1268,9 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<long>("Total")
                         .HasColumnType("bigint");
 
+                    b.Property<DateTime?>("UnclaimedNoticeAt")
+                        .HasColumnType("timestamp without time zone");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp without time zone");
 
@@ -1313,6 +1316,9 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<string>("Description")
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
+
+                    b.Property<int>("DisposedQuantity")
+                        .HasColumnType("integer");
 
                     b.Property<DateTime?>("DueDate")
                         .HasColumnType("timestamp without time zone");
@@ -1907,6 +1913,58 @@ namespace Pressing.Core.Data.Migrations
                     b.ToTable("StockMovements");
                 });
 
+            modelBuilder.Entity("Pressing.Core.Entities.UnclaimedDisposal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OrderItemId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Recipient")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("StaffName")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<int?>("StaffUserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("OrderItemId");
+
+                    b.ToTable("UnclaimedDisposals");
+                });
+
             modelBuilder.Entity("Pressing.Core.Entities.WalletTransaction", b =>
                 {
                     b.Property<int>("Id")
@@ -2303,6 +2361,15 @@ namespace Pressing.Core.Data.Migrations
                     b.HasOne("Pressing.Core.Entities.StockItem", null)
                         .WithMany()
                         .HasForeignKey("StockItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Pressing.Core.Entities.UnclaimedDisposal", b =>
+                {
+                    b.HasOne("Pressing.Core.Entities.OrderItem", null)
+                        .WithMany()
+                        .HasForeignKey("OrderItemId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

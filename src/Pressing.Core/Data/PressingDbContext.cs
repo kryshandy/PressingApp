@@ -53,6 +53,7 @@ public DbSet<ComplaintHistory> ComplaintHistories => Set<ComplaintHistory>();
     public DbSet<DeliveryMission> DeliveryMissions => Set<DeliveryMission>();
     public DbSet<StockItem> StockItems => Set<StockItem>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+    public DbSet<UnclaimedDisposal> UnclaimedDisposals => Set<UnclaimedDisposal>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -453,6 +454,14 @@ modelBuilder.Entity<Feedback>(entity =>
             entity.HasIndex(m => new { m.StockItemId, m.CreatedAt });
             entity.HasIndex(m => m.CreatedAt);
             entity.HasOne<StockItem>().WithMany().HasForeignKey(m => m.StockItemId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<UnclaimedDisposal>(entity =>
+        {
+            entity.Property(d => d.Method).HasConversion<string>().HasMaxLength(20);
+            entity.HasIndex(d => d.CreatedAt);
+            entity.HasIndex(d => d.OrderItemId);
+            entity.HasOne<OrderItem>().WithMany().HasForeignKey(d => d.OrderItemId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<AppSetting>(entity =>
