@@ -256,6 +256,30 @@ public class SettingsService
             throw new InvalidOperationException("La capacité journalière de l'atelier doit être un nombre entier d'articles entre 1 et 10 000.");
         }
 
+        if (key == SettingsKeys.InvoiceVatRate
+            && (!decimal.TryParse(value.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal vat)
+                || vat > 50 || decimal.Round(vat, 2) != vat))
+        {
+            throw new InvalidOperationException("Le taux de TVA doit être un pourcentage entre 0 et 50, avec deux décimales au plus (ex. 19.25).");
+        }
+
+        if (key == SettingsKeys.InvoicePrefix
+            && (value.Length is < 1 or > 10 || !value.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')))
+        {
+            throw new InvalidOperationException("Le préfixe des factures : 1 à 10 lettres, chiffres ou tirets (ex. F ou FACT).");
+        }
+
+        if (key is SettingsKeys.InvoiceTaxId or SettingsKeys.InvoiceTradeRegister
+            && (value.Length > 60 || value.Any(char.IsControl)))
+        {
+            throw new InvalidOperationException("Identifiant fiscal et RCCM : 60 caractères au plus, sur une ligne.");
+        }
+
+        if (key == SettingsKeys.InvoiceLegalMentions && value.Length > 1000)
+        {
+            throw new InvalidOperationException("Les mentions légales des factures sont limitées à 1 000 caractères.");
+        }
+
         if (key == SettingsKeys.DeliverySlotCapacity
             && (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int slotCapacity) || slotCapacity > 500))
         {
