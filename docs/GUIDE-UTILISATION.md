@@ -505,6 +505,19 @@ Le client choisit son canal de rappel dans son profil : aucun, WhatsApp ou e-mai
 
 ## 10. Administration
 
+### 10.0 Mise en service (assistant de première installation)
+
+À la première connexion de l'administrateur sur une installation neuve, l'**assistant de mise en service** s'ouvre :
+
+1. **Votre boutique** : nom commercial (obligatoire), raison sociale, adresse, ville, téléphone, e-mail ;
+2. **Monnaie et fiscalité** : devise, taux de TVA (0 = non assujetti), NIU, RCCM ;
+3. **Tarifs** : relever ou baisser tous les tarifs types d'un pourcentage (arrondi à la dizaine) ;
+4. **Impression** : imprimante de tickets 80 mm installée sur le poste, format des reçus PDF ;
+5. **Sécurité** : nouveau mot de passe administrateur (fortement conseillé si l'avertissement s'affiche).
+
+**Plus tard** ferme l'assistant sans le reproposer. Il reste disponible dans **Paramètres → Boutique → Relancer
+l'assistant de mise en service**. Une installation qui a déjà enregistré des dépôts ne le voit jamais s'ouvrir seul.
+
 ### 10.1 Personnel (administrateur uniquement)
 
 L'écran **Personnel** permet de :
