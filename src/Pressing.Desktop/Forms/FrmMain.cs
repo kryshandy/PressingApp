@@ -118,11 +118,45 @@ public sealed class FrmMain : Form, IAppHost
             _badgeTimer.Start();
             await RefreshBadgesAsync();
             await RefreshLicenseAsync();
+            await OfferSetupAsync();
         };
         Load += (_, _) => Navigate(NavRegistry.Dashboard);
     }
 
     public MainExitReason ExitReason { get; private set; } = MainExitReason.Exit;
+
+    /// <summary>
+    /// Première connexion d'un administrateur sur une installation neuve : ouvre l'assistant de mise en service.
+    /// Une erreur réseau ou un serveur plus ancien (route absente) ne bloque jamais l'ouverture du logiciel.
+    /// </summary>
+    private async Task OfferSetupAsync()
+    {
+        if (!_session.IsAdmin) return;
+        try
+        {
+            SetupStatusDto? status = await _session.Api.GetSetupStatusAsync();
+            if (status is not { ShouldPrompt: true } || IsDisposed) return;
+            await RunSetupWizardAsync(status);
+        }
+        catch (ApiException)
+        {
+        }
+    }
+
+    /// <summary>Ouvre l'assistant (aussi depuis Paramètres → Boutique) puis recharge l'écran courant.</summary>
+    public async Task RunSetupWizardAsync(SetupStatusDto? status = null)
+    {
+        status ??= await _session.Api.GetSetupStatusAsync();
+        SettingsDto? settings = await _session.Api.GetSettingsAsync();
+        if (status is null || settings is null || IsDisposed) return;
+        using SetupWizardDialog wizard = new(_session.Api, status, settings.Values);
+        if (wizard.ShowDialog(this) == DialogResult.OK)
+        {
+            int prices = wizard.Result?.PricesUpdated ?? 0;
+            Toast(prices > 0 ? $"Pressing mis en service · {prices} tarif(s) ajusté(s)." : "Pressing mis en service.");
+            Navigate(NavRegistry.Dashboard);
+        }
+    }
 
     /// <summary>État de licence affiché dans le bandeau ; une erreur réseau ne gêne jamais le travail.</summary>
     private async Task RefreshLicenseAsync()
