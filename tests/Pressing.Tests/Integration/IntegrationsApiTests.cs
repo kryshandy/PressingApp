@@ -67,7 +67,10 @@ public class IntegrationsApiTests
                      ("SMTP_PORT", "99999", "Port"),
                      ("PRESSING_PUBLIC_API_URL", "pas-une-adresse", "adresse"),
                      ("PRESSING_JWT_KEY", "pirate", "Réglage inconnu"),
-                     ("SMTP_HOST", "a\nINJECTION=1", "une ligne")
+                     ("SMTP_HOST", "a\nINJECTION=1", "une ligne"),
+                     ("SMS_PROVIDER", "twilio", "inconnue"),
+                     ("SMS_API_URL", "ftp://sms", "adresse"),
+                     ("SMS_SENDER", "PRESSING ECLAT", "expéditeur")
                  })
         {
             var ex = await Assert.ThrowsAsync<ApiException>(() =>
@@ -90,5 +93,15 @@ public class IntegrationsApiTests
         WhatsAppTestResult result = (await (await factory.AdminAsync()).TestWhatsAppAsync("+237 699 00 00 01"))!;
         Assert.True(result.Success);
         Assert.True(result.Simulated);   // tests : transport simulé, rien ne part
+    }
+
+    [Fact]
+    public async Task Test_sms_refuse_tant_que_le_sms_n_est_pas_configure()
+    {
+        using var factory = new ApiFactory();
+        var ex = await Assert.ThrowsAsync<ApiException>(async () =>
+            await (await factory.AdminAsync()).TestSmsAsync("+237 699 00 00 01"));
+        Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
+        Assert.Contains("SMS_PROVIDER", ex.Message);
     }
 }
