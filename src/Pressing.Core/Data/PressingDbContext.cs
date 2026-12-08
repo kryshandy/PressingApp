@@ -39,7 +39,8 @@ public DbSet<ComplaintHistory> ComplaintHistories => Set<ComplaintHistory>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();
     public DbSet<Supply> Supplies => Set<Supply>();
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
-
+    public DbSet<Equipment> Equipments => Set<Equipment>();
+    public DbSet<MaintenanceRecord> MaintenanceRecords => Set<MaintenanceRecord>();
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder.Properties<decimal>().HaveConversion<DecimalToCentsConverter>();
@@ -308,6 +309,32 @@ modelBuilder.Entity<Feedback>(entity =>
         .HasForeignKey(s => s.SupplierId)
         .OnDelete(DeleteBehavior.Restrict);
 });
+        modelBuilder.Entity<Equipment>(entity =>
+        {
+            entity.Property(e => e.Name)
+                .HasMaxLength(120)
+                .IsRequired();
+
+            entity.Property(e => e.Status).HasConversion<string>();
+
+            entity.HasIndex(e => e.SerialNumber);
+            entity.HasIndex(e => e.NextMaintenanceAt);
+
+            entity.HasMany(e => e.MaintenanceRecords)
+                .WithOne(m => m.Equipment)
+                .HasForeignKey(m => m.EquipmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<MaintenanceRecord>(entity =>
+        {
+            entity.Property(m => m.Description)
+                .HasMaxLength(1000)
+                .IsRequired();
+
+            entity.HasIndex(m => m.MaintenanceDate);
+            entity.HasIndex(m => m.EquipmentId);
+        });
 modelBuilder.Entity<StockMovement>(entity =>
 {
     entity.Property(m => m.Type).HasConversion<string>();
