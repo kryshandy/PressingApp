@@ -109,4 +109,35 @@ public class DeliveryApiTests
         var cloturee = await Assert.ThrowsAsync<ApiException>(() => cashier.CancelDeliveryAsync(mission.Id, "encore"));
         Assert.Equal(HttpStatusCode.BadRequest, cloturee.StatusCode);
     }
+
+    [Fact]
+    public async Task Capacite_par_creneau_et_delai_de_reservation_parametrables()
+    {
+        using var factory = new ApiFactory();
+        PressingApiClient admin = await factory.AdminAsync();
+        PressingApiClient cashier = await factory.CashierAsync();
+
+        var invalide = await Assert.ThrowsAsync<ApiException>(() =>
+            admin.UpdateSettingsAsync(new Dictionary<string, string> { [SettingsKeys.DeliverySlotCapacity] = "-3" }));
+        Assert.Equal(HttpStatusCode.BadRequest, invalide.StatusCode);
+        await admin.UpdateSettingsAsync(new Dictionary<string, string>
+        {
+            [SettingsKeys.DeliverySlotCapacity] = "1",
+            [SettingsKeys.DeliveryBookingDays] = "5"
+        });
+
+        ClientDto client = await TestData.ClientAsync(cashier, "Creneau");
+        CreateDeliveryRequest Collecte(DateTime day) => new(DeliveryKind.Collection, client.Id, null, "Essos", null, null, day,
+            DeliverySlot.Afternoon, null, null, null, null);
+
+        await cashier.CreateDeliveryAsync(Collecte(Tomorrow));
+        var complet = await Assert.ThrowsAsync<ApiException>(() => cashier.CreateDeliveryAsync(Collecte(Tomorrow)));
+        Assert.Contains("complet", complet.Message);
+        DeliverySlotDto slot = (await cashier.GetDeliverySlotsAsync(Tomorrow, 1))!.Single(s => s.Slot == DeliverySlot.Afternoon);
+        Assert.Equal(1, slot.Capacity);
+        Assert.False(slot.Available);
+
+        var tropTot = await Assert.ThrowsAsync<ApiException>(() => cashier.CreateDeliveryAsync(Collecte(DateTime.Today.AddDays(10))));
+        Assert.Contains("5 jours", tropTot.Message);
+    }
 }
