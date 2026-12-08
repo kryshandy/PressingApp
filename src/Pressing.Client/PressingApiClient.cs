@@ -256,6 +256,10 @@ public sealed partial class PressingApiClient : IDisposable
     public Task<byte[]> GetReceiptPdfAsync(int orderId, CancellationToken ct = default) =>
         GetBytesAsync($"api/orders/{orderId}/receipt", ct);
 
+    /// <summary>Facture normalisée PDF (numéro attribué à la première émission, puis réédition à l'identique).</summary>
+    public Task<byte[]> GetInvoicePdfAsync(int orderId, CancellationToken ct = default) =>
+        GetBytesAsync($"api/orders/{orderId}/invoice", ct);
+
     public Task<MessageResponse?> EmailReceiptAsync(int orderId, CancellationToken ct = default) =>
         PostAsync<MessageResponse>($"api/orders/{orderId}/receipt/email", null, ct);
 
