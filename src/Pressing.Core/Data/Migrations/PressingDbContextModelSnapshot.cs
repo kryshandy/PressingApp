@@ -1172,6 +1172,13 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<long>("ExpressTotal")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("InvoiceNumber")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("InvoicedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsExpress")
                         .HasColumnType("INTEGER");
 
@@ -1232,6 +1239,9 @@ namespace Pressing.Core.Data.Migrations
                     b.HasIndex("CreatedByStaffId");
 
                     b.HasIndex("DueDate");
+
+                    b.HasIndex("InvoiceNumber")
+                        .IsUnique();
 
                     b.HasIndex("Status");
 
