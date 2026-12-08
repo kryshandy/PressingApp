@@ -231,6 +231,46 @@ public sealed partial class ReminderService
         return ToDto(log, order.TicketNumber, client.FullName);
     }
 
+    /// <summary>Type de rappel du dernier avis avant la sortie des articles non réclamés.</summary>
+    public const string UnclaimedNoticeType = "unclaimed-notice";
+
+    /// <summary>
+    /// Dernier avis avant la sortie d'articles non réclamés, sur le canal choisi par le client (secours SMS compris).
+    /// Exige un consentement valide ; journalisé (ReminderLog). Renvoie le canal utilisé ou lève une erreur lisible.
+    /// </summary>
+    public async Task<string> SendUnclaimedNoticeAsync(Order order, int items, DateTime deadline, CancellationToken ct = default)
+    {
+        Client client = order.Client
+            ?? throw new InvalidOperationException("Cette commande n'est rattachée à aucun client.");
+        if (!client.IsActive || client.NotificationPreference == ClientNotificationPreference.None ||
+            !client.ConsentGivenAt.HasValue || client.ConsentRevokedAt.HasValue)
+        {
+            throw new InvalidOperationException(
+                $"{client.FullName} n'a pas consenti aux messages : prévenez-le par téléphone ou à l'accueil, puis notez l'avis.");
+        }
+
+        string body = $"Bonjour {client.FirstName}, votre commande {order.TicketNumber} contient {items} article(s) non retiré(s). " +
+                      $"Sans retrait avant le {deadline:dd/MM/yyyy}, ils seront donnés ou vendus conformément à nos conditions de dépôt.";
+        (bool delivered, string channel, string? error) = await DeliverAsync(
+            order, UnclaimedNoticeType, "Dernier avis : articles non retirés", body,
+            [client.FirstName, order.TicketNumber, deadline.ToString("dd/MM/yyyy")], ct);
+
+        _db.ReminderLogs.Add(new ReminderLog
+        {
+            OrderId = order.Id,
+            ClientId = order.ClientId,
+            ReminderType = UnclaimedNoticeType,
+            Channel = delivered ? channel : ChannelOf(client.NotificationPreference),
+            SentAt = _timeProvider.GetLocalNow().DateTime,
+            Success = delivered,
+            Error = delivered ? null : Truncate(error, 1000)
+        });
+        await _db.SaveChangesAsync(ct);
+
+        if (!delivered) throw new InvalidOperationException($"L'avis n'a pas pu être envoyé : {error ?? "canal indisponible"}");
+        return channel;
+    }
+
     /// <summary>Journal des rappels, du plus récent au plus ancien, filtrable par type, canal et période.</summary>
     public async Task<PagedResult<ReminderLogDto>> GetLogsAsync(
         int page = 1,
@@ -307,6 +347,7 @@ public sealed partial class ReminderService
         "due-tomorrow" => "Échéance demain",
         ManualType => "Relance manuelle",
         FeedbackType => "Demande d'avis",
+        UnclaimedNoticeType => "Dernier avis avant sortie",
         _ => type
     };
 
