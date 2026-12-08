@@ -148,6 +148,22 @@ public static class OrderEndpoints
             return Results.File(bytes, "application/pdf", $"recu-{order.TicketNumber}.pdf");
         }).RequireAuthorization("StaffOnly");
 
+        // Facture normalisée : le numéro est attribué au premier appel, puis la même facture est rééditée.
+        group.MapGet("/{id:int}/invoice", async (
+            int id,
+            CurrentUser current,
+            OrderService orders,
+            InvoiceService invoices,
+            SettingsService settings,
+            CancellationToken ct) =>
+        {
+            await invoices.EnsureNumberAsync(id, current, ct);
+            Order order = await orders.LoadFullAsync(id, ct);
+            byte[] bytes = OrderInvoicePdf.Generate(order, await settings.GetShopInfoAsync(ct),
+                await invoices.GetLegalIdentityAsync(ct), await invoices.AccountOfAsync(order, ct));
+            return Results.File(bytes, "application/pdf", $"facture-{order.InvoiceNumber}.pdf");
+        }).RequireAuthorization("StaffOnly");
+
         group.MapPost("/{id:int}/receipt/email", async (
             int id,
             CurrentUser current,

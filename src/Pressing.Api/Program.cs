@@ -99,6 +99,7 @@ builder.Services.AddScoped<PrepaidService>();
 builder.Services.AddScoped<DeliveryService>();
 builder.Services.AddScoped<StockService>();
 builder.Services.AddScoped<ProductivityService>();
+builder.Services.AddScoped<InvoiceService>();
 builder.Services.AddScoped<ClientImportService>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddReminders(builder.Configuration);
