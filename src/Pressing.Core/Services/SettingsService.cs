@@ -298,6 +298,18 @@ public class SettingsService
             throw new InvalidOperationException("Le taux de TVA doit être un pourcentage entre 0 et 50, avec deux décimales au plus (ex. 19.25).");
         }
 
+        if (key == SettingsKeys.UnclaimedDisposalDays
+            && (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int disposal) || disposal is < 30 or > 730))
+        {
+            throw new InvalidOperationException("Le délai avant sortie d'un article non réclamé doit être compris entre 30 et 730 jours.");
+        }
+
+        if (key == SettingsKeys.UnclaimedNoticeDays
+            && (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int notice) || notice is < 1 or > 90))
+        {
+            throw new InvalidOperationException("Le délai entre le dernier avis et la sortie doit être compris entre 1 et 90 jours.");
+        }
+
         if (key == SettingsKeys.InvoicePrefix
             && (value.Length is < 1 or > 10 || !value.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')))
         {
