@@ -23,7 +23,8 @@ public class InvoiceApiTests
         using var factory = new ApiFactory();
         PressingApiClient manager = await factory.ManagerAsync();
         PressingApiClient cashier = await factory.CashierAsync();
-        await manager.UpdateSettingsAsync(new Dictionary<string, string>
+        PressingApiClient admin = await factory.AdminAsync();   // paramètres : administrateur seulement
+        await admin.UpdateSettingsAsync(new Dictionary<string, string>
         {
             [SettingsKeys.InvoicePrefix] = "FT",
             [SettingsKeys.InvoiceVatRate] = "19.25",
@@ -65,7 +66,7 @@ public class InvoiceApiTests
     public async Task Parametres_fiscaux_invalides_refuses()
     {
         using var factory = new ApiFactory();
-        PressingApiClient manager = await factory.ManagerAsync();
+        PressingApiClient admin = await factory.AdminAsync();
 
         foreach (var (key, value) in new[]
                  {
@@ -76,7 +77,7 @@ public class InvoiceApiTests
                  })
         {
             var ex = await Assert.ThrowsAsync<ApiException>(() =>
-                manager.UpdateSettingsAsync(new Dictionary<string, string> { [key] = value }));
+                admin.UpdateSettingsAsync(new Dictionary<string, string> { [key] = value }));
             Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
         }
     }
