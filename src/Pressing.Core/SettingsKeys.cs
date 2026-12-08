@@ -25,6 +25,21 @@ public static class SettingsKeys
     /// <summary>Délai maximal de réservation d'un créneau (jours).</summary>
     public const string DeliveryBookingDays = "Delivery.BookingDays";
 
+    /// <summary>Taux de TVA en % (0 = non assujetti : aucune TVA sur les factures). Ex. 19.25 au Cameroun, 18 en Côte d'Ivoire.</summary>
+    public const string InvoiceVatRate = "Invoice.VatRate";
+
+    /// <summary>Numéro d'identifiant fiscal (NIU, compte contribuable) imprimé sur les factures.</summary>
+    public const string InvoiceTaxId = "Invoice.TaxId";
+
+    /// <summary>Numéro du registre du commerce (RCCM).</summary>
+    public const string InvoiceTradeRegister = "Invoice.TradeRegister";
+
+    /// <summary>Préfixe des numéros de facture (lettres, chiffres, tiret), suivi de l'année et d'un rang sans trou.</summary>
+    public const string InvoicePrefix = "Invoice.Prefix";
+
+    /// <summary>Mentions légales en pied de facture (régime fiscal, conditions de paiement, pénalités de retard…).</summary>
+    public const string InvoiceLegalMentions = "Invoice.LegalMentions";
+
     public const string LoyaltyPointsPerAmount = "Loyalty.PointsPerAmount";
     public const string LoyaltyPointValue = "Loyalty.PointValue";
     public const string LoyaltyEnabled = "Loyalty.Enabled";
@@ -70,6 +85,11 @@ public static class SettingsKeys
         [ExpressProcessingDays] = "1",
         [AllowPickupWithBalance] = "false",
         [MaxDiscountPercent] = "30",
+        [InvoiceVatRate] = "0",
+        [InvoiceTaxId] = string.Empty,
+        [InvoiceTradeRegister] = string.Empty,
+        [InvoicePrefix] = "F",
+        [InvoiceLegalMentions] = "Prix TTC. Facture payable à réception.",
         [LoyaltyPointsPerAmount] = "1000",
         [LoyaltyPointValue] = "10",
         [LoyaltyEnabled] = "true",
