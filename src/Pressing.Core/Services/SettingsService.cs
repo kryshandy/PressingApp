@@ -256,7 +256,7 @@ public class SettingsService
             throw new InvalidOperationException("La capacité journalière de l'atelier doit être un nombre entier d'articles entre 1 et 10 000.");
         }
 
-        if (key == SettingsKeys.InvoiceVatRate
+        if (key == SettingsKeys.InvoiceVatRate && value.Length > 0   // vide = 0 (non assujetti)
             && (!decimal.TryParse(value.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal vat)
                 || vat > 50 || decimal.Round(vat, 2) != vat))
         {
