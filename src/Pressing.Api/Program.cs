@@ -37,20 +37,13 @@ if (!string.IsNullOrWhiteSpace(configuredApiUrl) && !urlsFromCommandLine && !url
 }
 
 PressingDatabaseOptions databaseOptions = PressingDatabase.ResolveOptions(builder.Environment.ContentRootPath);
-string? configuredDatabase = builder.Configuration["Database:Path"];
-if (!string.IsNullOrWhiteSpace(configuredDatabase))
-{
-    databaseOptions.Path = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, configuredDatabase));
-    databaseOptions.BackupPath = Path.Combine(Path.GetDirectoryName(databaseOptions.Path) ?? builder.Environment.ContentRootPath, "Backups");
-}
-
-PressingDatabase.EnsureDirectory(databaseOptions.Path);
-string connectionString = PressingDatabase.BuildConnectionString(databaseOptions.Path);
+Directory.CreateDirectory(databaseOptions.DataDirectory);
+Directory.CreateDirectory(databaseOptions.BackupPath);
 
 EmailOptions emailOptions = BuildEmailOptions(builder.Configuration);
 TokenOptions tokenOptions = new()
 {
-    Key = JwtKeyProvider.GetOrCreate(databaseOptions.Path),
+    Key = JwtKeyProvider.GetOrCreate(databaseOptions.DataDirectory),
     Issuer = "pressing-eclat",
     Audience = "pressing-app",
     StaffHours = 12,
@@ -70,7 +63,11 @@ builder.Services.AddScoped<CurrentUser>(sp =>
 });
 
 builder.Services.AddDbContext<PressingDbContext>(options =>
-    options.UseSqlite(connectionString));
+    options.UseNpgsql(databaseOptions.ConnectionString, npgsql =>
+    {
+        npgsql.MigrationsAssembly(typeof(PressingDbContext).Assembly.GetName().Name);
+        npgsql.CommandTimeout(60);
+    }));
 
 builder.Services.AddScoped<DatabaseInitializer>();
 builder.Services.AddScoped<AuditService>();
@@ -97,13 +94,13 @@ builder.Services.AddScoped<ClientImportService>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddReminders(builder.Configuration);
 builder.Services.AddAssistant();
-builder.Services.AddStaffSecurity(databaseOptions.Path);
+builder.Services.AddStaffSecurity(databaseOptions.DataDirectory);
 builder.Services.AddOnlinePayments(builder.Environment);
-builder.Services.AddItemPhotos(databaseOptions.Path);
+builder.Services.AddItemPhotos(databaseOptions.DataDirectory);
 // Licence : essai 30 jours, éditions, quota de postes (docs/produit/PRODUIT-ET-LICENCE.md).
 builder.Services.AddLicensing(databaseOptions);
-// Identité visuelle (logo de l'enseigne) : à côté de la base, conservée par les sauvegardes du dossier de données.
-builder.Services.AddSingleton(new Pressing.Core.Branding.BrandingStore(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(databaseOptions.Path))!, "Branding")));
+// Identité visuelle (logo de l'enseigne) : dans le dossier de données, conservée avec les sauvegardes.
+builder.Services.AddSingleton(new Pressing.Core.Branding.BrandingStore(Path.Combine(databaseOptions.DataDirectory, "Branding")));
 builder.Services.DecorateWhatsAppWithLicense();
 
 if (emailOptions.EffectiveProvider == "resend")

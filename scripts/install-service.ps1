@@ -2,15 +2,18 @@
 .SYNOPSIS
   Installe (ou désinstalle) l'API et le site de Pressing Éclat comme services Windows. À lancer en administrateur.
 .DESCRIPTION
-  Depuis le dossier livré par publish.ps1 (dist\<version>\), enregistre :
+  Depuis le dossier livré par publish.ps1 (dist\<version>\), installe d'abord le serveur PostgreSQL embarqué
+  (pgsql\, service Windows PressingEclatPostgres, données dans <DossierDonnees>\pgsql-data), puis enregistre :
     PressingEclatApi   api\Pressing.Api.exe   (écoute selon PRESSING_API_URL du .env, 5180 par défaut)
     PressingEclatWeb   web\Pressing.Web.exe   (écoute sur le port -PortWeb, 5181 par défaut)
-  Les deux démarrent automatiquement avec Windows et redémarrent seuls après un arrêt anormal
-  (au bout de 5 s, 5 s puis 30 s ; compteur remis à zéro après 24 h). Le site dépend de l'API.
-  Un fichier .env est créé à partir de .env.example s'il n'existe pas, avec la base et les sauvegardes dans
-  -DossierDonnees (C:\ProgramData\PressingEclat par défaut), car un service ne s'exécute pas sous le profil
-  d'un utilisateur. Relancer le script met à jour les services existants (sans toucher à la base ni au .env).
-  -Desinstaller supprime les deux services ; la base, les sauvegardes et le .env sont conservés.
+  Le service API dépend de PressingEclatPostgres : PostgreSQL démarre avant l'API, et le site dépend de l'API.
+  Les services démarrent automatiquement avec Windows et redémarrent seuls après un arrêt anormal
+  (au bout de 5 s, 5 s puis 30 s ; compteur remis à zéro après 24 h).
+  Un fichier .env est créé à partir de .env.example s'il n'existe pas, puis complété avec la connexion PostgreSQL
+  et les sauvegardes dans -DossierDonnees (C:\ProgramData\PressingEclat par défaut), car un service ne s'exécute
+  pas sous le profil d'un utilisateur. Relancer le script met à jour les services existants (sans toucher à la base
+  ni au .env). -Desinstaller supprime les services de l'application ; la base, les sauvegardes et le .env sont
+  conservés, et le service PostgreSQL n'est pas arrêté (utilisez scripts\remove-postgres.ps1 pour cela).
 .PARAMETER Dossier
   Dossier d'installation contenant api\, web\ et .env.example (défaut : le dossier parent de scripts\).
 .PARAMETER DossierDonnees
@@ -75,8 +78,10 @@ function Remove-ServicePressing([string]$nom) {
 # --- Désinstallation -----------------------------------------------------------------------------------
 if ($Desinstaller) {
     Write-Host "==> Désinstallation des services Pressing Éclat" -ForegroundColor Cyan
-    foreach ($s in @($services | Sort-Object { $_.Depend } -Descending)) { Remove-ServicePressing $s.Nom }
+    # Ordre explicite : le site dépend de l'API, l'API dépend de PostgreSQL.
+    foreach ($nom in @('PressingEclatWeb', 'PressingEclatApi')) { Remove-ServicePressing $nom }
     Write-Host "Base, sauvegardes et .env conservés (dossier de données : $DossierDonnees)." -ForegroundColor Yellow
+    Write-Host "Le service PostgreSQL PressingEclatPostgres reste installé ; scripts\remove-postgres.ps1 l'arrête et le supprime." -ForegroundColor Yellow
     return
 }
 
@@ -100,7 +105,7 @@ if (-not (Test-Path $env_)) {
     if ($PSCmdlet.ShouldProcess($env_, "Créer le .env à partir de .env.example")) {
         $lignes = [System.IO.File]::ReadAllLines($modele, [System.Text.Encoding]::UTF8)
         $remplacements = @{
-            'PRESSING_DB_PATH'       = (Join-Path $DossierDonnees 'pressing.db')
+            'PRESSING_DATA_DIR'      = $DossierDonnees
             'PRESSING_BACKUP_PATH'   = (Join-Path $DossierDonnees 'Backups')
             'ASPNETCORE_ENVIRONMENT' = 'Production'
         }
@@ -113,6 +118,24 @@ if (-not (Test-Path $env_)) {
     }
 } else {
     Write-Host "  .env existant conservé."
+}
+
+# Serveur PostgreSQL embarqué : initialisation du cluster, inscription du service, création de la base et
+# écriture des variables PRESSING_DB_* dans le .env (ignoré si PRESSING_DB_CONNECTION y est déjà défini).
+$initPostgres = Join-Path $PSScriptRoot 'init-postgres.ps1'
+if ((Test-Path $initPostgres) -and (Test-Path (Join-Path $Dossier 'pgsql\bin\initdb.exe'))) {
+    if ($PSCmdlet.ShouldProcess('PostgreSQL embarqué', "Initialiser le serveur local et la base")) {
+        Write-Host "==> Serveur PostgreSQL embarqué" -ForegroundColor Cyan
+        & $initPostgres -InstallDir $Dossier -DataDir (Join-Path $DossierDonnees 'pgsql-data') `
+            -AppDataDir $DossierDonnees -EnvFile $env_ -Port 0 -DbName 'pressing' -DbUser 'pressing'
+    }
+} elseif (Test-Path (Join-Path $Dossier 'pgsql\bin\initdb.exe')) {
+    Write-Host "  [simulation] init-postgres.ps1 -InstallDir $Dossier" -ForegroundColor DarkGray
+}
+
+# L'API démarre après PostgreSQL quand le serveur embarqué est utilisé.
+if (Get-Service -Name 'PressingEclatPostgres' -ErrorAction SilentlyContinue) {
+    $services[0].Depend = 'PressingEclatPostgres'
 }
 
 if (-not (Test-Path $DossierDonnees)) {

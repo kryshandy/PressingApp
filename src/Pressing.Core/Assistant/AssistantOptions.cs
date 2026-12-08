@@ -26,7 +26,7 @@ public sealed record AssistantOptions
         if (string.IsNullOrWhiteSpace(promptFile))
         {
             // update-vocab.ps1 ecrit cet indice depuis le catalogue public (lecture seule).
-            // Le module IA ne lit jamais SQLite : il consomme uniquement ce fichier genere.
+            // Le module IA ne lit jamais la base : il consomme uniquement ce fichier genere.
             promptFile = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "Pressing", "ai", "stt-vocab.txt");

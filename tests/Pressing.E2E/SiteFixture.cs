@@ -22,6 +22,7 @@ public sealed class SiteFixture : IAsyncLifetime
     private readonly List<Process> _processes = [];
     private readonly StringBuilder _logs = new();
     private string? _workDir;
+    private string? _database;
     private IPlaywright? _playwright;
 
     public IBrowser Browser { get; private set; } = null!;
@@ -40,12 +41,15 @@ public sealed class SiteFixture : IAsyncLifetime
 
             _workDir = Path.Combine(Path.GetTempPath(), "pressing-e2e-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_workDir);
+            (string databaseName, string databaseConnection) = PostgresSandbox.Create("pressing_e2e");
+            _database = databaseName;
 
             var env = new Dictionary<string, string>
             {
                 ["ASPNETCORE_ENVIRONMENT"] = "Production",
                 ["DOTNET_ENVIRONMENT"] = "Production",
-                ["PRESSING_DB_PATH"] = Path.Combine(_workDir, "pressing-e2e.db"),
+                ["PRESSING_DB_CONNECTION"] = databaseConnection,
+                ["PRESSING_DATA_DIR"] = _workDir,
                 ["PRESSING_LICENSE_MARKER_DIR"] = Path.Combine(_workDir, "licence-temoin"),
                 ["PRESSING_ENV_FILE"] = Path.Combine(_workDir, ".env"),
                 ["PRESSING_BACKUP_PATH"] = Path.Combine(_workDir, "Backups"),
@@ -104,6 +108,11 @@ public sealed class SiteFixture : IAsyncLifetime
         }
         _processes.Clear();
         Http.Dispose();
+        if (_database is not null)
+        {
+            try { PostgresSandbox.Drop(_database); } catch (Npgsql.NpgsqlException) { }
+            _database = null;
+        }
         if (_workDir is not null)
         {
             for (var i = 0; i < 5; i++)

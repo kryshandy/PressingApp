@@ -17,7 +17,7 @@ flowchart LR
         D2["Desktop<br/>(postes de caisse)"]
         API["API REST<br/>:5180"]
         WEB["Site client<br/>:5181"]
-        DB[("SQLite<br/>pressing.db")]
+        DB[("PostgreSQL<br/>service local")]
         IA["IA locale<br/>Whisper + LLM"]
     end
     Clients["Clients du pressing<br/>(navigateur)"]
@@ -42,7 +42,7 @@ logique métier est donc au même endroit, testée une seule fois.
 
 | Projet | Rôle | Technologie |
 | --- | --- | --- |
-| `src/Pressing.Core` | **Le cœur** : entités et base (EF Core, SQLite, migrations), DTO, services métier (commandes, paiements, caisse, rappels, licences, marque blanche…), PDF | .NET 10, EF Core, QuestPDF |
+| `src/Pressing.Core` | **Le cœur** : entités et base (EF Core, PostgreSQL, migrations), DTO, services métier (commandes, paiements, caisse, rappels, licences, marque blanche…), PDF | .NET 10, EF Core, Npgsql, QuestPDF |
 | `src/Pressing.Api` | **API REST** : routes, authentification JWT, autorisations par rôle, limitation de débit, contrôle de licence, webhooks | ASP.NET Core (minimal API) |
 | `src/Pressing.Client` | Client HTTP typé de l'API, partagé par le Desktop et le site | HttpClient, System.Text.Json |
 | `src/Pressing.Desktop` | Application du **personnel** : comptoir, atelier, caisse, administration ; en mode serveur, elle démarre l'API, le site et ngrok | Windows Forms (thème sombre maison) |
@@ -119,12 +119,12 @@ sequenceDiagram
 
 | Donnée | Stockage |
 | --- | --- |
-| Base (commandes, clients, paiements, paramètres, audit…) | SQLite `%LOCALAPPDATA%\Pressing\pressing.db`, schéma versionné par migrations EF Core (sauvegarde avant migration) |
-| Sauvegardes quotidiennes vérifiées | `%LOCALAPPDATA%\Pressing\Backups` (+ copie optionnelle `BACKUP_COPY_PATH`) |
+| Base (commandes, clients, paiements, paramètres, audit…) | PostgreSQL embarqué, service Windows `PressingEclatPostgres`, données dans `C:\ProgramData\PressingEclat\pgsql-data`, schéma versionné par migrations EF Core appliquées au démarrage |
+| Sauvegardes quotidiennes vérifiées | archives `.dump` dans `PRESSING_BACKUP_PATH` (par défaut `C:\ProgramData\PressingEclat\Backups`, + copie optionnelle `BACKUP_COPY_PATH`) |
 | Paramètres de la boutique (nom, couleurs, messages de rappel…) | table des paramètres (modifiables dans l'application) |
 | Intégrations et secrets (paiements, SMTP, WhatsApp, ngrok) | `.env` du serveur (Paramètres → Intégrations) |
 | Licence | `licence.lic` (dossier d'installation ou de données) |
-| Logo de l'enseigne, photos des articles | dossiers `Branding` et `Photos` à côté de la base |
+| Logo de l'enseigne, photos des articles | dossiers `Branding` et `Photos` dans `PRESSING_DATA_DIR` |
 
 ## 8. Services en arrière-plan (dans l'API)
 

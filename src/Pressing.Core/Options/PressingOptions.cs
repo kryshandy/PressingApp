@@ -2,7 +2,12 @@ namespace Pressing.Core.Options;
 
 public class PressingDatabaseOptions
 {
-    public string Path { get; set; } = string.Empty;
+    /// <summary>Chaîne de connexion PostgreSQL (Npgsql).</summary>
+    public string ConnectionString { get; set; } = string.Empty;
+
+    /// <summary>Dossier des données locales : jwt.key, dataprotection-keys, Photos, Branding, licence.</summary>
+    public string DataDirectory { get; set; } = string.Empty;
+
     public string BackupPath { get; set; } = string.Empty;
     public bool SeedDemoData { get; set; }
     public string AdminUsername { get; set; } = "admin";

@@ -1,5 +1,4 @@
 using System.Globalization;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Pressing.Core.Data;
 using Pressing.Core.Dtos;
@@ -165,9 +164,9 @@ public class SettingsService
         CreateBackupAsync(user, kind: null, at: null, ct);
 
     /// <summary>
-    /// Sauvegarde vérifiée de la base. <paramref name="kind"/> (ex. « auto ») s'insère dans le nom du fichier
-    /// (<c>pressing-auto-AAAAMMJJ-HHmmss.db</c>) pour distinguer les sauvegardes planifiées des manuelles ;
-    /// <paramref name="at"/> fixe l'horodatage du nom (heure locale, défaut : maintenant).
+    /// Sauvegarde vérifiée de la base PostgreSQL (format binaire pg_dump). <paramref name="kind"/> (ex. « auto »)
+    /// s'insère dans le nom du fichier (<c>pressing-auto-AAAAMMJJ-HHmmss.dump</c>) pour distinguer les sauvegardes
+    /// planifiées des manuelles ; <paramref name="at"/> fixe l'horodatage du nom (heure locale, défaut : maintenant).
     /// </summary>
     public async Task<BackupResultDto> CreateBackupAsync(
         CurrentUser user, string? kind, DateTime? at, CancellationToken ct = default)
@@ -175,22 +174,36 @@ public class SettingsService
         Directory.CreateDirectory(_databaseOptions.BackupPath);
         DateTime stamp = at ?? DateTime.Now;
         string fileName = string.IsNullOrWhiteSpace(kind)
-            ? $"pressing-{stamp:yyyyMMdd-HHmmss}.db"
-            : $"pressing-{kind}-{stamp:yyyyMMdd-HHmmss}.db";
+            ? $"pressing-{stamp:yyyyMMdd-HHmmss}.dump"
+            : $"pressing-{kind}-{stamp:yyyyMMdd-HHmmss}.dump";
         string target = Path.Combine(_databaseOptions.BackupPath, fileName);
 
-        var sourceBuilder = new SqliteConnectionStringBuilder(PressingDatabase.BuildConnectionString(_databaseOptions.Path));
-        var targetBuilder = new SqliteConnectionStringBuilder { DataSource = target };
-
-        await using (var source = new SqliteConnection(sourceBuilder.ToString()))
-        await using (var destination = new SqliteConnection(targetBuilder.ToString()))
+        string connectionString = _db.Database.GetConnectionString() ?? _databaseOptions.ConnectionString;
+        if (string.IsNullOrWhiteSpace(connectionString))
         {
-            await source.OpenAsync(ct);
-            await destination.OpenAsync(ct);
-            source.BackupDatabase(destination);
+            throw new InvalidOperationException("Aucune connexion PostgreSQL configurée : sauvegarde impossible.");
         }
 
-        bool integrityOk = await CheckIntegrityAsync(target, ct);
+        var arguments = new List<string> { "--format=custom", "--compress=9", "--no-owner", "--no-privileges" };
+        arguments.AddRange(PostgresTools.ConnectionArguments(connectionString));
+        arguments.Add("--file=" + target);
+
+        PostgresTools.ToolResult dump = await PostgresTools.RunAsync(
+            "pg_dump", arguments, PostgresTools.Password(connectionString), ct);
+        if (!dump.Succeeded)
+        {
+            TryDelete(target);
+            throw new InvalidOperationException(
+                "La sauvegarde PostgreSQL a échoué : " + FirstLine(dump.StandardError));
+        }
+
+        bool integrityOk = await CheckIntegrityAsync(target, connectionString, ct);
+        if (!integrityOk)
+        {
+            TryDelete(target);
+            throw new InvalidOperationException("La sauvegarde PostgreSQL n'a pas pu être relue (fichier corrompu).");
+        }
+
         long size = new FileInfo(target).Length;
         await _audit.LogAsync(
             user, "backup", "Database", fileName, $"Sauvegarde vérifiée ({size} octets)", ct: ct);
@@ -206,7 +219,7 @@ public class SettingsService
         }
 
         var files = new DirectoryInfo(_databaseOptions.BackupPath)
-            .GetFiles("pressing-*.db")
+            .GetFiles("pressing-*.dump")
             .OrderByDescending(f => f.CreationTime)
             .Select(f => new BackupResultDto(f.Name, f.FullName, f.Length, f.CreationTime, true))
             .ToList();
@@ -214,22 +227,44 @@ public class SettingsService
         return Task.FromResult<IReadOnlyList<BackupResultDto>>(files);
     }
 
-    private static async Task<bool> CheckIntegrityAsync(string path, CancellationToken ct)
+    /// <summary>Relit la table des matières du fichier avec pg_restore : preuve que l'archive est complète.</summary>
+    private static async Task<bool> CheckIntegrityAsync(
+        string path, string connectionString, CancellationToken ct)
     {
         try
         {
-            var builder = new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly };
-            await using var connection = new SqliteConnection(builder.ToString());
-            await connection.OpenAsync(ct);
-            await using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = "PRAGMA integrity_check;";
-            object? result = await command.ExecuteScalarAsync(ct);
-            return string.Equals(result?.ToString(), "ok", StringComparison.OrdinalIgnoreCase);
+            PostgresTools.ToolResult result = await PostgresTools.RunAsync(
+                "pg_restore", ["--list", path], PostgresTools.Password(connectionString), ct);
+            return result.Succeeded && result.StandardOutput.Contains(";", StringComparison.Ordinal);
         }
-        catch
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             return false;
         }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private static string FirstLine(string text)
+    {
+        string trimmed = (text ?? string.Empty).Trim();
+        int newline = trimmed.IndexOfAny(['\r', '\n']);
+        return newline < 0 ? trimmed : trimmed[..newline];
     }
 
     private static void ValidateSetting(string key, string value)

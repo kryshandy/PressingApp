@@ -8,7 +8,8 @@
                                                       connecte à un serveur
     dist\<version>\PressingEclat\api\                 l'API (Pressing.Api.exe)
     dist\<version>\PressingEclat\web\                 le site client (Pressing.Web.exe)
-    dist\<version>\PressingEclat\scripts\             install-service.ps1 (services Windows, installation avancée)
+    dist\<version>\PressingEclat\scripts\             install-service.ps1, init-postgres.ps1, remove-postgres.ps1
+    dist\<version>\PressingEclat\pgsql\               serveur PostgreSQL embarqué (bin, lib, share : ~130 Mo)
     dist\<version>\PressingEclat\.env.example, README.md, GUIDE-UTILISATION.md, LISEZMOI-INSTALLATION.txt
     dist\<version>\PressingEclat-<version>-win-x64.zip
   Le fichier .env réel n'est JAMAIS copié : seul .env.example est livré (il ne contient aucun secret).
@@ -34,9 +35,18 @@
   Sans cette option, l'installeur est créé automatiquement si ISCC.exe est trouvé (PATH ou dossiers d'installation).
 .PARAMETER SansInstalleur
   Ne crée pas l'installeur, même si Inno Setup est installé.
+.PARAMETER PostgresDir
+  Dossier des binaires PostgreSQL portables à embarquer (doit contenir bin\initdb.exe). Par défaut :
+  vendor\pgsql, puis .cache\postgresql\pgsql, sinon téléchargement automatique de PostgreSQL 17.6.
+.PARAMETER PostgresZip
+  Archive ZIP officielle (EDB) à utiliser si PostgresDir n'existe pas. Par défaut :
+  .cache\postgresql\postgresql-17.6-1-windows-x64-binaries.zip.
+.PARAMETER SansPostgres
+  Ne pas embarquer PostgreSQL (livraison serveur incomplète : l'embarqué ne pourra pas s'installer).
 .EXAMPLE
   .\scripts\publish.ps1
-  .\scripts\publish.ps1 -DependantDuFramework
+  .\scripts\publish.ps1 -DependantDuFramework -PostgresDir D:\postgresql\pgsql
+  .\scripts\publish.ps1 -SansPostgres -SansTests
   .\scripts\publish.ps1 -WhatIf     # affiche ce qui serait fait, sans rien publier
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
@@ -48,7 +58,10 @@ param(
     [switch]$SansTests,
     [switch]$SansZip,
     [switch]$Installeur,
-    [switch]$SansInstalleur
+    [switch]$SansInstalleur,
+    [string]$PostgresDir,
+    [string]$PostgresZip,
+    [switch]$SansPostgres
 )
 
 $ErrorActionPreference = 'Stop'
@@ -76,13 +89,82 @@ $projets = @(
 )
 $projetDesktop = 'src/Pressing.Desktop/Pressing.Desktop.csproj'
 
+function Resolve-PostgresSource {
+    param([string]$ExplicitDir, [string]$ExplicitZip, [switch]$Disabled)
+    if ($Disabled) { return $null }
+    if ($ExplicitDir) {
+        $dir = [IO.Path]::GetFullPath($ExplicitDir)
+        if (-not (Test-Path (Join-Path $dir 'bin\initdb.exe'))) {
+            throw "PostgreSQL introuvable dans -PostgresDir : $dir (bin\initdb.exe manquant)."
+        }
+        return $dir
+    }
+    if ($env:PRESSING_PG_SOURCE) {
+        $dir = [IO.Path]::GetFullPath($env:PRESSING_PG_SOURCE)
+        if (Test-Path (Join-Path $dir 'bin\initdb.exe')) { return $dir }
+        throw "PRESSING_PG_SOURCE ne contient pas bin\initdb.exe : $dir"
+    }
+    $vendor = Join-Path $root 'vendor\pgsql'
+    if (Test-Path (Join-Path $vendor 'bin\initdb.exe')) { return $vendor }
+
+    $cache = Join-Path $root '.cache\postgresql'
+    $extract = Join-Path $cache 'pgsql'
+    if (Test-Path (Join-Path $extract 'bin\initdb.exe')) { return $extract }
+
+    $zip = if ($ExplicitZip) { [IO.Path]::GetFullPath($ExplicitZip) } else {
+        Join-Path $cache 'postgresql-17.6-1-windows-x64-binaries.zip'
+    }
+    if (-not (Test-Path $zip)) {
+        $url = 'https://get.enterprisedb.com/postgresql/postgresql-17.6-1-windows-x64-binaries.zip'
+        New-Item -ItemType Directory -Force $cache | Out-Null
+        Write-Host "==> Téléchargement de PostgreSQL 17.6 (binaires portables, ~315 Mo)" -ForegroundColor Cyan
+        Write-Host "    $url"
+        $ancien = $ProgressPreference
+        $ProgressPreference = 'SilentlyContinue'
+        try { Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing }
+        finally { $ProgressPreference = $ancien }
+    }
+    if (-not (Test-Path $zip) -or (Get-Item $zip).Length -lt 100MB) {
+        throw "Archive PostgreSQL absente ou incomplète : $zip"
+    }
+    if (Test-Path $extract) { Remove-Item -Recurse -Force $extract }
+    Write-Host "==> Extraction de PostgreSQL" -ForegroundColor Cyan
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $cache)
+    if (-not (Test-Path (Join-Path $extract 'bin\initdb.exe'))) {
+        throw "L'archive PostgreSQL ne contient pas pgsql\bin\initdb.exe : $zip"
+    }
+    return $extract
+}
+
+function Copy-PostgresRuntime {
+    param([string]$Source, [string]$Destination)
+    New-Item -ItemType Directory -Force $Destination | Out-Null
+    # Uniquement le strict nécessaire au serveur : pas de pgAdmin, StackBuilder, doc ni en-têtes de développement.
+    foreach ($sousDossier in @('bin', 'lib', 'share')) {
+        $depuis = Join-Path $Source $sousDossier
+        if (-not (Test-Path $depuis)) { throw "Dossier PostgreSQL incomplet : $depuis" }
+        Copy-Item $depuis (Join-Path $Destination $sousDossier) -Recurse -Force
+    }
+    $notice = @"
+PostgreSQL 17.6 (binaires officiels EnterpriseDB, licence PostgreSQL)
+https://www.postgresql.org/about/licence/
+Ce dossier est utilisé par Pressing Éclat pour installer un serveur local sur le poste serveur.
+"@
+    [IO.File]::WriteAllText((Join-Path $Destination 'LISEZMOI-POSTGRESQL.txt'), $notice, (New-Object System.Text.UTF8Encoding($false)))
+}
+
 Write-Host "==> Publication Pressing Éclat $Version ($mode, win-x64)" -ForegroundColor Cyan
 Write-Host "    Dossier de sortie : $cible"
 
 if (-not $PSCmdlet.ShouldProcess($cible, "Publier le Desktop (PressingEclat.exe), l'API et le site")) {
     foreach ($p in $projets) { Write-Host ("    [simulation] dotnet publish {0} -> {1}" -f $p.Projet, (Join-Path $cible $p.Nom)) }
     Write-Host ("    [simulation] dotnet publish {0} (un seul fichier) -> {1}" -f $projetDesktop, (Join-Path $cible 'PressingEclat.exe'))
-    Write-Host "    [simulation] copie de .env.example, README.md, scripts\install-service.ps1 et LISEZMOI-INSTALLATION.txt"
+    Write-Host "    [simulation] copie de .env.example, README.md, scripts\install-service.ps1, init-postgres.ps1, remove-postgres.ps1 et LISEZMOI-INSTALLATION.txt"
+    if (-not $SansPostgres) {
+        if ($PostgresDir) { Write-Host "    [simulation] copie du serveur PostgreSQL depuis $PostgresDir" }
+        else { Write-Host "    [simulation] PostgreSQL 17.6 : vendor\pgsql, sinon .cache\postgresql, sinon téléchargement" }
+    }
     if (-not $SansZip) { Write-Host "    [simulation] archive $zip" }
     return
 }
@@ -91,6 +173,11 @@ if (-not $SansTests) {
     Write-Host "==> Tests" -ForegroundColor Cyan
     dotnet test PressingApp.sln -c Release
     if ($LASTEXITCODE -ne 0) { throw "Des tests ont échoué : publication annulée (ou utilisez -SansTests)." }
+}
+
+$postgres = Resolve-PostgresSource -ExplicitDir $PostgresDir -ExplicitZip $PostgresZip -Disabled:$SansPostgres
+if (-not $postgres) {
+    Write-Warning "PostgreSQL n'est pas embarqué (-SansPostgres) : le rôle serveur ne pourra pas installer sa base."
 }
 
 if (Test-Path $versionDossier) { Remove-Item -Recurse -Force $versionDossier }
@@ -130,7 +217,14 @@ Copy-Item (Join-Path $root 'docs\GUIDE-UTILISATION.md') (Join-Path $cible 'GUIDE
 # Guide de lancement pour l'installateur (le guide du créateur, réservé à l'éditeur, n'est jamais livré).
 Copy-Item (Join-Path $root 'docs\GUIDE-LANCEMENT.md') (Join-Path $cible 'GUIDE-LANCEMENT.md')
 New-Item -ItemType Directory -Force (Join-Path $cible 'scripts') | Out-Null
-Copy-Item (Join-Path $PSScriptRoot 'install-service.ps1') (Join-Path $cible 'scripts\install-service.ps1')
+foreach ($script in @('install-service.ps1', 'init-postgres.ps1', 'remove-postgres.ps1')) {
+    Copy-Item (Join-Path $PSScriptRoot $script) (Join-Path $cible "scripts\$script")
+}
+
+if ($postgres) {
+    Write-Host "==> PostgreSQL embarqué (bin, lib, share)" -ForegroundColor Cyan
+    Copy-PostgresRuntime -Source $postgres -Destination (Join-Path $cible 'pgsql')
+}
 
 $prerequis = if ($autonome) {
 @"
@@ -155,15 +249,21 @@ Contenu du dossier PressingEclat\
   PressingEclat.exe  l'application Windows du personnel (à lancer sur TOUS les postes)
   api\                l'API (base de données, e-mails, sauvegardes) : lancée par PressingEclat.exe sur le serveur
   web\                le site web des clients : lancé par PressingEclat.exe sur le serveur
-  scripts\            install-service.ps1 : installation avancée en services Windows (facultatif)
+  pgsql\              serveur PostgreSQL embarqué (installé en service Windows sur le poste serveur uniquement)
+  scripts\            install-service.ps1, init-postgres.ps1, remove-postgres.ps1 (installation avancée, dépannage)
   .env.example, README.md
 
 PRÉREQUIS
 $prerequis
+Aucune base externe à installer : PostgreSQL est fourni dans pgsql\ et installé automatiquement par le setup sur le
+poste serveur. Aucun XAMPP, WAMP, MySQL ni pgAdmin n'est nécessaire.
 
 1. LE POSTE SERVEUR (un seul ordinateur, allumé pendant les heures d'ouverture)
-  1. Installez : lancez PressingEclat-Setup-$Version.exe (installation pour l'utilisateur courant ou pour tous, au choix),
-     ou copiez le dossier portable PressingEclat\ du zip, par exemple dans C:\PressingEclat\.
+  1. Installez : lancez PressingEclat-Setup-$Version.exe (l'assistant demande si ce poste est le serveur ou un client).
+     Sur le serveur, le setup installe PostgreSQL en silence, l'enregistre comme service Windows, crée la base
+     « pressing » et renseigne le .env. Aucune commande SQL n'est à taper.
+     Pour une installation portable, copiez le dossier PressingEclat\ du zip, par exemple dans C:\PressingEclat\, puis
+     ouvrez PowerShell EN ADMINISTRATEUR dans ce dossier et lancez : .\scripts\init-postgres.ps1
   2. Fichier .env du serveur (clés CamerPay, SasPay, WhatsApp, e-mails, mot de passe administrateur). Il n'est JAMAIS
      dans le setup ni dans le zip. Trois façons de le fournir, sur le poste SERVEUR uniquement :
        - dans le setup, page « Fichier de configuration du serveur » : choisissez votre .env (par exemple sur une clé USB) ;
@@ -186,6 +286,14 @@ $prerequis
      (compte admin créé au premier démarrage : voir README.md).
   5. À la fermeture, l'application demande « Arrêter aussi le serveur ? » : Oui arrête l'API, le site et ngrok lancés par
      elle ; Non les laisse tourner pour les autres postes. Elle n'arrête jamais un processus qu'elle n'a pas lancé.
+  BASE DE DONNÉES POSTGRESQL (installée automatiquement par le setup)
+    - Service Windows : « PressingEclatPostgres » (démarrage automatique), écoute 127.0.0.1 uniquement.
+    - Données : C:\ProgramData\PressingEclat\pgsql-data (jamais supprimées par une mise à jour ou une désinstallation).
+    - Connexion : l'installeur génère un mot de passe fort et l'écrit dans le .env (PRESSING_DB_HOST/PORT/NAME/USER/PASSWORD).
+    - Schéma : migrations EF Core appliquées automatiquement au premier démarrage de l'API.
+    - Vérifier le service : Get-Service PressingEclatPostgres ; journaux dans l'Observateur d'événements Windows.
+    - Désinstallation complète du serveur de base : .\scripts\remove-postgres.ps1 (les données sont conservées ;
+      ajoutez -SupprimerDonnees pour les effacer).
   Adresse du poste serveur pour les autres postes : son adresse IP (commande « ipconfig », ligne « Adresse IPv4 »).
   Le serveur doit garder la même adresse : réservez-la dans le routeur.
 
@@ -220,23 +328,28 @@ $prerequis
   PowerShell EN ADMINISTRATEUR dans ce dossier :
          Set-ExecutionPolicy -Scope Process Bypass
          .\scripts\install-service.ps1
-  Les services « PressingEclatApi » et « PressingEclatWeb » démarrent avec Windows ; le Desktop détecte alors qu'ils tournent
+  Le script installe d'abord PostgreSQL (s'il ne l'est pas déjà), puis les services « PressingEclatApi » et
+  « PressingEclatWeb » : l'API dépend de PostgreSQL et le site dépend de l'API. Le Desktop détecte qu'ils tournent
   déjà et ne les arrête jamais. (ngrok n'est lancé que par le Desktop : le mode services n'a pas de tunnel automatique.)
-  Désinstallation : .\scripts\install-service.ps1 -Desinstaller (la base et les sauvegardes sont conservées).
+  Désinstallation : .\scripts\install-service.ps1 -Desinstaller (la base, PostgreSQL et les sauvegardes sont conservés).
 
 SAUVEGARDES ET RESTAURATION
   Une sauvegarde vérifiée est créée chaque jour (BACKUP_HOUR, 22 h par défaut) dans le dossier de sauvegarde,
-  conservée 30 jours (BACKUP_RETENTION_DAYS) et copiée dans BACKUP_COPY_PATH si renseigné.
-  Pour restaurer : fermez PressingEclat.exe en arrêtant le serveur, remplacez pressing.db par la sauvegarde choisie,
-  supprimez pressing.db-wal et pressing.db-shm, puis relancez (détails : README.md, section 7).
+  conservée 30 jours (BACKUP_RETENTION_DAYS) et copiée dans BACKUP_COPY_PATH si renseigné. Les fichiers sont des
+  archives PostgreSQL personnalisées « pressing-*.dump », vérifiées avec pg_restore --list.
+  Pour restaurer (il n'y a pas d'écran de restauration), serveur arrêté :
+      api arrêté (ou service PressingEclatApi arrêté)
+      pgsql\bin\pg_restore.exe --clean --if-exists --no-owner -h 127.0.0.1 -p <port> -U pressing -d pressing <fichier.dump>
+  puis relancez l'application (détails : README.md, section 7). Conservez la sauvegarde d'origine jusqu'à vérification.
 
 MISE À JOUR
-  Sauvegardez (Desktop, Paramètres, Sauvegardes), fermez l'application en arrêtant le serveur, remplacez PressingEclat.exe et
-  les dossiers api\ et web\ par ceux de la nouvelle version (le fichier .env et la base ne changent pas), relancez. Les
-  migrations de la base s'appliquent seules au démarrage, après une sauvegarde automatique « avant-migration ».
+  Sauvegardez (Desktop, Paramètres, Sauvegardes), fermez l'application en arrêtant le serveur, remplacez PressingEclat.exe,
+  les dossiers api\, web\, pgsql\ et scripts\ par ceux de la nouvelle version (le fichier .env et la base ne changent pas),
+  relancez. Les migrations de la base s'appliquent automatiquement au démarrage ; faites une sauvegarde avant de mettre à jour.
 
 EN CAS DE PROBLÈME
   Journaux du serveur : dossier logs\ (api.log, web.log, ngrok.log) ; journal du Desktop : %LOCALAPPDATA%\PressingEclat\desktop.log.
+  Base de données : service Windows « PressingEclatPostgres » (Observateur d'événements), dossier C:\ProgramData\PressingEclat.
 "@
 # Fichier texte en UTF-8 avec BOM et fins de ligne Windows : lisible tel quel dans le Bloc-notes.
 $lisezMoi = ($lisezMoi -replace "`r`n", "`n") -replace "`n", "`r`n"

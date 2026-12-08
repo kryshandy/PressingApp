@@ -6,6 +6,13 @@ namespace Pressing.Core.Data;
 
 public class PressingDbContext : DbContext
 {
+    static PressingDbContext()
+    {
+        // Toute l'application utilise DateTime.Now (heure locale) : on conserve le mapping Npgsql
+        // « timestamp without time zone ». Sans ce commutateur, Npgsql 6+ refuse un DateTime Local.
+        AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+    }
+
     public PressingDbContext(DbContextOptions<PressingDbContext> options) : base(options)
     {
     }

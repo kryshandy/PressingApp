@@ -1,7 +1,8 @@
 # Pressing Éclat — logiciel de gestion de pressing (version 3.1.0)
 
 Solution complète pour un pressing : **une application Desktop pour le personnel**, **un site web pour les clients**
-et **une API** qui centralise les données. Tout fonctionne en local sur un poste Windows, sans serveur de base de données à installer.
+et **une API** qui centralise les données. Tout fonctionne en local sur un poste Windows : l'installeur embarque et
+configure lui-même le serveur PostgreSQL, aucun logiciel de base de données n'est à installer séparément.
 
 | Application | Pour qui | Adresse |
 | --- | --- | --- |
@@ -9,7 +10,7 @@ et **une API** qui centralise les données. Tout fonctionne en local sur un post
 | **Site client** (ASP.NET Core MVC) | clients du pressing | http://localhost:5181 |
 | **API REST** (ASP.NET Core, JWT) | utilisée par le Desktop et le site | http://localhost:5180 |
 
-Les trois partagent **la même base SQLite** à travers l'API : un dépôt enregistré au comptoir est immédiatement visible par le client sur le site.
+Les trois partagent **la même base PostgreSQL** à travers l'API : un dépôt enregistré au comptoir est immédiatement visible par le client sur le site.
 
 ---
 
@@ -21,6 +22,7 @@ Les trois partagent **la même base SQLite** à travers l'API : un dépôt enreg
 | [docs/GUIDE-UTILISATION.md](docs/GUIDE-UTILISATION.md) | personnel du pressing | Chaque écran, au quotidien |
 | [docs/GUIDE-EDITEUR.md](docs/GUIDE-EDITEUR.md) | **créateur du logiciel uniquement** | Clés d'activation, vente, supervision, renouvellement, révocation, publication des versions |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | développeurs | Composants, flux, sécurité, licence, données |
+| [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md) | développeurs | PostgreSQL local, tests, migrations, import SQLite, publication |
 | [docs/API.md](docs/API.md) | développeurs | Contrat de l'API |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | équipe | Règles de travail, Git, qualité |
 | [docs/produit/](docs/produit/) | éditeur | Offre, éditions, tarifs, feuille de route |
@@ -98,7 +100,8 @@ Les trois partagent **la même base SQLite** à travers l'API : un dépôt enreg
 | PowerShell | celui de Windows suffit | — |
 | Git | pour cloner et contribuer | `git --version` |
 
-Aucun serveur de base de données à installer : SQLite est embarqué.
+Aucune base externe à installer : l'installeur déploie PostgreSQL localement (binaires officiels embarqués), l'enregistre
+comme service Windows et crée la base. Les migrations EF Core s'appliquent automatiquement au premier démarrage de l'API.
 
 Si PowerShell refuse de lancer les scripts (« l'exécution de scripts est désactivée »), autorisez-les pour votre
 seul compte, une fois pour toutes :
@@ -122,6 +125,12 @@ copy .env.example .env          # facultatif : start.ps1 le crée s'il manque
 `start.ps1` attend que l'API réponde sur `http://localhost:5180/api/health` avant de lancer le site et le Desktop.
 Les trois applications partagent la même base, créée automatiquement au premier démarrage de l'API
 (catalogue, tarifs, comptes et, par défaut, données de démonstration).
+
+> **Poste de développement** : un serveur PostgreSQL doit être accessible. Indiquez sa connexion dans `.env`
+> (`PRESSING_DB_CONNECTION=Host=127.0.0.1;Port=5432;Database=pressing;Username=pressing;Password=...`) ou utilisez
+> les binaires embarqués du dossier livré (`pgsql\bin`) avec [`scripts/init-postgres.ps1`](scripts/init-postgres.ps1),
+> à lancer **en administrateur**. Les tests, eux, créent leurs propres bases jetables : renseignez
+> `PRESSING_TEST_DB_CONNECTION` (voir [CONTRIBUTING.md](CONTRIBUTING.md) §5).
 
 | Application | Adresse | Comment l'ouvrir |
 | --- | --- | --- |
@@ -188,7 +197,7 @@ données de démonstration, adresses `localhost`. Pour un vrai pressing, faites 
 
 | # | Quoi | Où | Pourquoi |
 | --- | --- | --- | --- |
-| 1 | Choisir l'emplacement de la base et des sauvegardes | `.env` : `PRESSING_DB_PATH`, `PRESSING_BACKUP_PATH` (sauvegardes sur un autre disque ou une clé) | une panne de disque ne doit pas emporter les deux |
+| 1 | Choisir l'emplacement des sauvegardes | `.env` : `PRESSING_BACKUP_PATH` (autre disque ou clé USB). Les données PostgreSQL restent dans `C:\ProgramData\PressingEclat\pgsql-data` | une panne de disque ne doit pas emporter la base et ses sauvegardes |
 | 2 | Désactiver la démonstration | `.env` : `PRESSING_SEED_DEMO=false` | pas de faux clients ni de comptes `manager` / `caisse` connus de tous |
 | 3 | Mot de passe administrateur | `.env` : `PRESSING_ADMIN_PASSWORD` (long et unique) | lu **une seule fois**, à la création de la base |
 | 4 | Mode production | `.env` : `ASPNETCORE_ENVIRONMENT=Production` | page d'erreur publique et HSTS sur le site |
@@ -209,8 +218,10 @@ Toutes les variables sont documentées dans [`.env.example`](.env.example). Le f
 
 | Variable | Rôle | Défaut |
 | --- | --- | --- |
-| `PRESSING_DB_PATH` | fichier de la base SQLite | `%LOCALAPPDATA%\Pressing\pressing.db` |
-| `PRESSING_BACKUP_PATH` | dossier des sauvegardes | `Backups` à côté de la base |
+| `PRESSING_DB_CONNECTION` | chaîne de connexion PostgreSQL complète : remplace toutes les variables `PRESSING_DB_*` | vide (connexion construite ci-dessous) |
+| `PRESSING_DB_HOST` / `PRESSING_DB_PORT` / `PRESSING_DB_NAME` / `PRESSING_DB_USER` / `PRESSING_DB_PASSWORD` | connexion PostgreSQL, écrite par l'installeur et `init-postgres.ps1` | `127.0.0.1` / port choisi à l'installation / `pressing` / `pressing` / généré |
+| `PRESSING_DATA_DIR` | dossier local de l'application (`jwt.key`, clés de protection, `Photos`, `Branding`, licence) | `%LOCALAPPDATA%\Pressing` ; `C:\ProgramData\PressingEclat` sur un serveur en service Windows |
+| `PRESSING_BACKUP_PATH` | dossier des sauvegardes (archives `.dump`) | `Backups` dans `PRESSING_DATA_DIR` |
 | `PRESSING_API_URL` | **adresse d'écoute** de l'API (serveur uniquement) | `http://0.0.0.0:5180` |
 | `PRESSING_PUBLIC_API_URL` | **adresse publique** de l'API utilisée par le Desktop et le site | `http://localhost:5180` |
 | `PRESSING_PUBLIC_WEBHOOK_URL` | adresse publique des **webhooks** (CamerPay, SasPay) ; remplace `PRESSING_PUBLIC_API_URL` pour ces adresses seulement. Posée automatiquement par le Desktop (mode serveur) avec l'adresse ngrok | vide |
@@ -218,7 +229,7 @@ Toutes les variables sont documentées dans [`.env.example`](.env.example). Le f
 | `PRESSING_WEB_URL` | adresse publique du site (liens dans les e-mails) | `http://localhost:5181` |
 | `PRESSING_ADMIN_USERNAME` / `PRESSING_ADMIN_PASSWORD` | compte administrateur initial | `admin` / `Admin@2026!` |
 | `PRESSING_SEED_DEMO` | données de démonstration | `true` |
-| `PRESSING_JWT_KEY` | clé de signature des jetons | vide : générée dans `jwt.key` à côté de la base |
+| `PRESSING_JWT_KEY` | clé de signature des jetons | vide : générée dans `jwt.key` (dans `PRESSING_DATA_DIR`) |
 | `EMAIL_PROVIDER` | `auto`, `resend`, `smtp` ou `simulated` | `auto` |
 | `RESEND_*` ou `SMTP_*` | envoi réel des e-mails | vide |
 | `EMAIL_BACKGROUND_ENABLED` | traitement automatique de la file d'e-mails | `true` |
@@ -235,7 +246,7 @@ elle écoute (`0.0.0.0:5180` derrière un proxy) ; le second dit aux clients que
 `localhost:5180`. Les en-têtes `X-Forwarded-For` / `X-Forwarded-Proto` ne sont acceptés que depuis la boucle locale
 ou les IP listées dans `PRESSING_TRUSTED_PROXIES` ; `X-Real-IP` n'est pas utilisé.
 
-La clé JWT générée (`jwt.key`, à côté de la base) est ignorée par Git ; ne la copiez pas sur un autre poste
+La clé JWT générée (`jwt.key`, dans `PRESSING_DATA_DIR`) est ignorée par Git ; ne la copiez pas sur un autre poste
 (chaque serveur doit avoir la sienne).
 
 ### 6.3 Activer les vrais e-mails
@@ -335,7 +346,7 @@ automatiques voulus (confirmation, commande prête, reçu).
   Pour WhatsApp, créez un modèle « avis » (`{{1}}` prénom, `{{2}}` ticket, `{{3}}` lien) et renseignez
   `WHATSAPP_TEMPLATE_FEEDBACK`. Le Desktop (Manager/Admin) montre la note moyenne des 30 jours sur le tableau de bord
   et la liste des avis dans l'écran Rappels (bouton « Avis clients »).
-- **Double authentification** : sauvegardez le dossier `dataprotection-keys` (à côté de la base) avec la base ; sans lui, les
+- **Double authentification** : sauvegardez le dossier `dataprotection-keys` (dans `PRESSING_DATA_DIR`) avec la base ; sans lui, les
   secrets enregistrés sont illisibles et un administrateur doit réinitialiser la 2FA des managers concernés.
 - Pour tout couper : `REMINDERS_ENABLED=false`.
 
@@ -465,19 +476,21 @@ montant risquerait d'encaisser le mauvais ticket ; la confirmation reste donc ma
 
 ## 7. Données et sauvegardes
 
-- Base : `%LOCALAPPDATA%\Pressing\pressing.db` (créée automatiquement, mode WAL, catalogue de 20 catégories et tarifs de départ).
-- **Paramètres → Sauvegardes → Sauvegarder maintenant** crée une copie vérifiée dans `Backups`.
-- Ne supprimez jamais `pressing.db`, `pressing.db-wal` ou `pressing.db-shm` : faites d'abord une sauvegarde.
-- Le schéma est versionné par des **migrations EF Core** (`src/Pressing.Core/Data/Migrations`), appliquées au démarrage
-  de l'API. Une base existante (créée par la v2) est **adoptée sans perte**, après une sauvegarde automatique
-  `pressing-avant-adoption-…db` ; toute nouvelle migration est précédée d'une sauvegarde `pressing-avant-migration-…db`
-  (dans `PRESSING_BACKUP_PATH`).
+- Base : **PostgreSQL embarqué**, service Windows `PressingEclatPostgres` (démarrage automatique, écoute
+  `127.0.0.1` uniquement). Données : `C:\ProgramData\PressingEclat\pgsql-data`, chemin fixé par l'installeur.
+- **Paramètres → Sauvegardes → Sauvegarder maintenant** crée une archive PostgreSQL personnalisée vérifiée dans
+  `PRESSING_BACKUP_PATH` : `pg_dump`, puis relecture du sommaire avec `pg_restore --list`.
+- Ne supprimez jamais le dossier `pgsql-data` : faites d'abord une sauvegarde. Une mise à jour de l'application ne
+  touche ni aux données, ni aux sauvegardes, ni au `.env`.
+- Le schéma est versionné par des **migrations EF Core** (`src/Pressing.Core/Data/Migrations`), appliquées
+  automatiquement au démarrage de l'API. Avant de mettre à jour une installation en production, créez une sauvegarde
+  manuelle (7.1).
 - Développeurs : `dotnet tool restore` installe `dotnet-ef` ; ajout d'une migration, voir CONTRIBUTING §5.
 
 ### 7.1 Sauvegardes automatiques
 
-L'API crée **chaque jour** une sauvegarde vérifiée (`PRAGMA integrity_check`) dans le dossier de sauvegarde, sous le
-nom `pressing-auto-AAAAMMJJ-HHmmss.db`. Réglages dans le `.env` (modèle : `.env.example`) :
+L'API crée **chaque jour** une archive vérifiée dans le dossier de sauvegarde, sous le nom
+`pressing-auto-AAAAMMJJ-HHmmss.dump`. Réglages dans le `.env` (modèle : `.env.example`) :
 
 | Variable | Rôle | Défaut |
 | --- | --- | --- |
@@ -489,29 +502,33 @@ nom `pressing-auto-AAAAMMJJ-HHmmss.db`. Réglages dans le `.env` (modèle : `.en
 - **Une seule fois par jour** : la présence d'un fichier `pressing-auto-<date du jour>-…` suffit à l'établir, même après
   un redémarrage de l'API. Si l'API est arrêtée à l'heure dite, la sauvegarde est faite à son redémarrage le même jour
   (après l'heure choisie).
-- **Rotation** : les sauvegardes automatiques de plus de `BACKUP_RETENTION_DAYS` jours sont supprimées, dans le dossier
-  principal **et** dans `BACKUP_COPY_PATH`. Les sauvegardes **manuelles** (`pressing-AAAAMMJJ-…db`) et celles
-  d'avant migration ou adoption (`pressing-avant-…db`) ne sont **jamais** supprimées automatiquement.
+- **Rotation** : les sauvegardes automatiques de plus de `BACKUP_RETENTION_DAYS` jours (`pressing-auto-…dump`) sont
+  supprimées, dans le dossier principal **et** dans `BACKUP_COPY_PATH`. Les sauvegardes **manuelles**
+  (`pressing-AAAAMMJJ-…dump`) ne sont **jamais** supprimées automatiquement.
 - **Copie secondaire** : si le dossier est indisponible (clé retirée, disque absent), l'erreur est journalisée et la
   sauvegarde locale est conservée ; la copie n'est pas rejouée ce jour-là. Pensez à vérifier ce dossier de temps en temps.
-- Une sauvegarde qui échoue au contrôle d'intégrité est supprimée et réessayée au passage suivant (toutes les 5 minutes).
+- Une sauvegarde qui ne peut pas être relue par `pg_restore --list` est supprimée et réessayée au passage suivant
+  (toutes les 5 minutes).
 - Elles apparaissent dans **Paramètres → Sauvegardes** comme les sauvegardes manuelles.
 
 ### 7.2 Restaurer une sauvegarde
 
-À faire **API arrêtée** (service Windows ou `scripts\stop.ps1`), sinon SQLite garde des fichiers ouverts :
+La restauration se fait en ligne de commande (il n'existe pas d'écran de restauration) ; elle exige l'**API arrêtée** :
 
-1. Arrêter l'API (et le site si vous voulez éviter les messages d'erreur).
-2. **Garder une copie** de la base actuelle (`pressing.db`) : si la restauration ne convient pas, on revient en arrière.
-3. Copier la sauvegarde choisie (ex. `pressing-auto-20261128-220000.db`) à la place de `pressing.db`, sous ce nom.
-4. **Supprimer `pressing.db-wal` et `pressing.db-shm`** à côté : ils appartiennent à l'ancienne base et ne doivent pas
-   être rejoués sur la sauvegarde.
-5. Redémarrer l'API. Si la sauvegarde date d'une version plus ancienne, les migrations s'appliquent seules
-   (après une sauvegarde `avant-migration`).
+1. Arrêter le service API (ou `scripts\stop.ps1`), et le site de préférence.
+2. **Garder une copie** de la base actuelle (nouvelle sauvegarde manuelle) : si la restauration ne convient pas, on
+   revient en arrière.
+3. Restaurer l'archive avec `pg_restore.exe`, livré dans `pgsql\bin` (port et mot de passe : `PRESSING_DB_PORT` et
+   `PRESSING_DB_PASSWORD` du `.env`) :
 
-Procédure testée sur une base jetable (28/11/2026) : base de démonstration (8 clients) → sauvegarde via l'API →
-ajout d'un client (9) → arrêt de l'API → remplacement de `pressing.db` par la sauvegarde, suppression de `-wal`/`-shm` →
-redémarrage : **8 clients**, le client ajouté après la sauvegarde a disparu, comme attendu.
+   ```powershell
+   .\pgsql\bin\pg_restore.exe --clean --if-exists --no-owner `
+     -h 127.0.0.1 -p 5432 -U pressing -d pressing `
+     "C:\ProgramData\PressingEclat\Backups\pressing-auto-20261207-220000.dump"
+   ```
+
+4. Redémarrer l'API ; si l'archive date d'une version plus ancienne, les migrations s'appliquent seules au démarrage.
+5. Vérifier quelques commandes, puis conserver l'archive d'origine jusqu'à validation complète.
 
 ### 7.3 Photos des articles au dépôt
 
@@ -521,7 +538,7 @@ légende facultative (« tache de vin », « accroc manche »), vignettes, agran
 indique « N photo(s) de l'état au dépôt » pour chaque article concerné. Formats JPEG, PNG et WEBP vérifiés par leur contenu, 5 Mo et 10 photos par article au
 maximum ; les images sont stockées telles quelles (pas de redimensionnement côté serveur).
 
-- **Où** : `PRESSING_PHOTOS_PATH`, par défaut le dossier `Photos` à côté de `pressing.db` (jamais dans le dépôt Git).
+- **Où** : `PRESSING_PHOTOS_PATH`, par défaut le dossier `Photos` dans `PRESSING_DATA_DIR` (jamais dans le dépôt Git).
 - **Sauvegardes** : la sauvegarde de la base (7.1) **n'inclut pas** les photos. Copiez le dossier `Photos` en même temps que la sauvegarde (ou
   placez-le dans un dossier déjà synchronisé) ; sans lui, les lignes restent en base mais les images s'affichent comme introuvables.
 - **Vie privée** : une photo n'est visible que du personnel connecté et du client propriétaire de la commande.
@@ -529,14 +546,14 @@ maximum ; les images sont stockées telles quelles (pas de redimensionnement cô
 ## 8. Architecture
 
 ```
-src/Pressing.Core      Entités EF Core, DTO, services métier, reçus PDF (QuestPDF), e-mails
+src/Pressing.Core      Entités EF Core (PostgreSQL), DTO, services métier, reçus PDF (QuestPDF), e-mails
 src/Pressing.Api       API REST minimal API + JWT ; seul projet qui accède à la base
 src/Pressing.Client    Client HTTP typé de l'API (partagé par le Desktop et le site)
 src/Pressing.Desktop   Application Windows Forms du personnel
 src/Pressing.Web       Site public + espace client
 tests/Pressing.Tests   Tests unitaires et d'intégration (xUnit, WebApplicationFactory)
 docs/API.md            Contrat de toutes les routes de l'API
-scripts/               build.ps1, start.ps1, stop.ps1
+scripts/               build.ps1, start.ps1, stop.ps1, publish.ps1, init-postgres.ps1, install-service.ps1
 ```
 
 Documentation de l'API générée : http://localhost:5180/openapi/v1.json — exemples de requêtes dans `src/Pressing.Api/Pressing.Api.http`.
@@ -553,7 +570,8 @@ Guides internes :
 .\scripts\build.ps1 -Tests
 ```
 
-- Tests unitaires et d'intégration : base SQLite temporaire, jamais la base réelle.
+- Tests unitaires et d'intégration : base PostgreSQL jetable par test, jamais la base réelle (voir
+  `PRESSING_TEST_DB_CONNECTION` dans CONTRIBUTING §5).
 - Autotest de l'application Desktop (API démarrée) :
   `src\Pressing.Desktop\bin\Debug\net10.0-windows\Pressing.Desktop.exe --selftest` — parcourt tous les écrans et un
   dépôt complet (dépôt → statuts → paiement → retrait → reçu) et affiche `SELFTEST OK`.
@@ -634,22 +652,26 @@ fournis. Un banc TTS reproductible de 150 appels a été mesuré ; le p95 reste 
   lue sur `http://127.0.0.1:4040/api/tunnels` puis transmise à l'API (`PRESSING_PUBLIC_WEBHOOK_URL`). Desktop → Paramètres →
   **Serveur et webhooks** : adresse complète de chaque webhook (CamerPay, SasPay) avec bouton « Copier ». Sans ngrok ou en
   cas d'échec, tout fonctionne (relecture du statut des paiements) avec un avertissement non bloquant.
-- **Installeur** (`installer\PressingEclat.iss`, Inno Setup 6) : installation par utilisateur ou pour tous,
-  raccourcis, page facultative « Fichier de configuration du serveur » qui **copie** un `.env` choisi (jamais embarqué dans
-  le setup, jamais écrasé s'il existe, non supprimé à la désinstallation). Sans `.env`, le Desktop en mode serveur propose
-  « Importer un fichier .env » ou la configuration par défaut (tout simulé). Un poste client n'a jamais besoin de `.env`.
-  `/VERYSILENT /CURRENTUSER /DIR=<dossier> [/ENVFILE=<fichier>]` pour une installation silencieuse.
+- **Installeur** (`installer\PressingEclat.iss`, Inno Setup 6, droits administrateur) : choix **serveur / client**.
+  Sur le serveur, il installe PostgreSQL embarqué (service Windows `PressingEclatPostgres`, écoute `127.0.0.1`), crée
+  la base et complète le `.env`. La page facultative « Fichier de configuration du serveur » **copie** un `.env` choisi
+  (jamais embarqué dans le setup, jamais écrasé s'il existe, non supprimé à la désinstallation). Un poste client n'a
+  jamais besoin de `.env` ni de PostgreSQL. `/VERYSILENT /DIR=<dossier> [/ROLE=serveur|client] [/ENVFILE=<fichier>]`
+  pour une installation silencieuse.
 - **Pare-feu du serveur** (PowerShell administrateur) : `New-NetFirewallRule -DisplayName "Pressing API" -Direction Inbound -Protocol TCP -LocalPort 5180 -Action Allow -Profile Private` et idem pour 5181 (site).
 - **Choix par défaut : publication autonome (win-x64)** : aucun prérequis sur les postes ; `-DependantDuFramework` donne
   une livraison plus petite qui exige *ASP.NET Core Runtime 10* (serveur) et *.NET Desktop Runtime 10* (postes).
   `dist/` est ignoré par Git.
 - **Services Windows** (PowerShell en administrateur, depuis `dist\<version>\`) :
-  `.\scripts\install-service.ps1` enregistre `PressingEclatApi` et `PressingEclatWeb` (démarrage automatique,
-  redémarrage après 5 s, 5 s puis 30 s en cas d'échec), crée le `.env` (base et sauvegardes dans
-  `C:\ProgramData\PressingEclat`) puis démarre les services. `.\scripts\install-service.ps1 -Desinstaller` les supprime
-  (base, sauvegardes et `.env` conservés). Option `-WhatIf` pour simuler.
-- Un service ne tourne pas sous votre profil : renseignez toujours `PRESSING_DB_PATH` / `PRESSING_BACKUP_PATH` dans le
-  `.env` (le script le fait à la création) ; l'API et le site retrouvent le `.env` du dossier d'installation.
+  `.\scripts\install-service.ps1` initialise d'abord PostgreSQL (`init-postgres.ps1`), puis enregistre
+  `PressingEclatApi` et `PressingEclatWeb` (démarrage automatique, redémarrage après 5 s, 5 s puis 30 s en cas
+  d'échec). L'API **dépend** du service PostgreSQL et le site dépend de l'API. Le `.env` est créé dans
+  `C:\ProgramData\PressingEclat` (données, sauvegardes, `jwt.key`). `.\scripts\install-service.ps1 -Desinstaller`
+  supprime les services de l'application (base, PostgreSQL, sauvegardes et `.env` conservés) ; `scripts\remove-postgres.ps1`
+  arrête et désenregistre le service PostgreSQL sans effacer les données. Option `-WhatIf` pour simuler.
+- Un service ne tourne pas sous votre profil : les données et les sauvegardes sont placées dans
+  `C:\ProgramData\PressingEclat` par l'installeur ; `PRESSING_DB_*` et `PRESSING_BACKUP_PATH` sont écrits dans le `.env`
+  du dossier d'installation. Aucun partage SMB : les postes passent par l'API.
 - Postes du comptoir : installer `PressingEclat.exe` et choisir « Se connecter au serveur » (aucun `.env`).
 - Contrôles qualité : `.\scripts\check-encoding.ps1` (accents corrompus, scripts sans BOM) et
   `.\scripts\ci-selftest.ps1` (autotest Desktop sur une API jetable) tournent aussi dans la CI.

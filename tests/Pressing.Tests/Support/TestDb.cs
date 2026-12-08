@@ -1,5 +1,4 @@
-﻿using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Pressing.Core.Data;
 using Pressing.Core.Email;
@@ -13,12 +12,13 @@ using Pressing.Core.Services;
 namespace Pressing.Tests.Support;
 
 /// <summary>
-/// Base SQLite temporaire (un fichier unique dans le dossier temporaire) avec les services métier de Core câblés
-/// comme dans l'API. Tout est supprimé à la libération.
+/// Base PostgreSQL jetable (une base neuve par test, migrée et amorcée) avec les services métier de Core câblés
+/// comme dans l'API. La base est supprimée à la libération ; le dossier de données local aussi.
 /// </summary>
 public sealed class TestDb : IDisposable
 {
     private readonly string _directory;
+    private readonly string _database;
     private readonly ServiceProvider _provider;
     private readonly IServiceScope _scope;
 
@@ -26,11 +26,14 @@ public sealed class TestDb : IDisposable
     {
         _directory = Path.Combine(Path.GetTempPath(), "pressing-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_directory);
-        Path_ = Path.Combine(_directory, "unit.db");
+
+        (string name, string connectionString) = PostgresTestDatabase.Create("pressing_unit");
+        _database = name;
 
         var dbOptions = new PressingDatabaseOptions
         {
-            Path = Path_,
+            ConnectionString = connectionString,
+            DataDirectory = _directory,
             BackupPath = Path.Combine(_directory, "Backups"),
             SeedDemoData = false
         };
@@ -40,7 +43,7 @@ public sealed class TestDb : IDisposable
         services.AddSingleton(dbOptions);
         services.AddSingleton(emailOptions);
         services.AddSingleton<IEmailTransport, SimulatedEmailTransport>();
-        services.AddScoped(_ => new PressingDbContext(PressingDatabase.CreateOptions(Path_)));
+        services.AddScoped(_ => new PressingDbContext(PressingDatabase.CreateOptions(connectionString)));
         services.AddScoped<DatabaseInitializer>();
         services.AddScoped<AuditService>();
         services.AddScoped<NotificationService>();
@@ -61,8 +64,6 @@ public sealed class TestDb : IDisposable
 
         _scope.ServiceProvider.GetRequiredService<DatabaseInitializer>().InitializeAsync().GetAwaiter().GetResult();
     }
-
-    public string Path_ { get; }
 
     public PressingDbContext Db => _scope.ServiceProvider.GetRequiredService<PressingDbContext>();
     public OrderService Orders => _scope.ServiceProvider.GetRequiredService<OrderService>();
@@ -110,7 +111,7 @@ public sealed class TestDb : IDisposable
     {
         _scope.Dispose();
         _provider.Dispose();
-        SqliteConnection.ClearAllPools();
+        try { PostgresTestDatabase.Drop(_database); } catch (Npgsql.NpgsqlException) { }
         try { Directory.Delete(_directory, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 }

@@ -18,3 +18,6 @@ if (Test-Path $aiScript) {
 elseif ($stopped -eq 0) {
     Write-Host "Aucune application Pressing en cours d'exécution."
 }
+
+# PostgreSQL n'est pas arrêté ici : c'est un service Windows partagé (PressingEclatPostgres), géré par Windows.
+# Pour l'arrêter et le désenregistrer sans effacer les données : scripts\remove-postgres.ps1 (administrateur).

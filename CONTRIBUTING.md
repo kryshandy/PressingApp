@@ -36,7 +36,7 @@ mention d'outil ou d'assistant (pas de `Co-Authored-By` d'outil) dans les commit
 ```
 PressingApp.sln
 ├── src/Pressing.Core      ← le cœur : entités EF Core, DTO, services métier, PDF, e-mails
-├── src/Pressing.Api       ← API REST (minimal API, JWT). SEUL projet qui touche la base SQLite
+├── src/Pressing.Api       ← API REST (minimal API, JWT). SEUL projet qui touche la base PostgreSQL
 ├── src/Pressing.Client    ← client HTTP typé de l'API, partagé par Desktop et Web
 ├── src/Pressing.Desktop   ← application Windows Forms du personnel (thème sombre)
 ├── src/Pressing.Web       ← site public + espace client (ASP.NET Core MVC)
@@ -48,7 +48,7 @@ PressingApp.sln
 ├── marketing/             ← vitrine commerciale et brochure PDF
 ├── docs/API.md            ← contrat de l'API (référence unique entre les projets)
 ├── docs/produit/          ← offre, licence, feuille de route métier
-└── scripts/               ← build, start, stop, publish (setup + zip), ci-selftest, check-encoding
+└── scripts/               ← build, start, stop, publish, init-postgres, install-service, ci-selftest, check-encoding
 ```
 
 Le chemin d'une fonctionnalité est **toujours le même** :
@@ -80,8 +80,11 @@ copy .env.example .env
 
 Comptes de démonstration : voir la section « Comptes » du README.
 
-**Base de données de développement** : pour expérimenter sans abîmer vos données, pointez
-`PRESSING_DB_PATH` (dans `.env`) vers un fichier jetable, par exemple `data/dev.db`.
+**Base de données de développement** : un serveur PostgreSQL doit être accessible (voir
+[docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md)). Par défaut l'application vise `127.0.0.1:5432`, base `pressing`,
+utilisateur `pressing` ; ajustez `PRESSING_DB_CONNECTION` ou les variables `PRESSING_DB_*` dans `.env`. Pour
+expérimenter sans abîmer vos données, utilisez une **base jetable** (`createdb pressing_dev`) et pointez
+`PRESSING_DB_NAME=pressing_dev`.
 
 ## 3. Workflow Git
 
@@ -162,11 +165,11 @@ Points de contact : `ReportService`, `DashboardService`, écrans Caisse et Rappo
 ### Lot E — Qualité, sécurité & déploiement
 *Propriétaire : membre 5 (ou l'intégrateur de l'équipe)*
 
-- **P1** Migrations EF Core : remplacer `EnsureCreated` (`Core/Data/DatabaseInitializer.cs`) par des migrations versionnées, **sans perte des bases existantes** (migration initiale « baseline »). À faire **en premier**, car les autres lots modifient le schéma.
-- **P1** Intégration continue GitHub Actions : `dotnet build` + `dotnet test` sur chaque PR (runner `windows-latest` pour le Desktop).
-- **P2** Sauvegardes automatiques planifiées et rotation (la sauvegarde manuelle existe déjà : `SettingsService.CreateBackupAsync`).
+- **Fait** Migrations EF Core : schéma versionné (`Core/Data/Migrations`), baseline PostgreSQL appliquée automatiquement au démarrage, import des anciennes bases SQLite via `tools/Pressing.DbImport`.
+- **Fait** Intégration continue GitHub Actions : `dotnet build` + `dotnet test` sur chaque PR (runner `windows-latest` pour le Desktop), PostgreSQL de test démarré par le workflow.
+- **Fait** Sauvegardes automatiques planifiées et rotation (`pg_dump` vérifié par `pg_restore --list`, rétention configurable).
 - **P2** Sécurité : double authentification pour les comptes Admin, verrouillage après échecs répétés, politique de mots de passe, écran de consultation du journal d'audit.
-- **P3** Déploiement : publication `dotnet publish`, installation de l'API comme service Windows ou conteneur Docker, installeur du Desktop (MSIX / Inno Setup), application mobile / PWA pour le client.
+- **P3** Déploiement : publication `dotnet publish`, services Windows et PostgreSQL embarqué (installateur Inno Setup) déjà en place ; restent MSIX, conteneur Docker et application mobile / PWA pour le client.
 
 Points de contact : tous les projets — le lot E relit en priorité les PR qui touchent au schéma.
 
@@ -178,8 +181,9 @@ Points de contact : tous les projets — le lot E relit en priorité les PR qui 
 
 ## 5. Changer le schéma de la base
 
-La base SQLite contient les vraies données du pressing : **on ne supprime jamais `pressing.db`**.
-Depuis le 28/11, le schéma est versionné par des **migrations EF Core** (`src/Pressing.Core/Data/Migrations`).
+La base PostgreSQL contient les vraies données du pressing : **on ne supprime jamais le dossier `pgsql-data`**.
+Le schéma est versionné par des **migrations EF Core** (`src/Pressing.Core/Data/Migrations`), appliquées au démarrage
+de l'API.
 
 **Interdit** : `ALTER TABLE` / `CREATE TABLE` en SQL brut dans `DatabaseInitializer` (c'est ce qui a mis la PR des
 migrations en conflit le 27/11). **Toute** modification d'entité passe par une migration :
@@ -196,7 +200,9 @@ dotnet tool run dotnet-ef migrations add NomExplicite --project src/Pressing.Cor
 3. Si `main` a reçu une autre migration entre-temps : supprimer la sienne (`migrations remove`), se rebaser, la
    **régénérer**. On ne fusionne jamais deux `PressingDbContextModelSnapshot.cs` à la main.
 4. Ajouter un test dans `tests/Pressing.Tests/Integration/MigrationTests.cs` si la migration touche des données existantes.
-5. La tester sur une **copie** de la vraie base (`PRESSING_DB_PATH` vers la copie) : l'API sauvegarde avant de migrer.
+5. La tester sur une **base jetable** (`PRESSING_TEST_DB_CONNECTION` pour les tests, ou une base de développement
+   dédiée) : ne jamais appliquer une migration non validée à la base du pressing, et faire une sauvegarde avant
+   toute mise à jour en production.
 
 ## 6. Conventions de code
 

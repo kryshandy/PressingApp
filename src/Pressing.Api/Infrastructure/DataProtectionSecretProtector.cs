@@ -35,10 +35,10 @@ public sealed class DataProtectionSecretProtector : ISecretProtector
 
 public static class StaffSecurityServiceCollectionExtensions
 {
-    /// <summary>Double authentification du personnel : Data Protection (clés à côté de la base) et service TOTP.</summary>
-    public static IServiceCollection AddStaffSecurity(this IServiceCollection services, string databasePath)
+    /// <summary>Double authentification du personnel : Data Protection (clés dans le dossier de données) et service TOTP.</summary>
+    public static IServiceCollection AddStaffSecurity(this IServiceCollection services, string dataDirectory)
     {
-        string directory = Path.GetDirectoryName(Path.GetFullPath(databasePath)) ?? Directory.GetCurrentDirectory();
+        string directory = Path.GetFullPath(dataDirectory);
         string keys = Path.Combine(directory, "dataprotection-keys");
         Directory.CreateDirectory(keys);
 

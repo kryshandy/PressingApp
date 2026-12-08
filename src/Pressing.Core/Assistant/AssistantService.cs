@@ -214,7 +214,7 @@ public class AssistantService
 
     private async Task<List<ClientRow>> LoadClientsAsync(CancellationToken ct)
     {
-        // Le rapprochement ignore accents et casse, ce que SQLite ne sait pas faire en SQL : on charge donc les
+        // Le rapprochement ignore accents et casse, ce que le SQL standard ne fait pas sans extension : on charge donc les
         // clients actifs (quelques colonnes) et on compare en mémoire. Largement suffisant pour un pressing.
         var rows = await _db.Clients.AsNoTracking()
             .Where(c => c.IsActive)
