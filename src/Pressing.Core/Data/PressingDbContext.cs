@@ -37,6 +37,7 @@ public DbSet<ComplaintHistory> ComplaintHistories => Set<ComplaintHistory>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<Consumable> Consumables => Set<Consumable>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<Supply> Supplies => Set<Supply>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -289,6 +290,23 @@ modelBuilder.Entity<Feedback>(entity =>
             entity.Property(e => e.Method).HasConversion<string>().HasMaxLength(20);
             entity.HasIndex(e => e.Date);
         });
+        modelBuilder.Entity<Supply>(entity =>
+{
+    entity.Property(s => s.ProductName)
+        .HasMaxLength(150)
+        .IsRequired();
+
+    entity.Property(s => s.Notes)
+        .HasMaxLength(500);
+
+    entity.HasIndex(s => s.SupplyDate);
+    entity.HasIndex(s => s.SupplierId);
+
+    entity.HasOne(s => s.Supplier)
+        .WithMany()
+        .HasForeignKey(s => s.SupplierId)
+        .OnDelete(DeleteBehavior.Restrict);
+});
 
         modelBuilder.Entity<CashClosing>(entity =>
         {
