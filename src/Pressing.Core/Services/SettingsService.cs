@@ -298,6 +298,19 @@ public class SettingsService
             throw new InvalidOperationException("Le taux de TVA doit être un pourcentage entre 0 et 50, avec deux décimales au plus (ex. 19.25).");
         }
 
+        if (key == SettingsKeys.DailyReportHour
+            && (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int hour) || hour > 23))
+        {
+            throw new InvalidOperationException("L'heure d'envoi du rapport du soir doit être comprise entre 0 et 23.");
+        }
+
+        if (key == SettingsKeys.DailyReportRecipients && value.Length > 0)
+        {
+            string[] emails = value.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (emails.Length > 5 || emails.Any(e => !System.Net.Mail.MailAddress.TryCreate(e, out _)))
+                throw new InvalidOperationException("Destinataires du rapport du soir : 1 à 5 adresses e-mail valides, séparées par des virgules.");
+        }
+
         if (key == SettingsKeys.UnclaimedDisposalDays
             && (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int disposal) || disposal is < 30 or > 730))
         {
