@@ -17,6 +17,7 @@ public sealed partial class SettingsView
     private readonly FlatButton _saveIntegrations = new() { Text = "Enregistrer les intégrations", Kind = ButtonKind.Primary, IconGlyph = Icons.Save };
     private readonly FlatButton _restartServer = new() { Text = "Redémarrer le serveur", Kind = ButtonKind.Secondary, IconGlyph = Icons.Refresh };
     private readonly FlatButton _testWhatsApp = new() { Text = "WhatsApp de test", Kind = ButtonKind.Secondary, IconGlyph = Icons.Phone };
+    private readonly FlatButton _testSms = new() { Text = "SMS de test", Kind = ButtonKind.Secondary, IconGlyph = Icons.Phone };
     private readonly FlatButton _testMail = new() { Text = "E-mail de test", Kind = ButtonKind.Secondary, IconGlyph = Icons.Mail };
 
     private Control BuildIntegrationsPage()
@@ -25,11 +26,13 @@ public sealed partial class SettingsView
         actions.Add(_saveIntegrations);
         actions.Add(_restartServer);
         actions.Add(_testWhatsApp);
+        actions.Add(_testSms);
         actions.Add(_testMail);
         _restartServer.Visible = ServerHost.Current is not null;
         _saveIntegrations.Click += async (_, _) => await RunAsync(SaveIntegrationsAsync);
         _restartServer.Click += async (_, _) => await RunAsync(RestartServerAsync);
         _testWhatsApp.Click += async (_, _) => await RunAsync(TestWhatsAppAsync);
+        _testSms.Click += async (_, _) => await RunAsync(TestSmsAsync);
         _testMail.Click += async (_, _) => await RunAsync(TestMailAsync);
 
         TextLabel help = new()
@@ -192,6 +195,21 @@ public sealed partial class SettingsView
                 : $"Message envoyé via {result.Provider}.", result.Simulated ? MessageKind.Warning : MessageKind.Success);
         else
             AppDialogs.Error(this, "Échec de l'envoi WhatsApp : " + result.Error);
+    }
+
+    private async Task TestSmsAsync()
+    {
+        string? to = AppDialogs.Prompt(this, "SMS de test", "Numéro qui doit recevoir le SMS", "Envoyer",
+            "Utilise la configuration en cours (redémarrez d'abord le serveur après une modification).");
+        if (string.IsNullOrWhiteSpace(to)) return;
+        WhatsAppTestResult? result = await Api.TestSmsAsync(to);
+        if (!Alive || result is null) return;
+        if (result.Success)
+            AppDialogs.Info(this, "SMS de test", result.Simulated
+                ? "Envoi simulé : aucun SMS réel n'est parti (fournisseur « simulated »)."
+                : "SMS accepté par la passerelle.", result.Simulated ? MessageKind.Warning : MessageKind.Success);
+        else
+            AppDialogs.Error(this, "Échec de l'envoi du SMS : " + result.Error);
     }
 
     private async Task TestMailAsync()
