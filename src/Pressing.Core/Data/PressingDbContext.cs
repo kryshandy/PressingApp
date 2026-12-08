@@ -110,6 +110,7 @@ public DbSet<ComplaintHistory> ComplaintHistories => Set<ComplaintHistory>();
         modelBuilder.Entity<Order>(entity =>
         {
             entity.HasIndex(o => o.TicketNumber).IsUnique();
+            entity.HasIndex(o => o.InvoiceNumber).IsUnique();
             entity.HasIndex(o => o.Status);
             entity.HasIndex(o => o.CreatedAt);
             entity.HasIndex(o => o.DueDate);

@@ -61,6 +61,13 @@ public class Order
 
     public DateTime? CancelledAt { get; set; }
 
+    /// <summary>Numéro de facture normalisée (ex. F-2026-000042), attribué à la première émission, jamais réutilisé.</summary>
+    [MaxLength(30)]
+    public string? InvoiceNumber { get; set; }
+
+    /// <summary>Date d'émission de la facture normalisée.</summary>
+    public DateTime? InvoicedAt { get; set; }
+
     [MaxLength(500)]
     public string? CancelReason { get; set; }
 
