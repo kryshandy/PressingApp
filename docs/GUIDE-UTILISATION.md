@@ -363,6 +363,9 @@ Un manager ou un administrateur peut ajuster manuellement les points depuis la f
 
 Les rappels partent **toutes les 15 minutes, entre 8 h et 20 h**, uniquement pour les clients ayant choisi un canal (WhatsApp ou e-mail). Le choix du canal vaut consentement daté.
 
+Si un **SMS de secours** est configuré (section 10.4), un rappel WhatsApp qui échoue, ou destiné à un client sans numéro
+WhatsApp, part par SMS au téléphone du client. Le journal des rappels l'indique avec le canal « SMS (secours) ».
+
 Types de rappels :
 
 - commande prête ;
@@ -520,7 +523,7 @@ Le logiciel affiche d'abord une **simulation** (clients à créer, doublons igno
 sélecteur de couleur et un aperçu. Le logo et les couleurs s'appliquent aussitôt au Desktop, et sous deux minutes au
 site client ; les reçus PDF et les tickets portent le nom et le logo de votre pressing.
 
-### 10.4 Intégrations : paiements, e-mails, WhatsApp
+### 10.4 Intégrations : paiements, e-mails, WhatsApp, SMS
 
 **Paramètres → Intégrations** (administrateur) regroupe les comptes du pressing :
 
@@ -528,11 +531,13 @@ site client ; les reçus PDF et les tickets portent le nom et le logo de votre p
   clé et secret SasPay, lien de paiement fixe, adresse publique de l'API ;
 - **E-mails** : serveur SMTP, port, adresse d'envoi, mot de passe d'application, rappels automatiques ;
 - **WhatsApp** : fournisseur (greenapi, meta, simulated), indicatif par défaut, identifiants GREEN-API ou Meta ;
+- **SMS** : SMS de secours (none, simulated, http), adresse et clé de la passerelle de votre agrégateur, nom d'expéditeur
+  (11 lettres ou chiffres) ;
 - **Serveur** : tunnel ngrok et son jeton.
 
 Les champs marqués 🔒 sont des secrets : ils ne sont jamais réaffichés ; laissez-les vides pour les conserver.
 Cliquez sur **Enregistrer les intégrations**, puis **Redémarrer le serveur** (sur le poste serveur) pour les appliquer.
-**WhatsApp de test** et **E-mail de test** vérifient la configuration en cours.
+**WhatsApp de test**, **SMS de test** et **E-mail de test** vérifient la configuration en cours.
 
 ### 10.5 Commandes vocales
 

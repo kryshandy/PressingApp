@@ -374,6 +374,7 @@ Réglages des agrégateurs de paiement, des e-mails, de WhatsApp et du tunnel, �
 | GET | `/api/admin/integrations` | AdminOnly | | `IntegrationsDto` : `envFile`, `restartRequired`, `settings[]` (`key`, `group`, `label`, `help`, `secret`, `options`, `multiple`, `value` — **null pour un secret** —, `isSet`) |
 | PUT | `/api/admin/integrations` | AdminOnly | `{ values: { CLE: valeur }, clear: [CLE…] }` (secret vide = inchangé) | `IntegrationsDto` · 400 (réglage inconnu, valeur hors liste, port, adresse, retour à la ligne) |
 | POST | `/api/admin/integrations/test-whatsapp` | AdminOnly | `{ to }` | `{ success, simulated, provider, error }` (transport en cours) |
+| POST | `/api/admin/integrations/test-sms` | AdminOnly | `{ to }` | `{ success, simulated, provider, error }` ; 400 si `SMS_PROVIDER=none` |
 
 L'audit enregistre les **noms** des réglages modifiés, jamais leurs valeurs.
 
