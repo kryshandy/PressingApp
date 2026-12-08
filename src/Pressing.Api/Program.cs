@@ -98,6 +98,7 @@ builder.Services.AddScoped<StockService>();
 builder.Services.AddScoped<ProductivityService>();
 builder.Services.AddScoped<InvoiceService>();
 builder.Services.AddScoped<SetupService>();
+builder.Services.AddScoped<UnclaimedService>();
 builder.Services.AddScoped<ClientImportService>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddReminders(builder.Configuration);
@@ -284,6 +285,7 @@ app.MapDeliveryEndpoints();
 app.MapStockEndpoints();
 app.MapProductivityEndpoints();
 app.MapSetupEndpoints();
+app.MapUnclaimedEndpoints();
 app.MapIntegrationEndpoints();
 app.MapBrandingEndpoints();
 
