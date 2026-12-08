@@ -329,7 +329,7 @@ public class OrderService
             .Where(i =>
                 i.DueDate.HasValue &&
                 i.DueDate.Value < now &&
-                i.PickedUpQuantity < i.Quantity &&
+                i.PickedUpQuantity + i.DisposedQuantity < i.Quantity &&
                 i.Status != ItemStatus.Cancelled &&
                 i.Order.Status != OrderStatus.Cancelled)
             .OrderBy(i => i.DueDate)
@@ -350,7 +350,7 @@ public class OrderService
             Math.Max(0, (DateTime.Today - i.DueDate.Value.Date).Days),
             i.Quantity,
             i.PickedUpQuantity,
-            i.Quantity - i.PickedUpQuantity
+            i.RemainingQuantity
         )).ToList();
     }
     public async Task<OrderDto> UpdateItemStatusAsync(
@@ -787,7 +787,7 @@ public class OrderService
     private static bool IsStatusLocked(OrderItem item) =>
         item.Status is ItemStatus.PickedUp or ItemStatus.Cancelled || item.PickedUpQuantity > 0;
 
-    private static void RecomputeStatus(Order order)
+    internal static void RecomputeStatus(Order order)
     {
         if (order.Status == OrderStatus.Cancelled)
         {
