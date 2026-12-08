@@ -314,6 +314,9 @@ automatiques voulus (confirmation, commande prête, reçu).
 - **Quels rappels** (toutes les 15 min, entre 8 h et 20 h) : commande prête (WhatsApp), commande non retirée à J+3,
   J+7 puis J+14 (un seul palier à la fois), solde restant quand la commande attend son retrait, veille de l'échéance.
   Chaque rappel ne part qu'une fois par commande.
+- **SMS de secours** (`SMS_PROVIDER=http`, `SMS_API_URL`, `SMS_API_KEY`, `SMS_SENDER`) : un rappel WhatsApp en échec,
+  ou un client sans numéro WhatsApp, reçoit le même texte par SMS. La passerelle reçoit un POST JSON
+  `{ to, from, text }` (clé en Bearer), format accepté par la plupart des agrégateurs ; `simulated` pour essayer.
 - **E-mail** : utilise la configuration de la section 6.3 ; chaque e-mail contient un lien vers la page
   `/desabonnement` du site (`PRESSING_WEB_URL` doit donc être l'adresse publique du site).
 - **Choix du client** : depuis son profil du site (**Mon compte → Mon profil**, canal « Aucun rappel / WhatsApp / E-mail »
