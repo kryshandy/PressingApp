@@ -138,6 +138,7 @@ prix des services sont des prix **au kilo**. En mise à jour, `pricingUnit` / `m
 | POST | `/api/orders/{id}/pickup` | StaffOnly | `PickupRequest` (retrait total ou partiel + encaissement) | `OrderDto` |
 | POST | `/api/orders/{id}/cancel` | ManagerOrAdmin | `CancelOrderRequest` | `OrderDto` |
 | GET | `/api/orders/{id}/receipt` | StaffOnly | | `application/pdf` |
+| GET | `/api/orders/{id}/invoice` | StaffOnly | | `application/pdf` : facture normalisée ; numéro `préfixe-AAAA-NNNNNN` attribué au premier appel, 400 si la commande est annulée |
 | POST | `/api/orders/{id}/receipt/email` | StaffOnly | | `MessageResponse` |
 | GET | `/api/payments` | StaffOnly | `?from&to&method&search&page=1&pageSize=50` | `PagedResult<PaymentDto>` (caisse) |
 

@@ -448,7 +448,18 @@ d'alerte). Ensuite, tout le personnel enregistre :
 Un article au seuil passe **À racheter** et une notification « Stock bas » prévient le personnel. La colonne
 **Reste env.** estime les jours de stock au rythme des 30 derniers jours.
 
-### 8 bis.6 Équipe et objectifs (managers)
+### 8 bis.6 Factures normalisées
+
+Sur le détail d'une commande, le bouton **Facture** produit une facture A4 conforme : raison sociale, NIU et RCCM du
+pressing, client (ou compte entreprise) destinataire, lignes d'articles, total **TTC** ventilé en **HT** et **TVA**,
+règlements, reste à payer et mentions légales. Le numéro (ex. **F-2026-000042**) est attribué à la première émission,
+continu dans l'année et jamais réutilisé ; rééditer la facture redonne le même numéro. Une commande annulée n'est pas
+facturable.
+
+Réglages : **Paramètres → Boutique → Facturation**. Taux de TVA à 0 = prestataire non assujetti (la facture le
+mentionne) ; les tarifs saisis restent des prix TTC.
+
+### 8 bis.7 Équipe et objectifs (managers)
 
 **Administration → Équipe et objectifs** montre, pour le mois choisi, l'activité de chaque employé : dépôts
 enregistrés, articles déposés, chiffre d'affaires de ses commandes, encaissements saisis (remboursements déduits),
@@ -509,7 +520,7 @@ Les paramètres sont organisés en onglets :
 
 | Onglet | Contenu |
 | --- | --- |
-| **Boutique** | nom commercial, raison sociale, adresse, ville, téléphone, WhatsApp, e-mail, devise, slogan, horaires, pied de page des reçus |
+| **Boutique** | nom commercial, raison sociale, adresse, ville, téléphone, WhatsApp, e-mail, devise, slogan, horaires, pied de page des reçus, **facturation** (TVA, NIU, RCCM, préfixe des numéros, mentions légales) |
 | **Commandes** | délai par défaut, délai express, remise maximum, retrait avec solde, capacité journalière de l'atelier |
 | **Fidélité** | activation, montant pour 1 point, valeur d'un point |
 | **E-mails** | notifications, confirmation de dépôt, commande prête, reçu, e-mail de test, journal des envois et renvoi |
