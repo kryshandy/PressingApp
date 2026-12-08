@@ -300,6 +300,23 @@ Règles :
 - Collecte : pas de commande ni d'encaissement ; le dépôt se crée ensuite au comptoir. Frais de zone indicatifs (ceux de la commande font foi).
 - Site client : 3 demandes ouvertes au plus ; annulation possible tant que la mission est « à confirmer » ou « planifiée ».
 
+## Stock de consommables
+
+| Méthode | Route | Politique | Corps / query | Réponse |
+| --- | --- | --- | --- | --- |
+| GET | `/api/stock/categories` | StaffOnly | | `string[]` |
+| GET | `/api/stock` | StaffOnly | `?includeInactive=false` | `StockItemDto[]` (`isLow`, `value`, `daysLeft`) |
+| GET | `/api/stock/summary` | StaffOnly | | `StockSummaryDto` |
+| GET | `/api/stock/movements` | StaffOnly | `?itemId&from&to` (30 derniers jours) | `StockMovementDto[]` (500 au plus) |
+| POST | `/api/stock` | ManagerOrAdmin + licence opérationnelle | `SaveStockItemRequest` | `201 StockItemDto` |
+| PUT | `/api/stock/{id}` | ManagerOrAdmin | `SaveStockItemRequest` | `StockItemDto` |
+| POST | `/api/stock/{id}/movements` | StaffOnly | `StockMovementRequest` | `StockItemDto` |
+
+Règles : achat (+), consommation et perte (−), inventaire (`quantity` = stock compté). Une sortie ne rend jamais le stock
+négatif (400). Un achat avec `createExpense = true` crée la dépense « Produits et consommables » (quantité × coût) dans la
+même transaction, sortie de caisse comprise si `expenseFromTill` (refusée sur une caisse validée). Passage sous le seuil
+d'alerte → notification « Stock bas » au personnel.
+
 ## Import de clients (CSV / Excel)
 
 | Méthode | Route | Politique | Corps | Réponse |
