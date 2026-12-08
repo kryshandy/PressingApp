@@ -193,6 +193,28 @@ public record SasPayLinkViewModel(string TicketNumber, decimal Amount, string Li
 public record LoyaltyViewModel(ClientDto Client, IReadOnlyList<LoyaltyTransactionDto> Transactions);
 
 /// <summary>Page /avis (lien de l'enquête de satisfaction).</summary>
+public class CollecteForm
+{
+    [Required(ErrorMessage = "L'adresse est obligatoire.")]
+    [StringLength(300, ErrorMessage = "L'adresse est trop longue.")]
+    public string Address { get; set; } = "";
+
+    [StringLength(200, ErrorMessage = "Le point de repère est trop long.")]
+    public string? Landmark { get; set; }
+
+    [StringLength(30, ErrorMessage = "Le numéro de téléphone est trop long.")]
+    public string? Phone { get; set; }
+
+    public DateTime Date { get; set; } = DateTime.Today.AddDays(1);
+
+    public Pressing.Core.DeliverySlot Slot { get; set; } = Pressing.Core.DeliverySlot.Morning;
+
+    public int? ZoneId { get; set; }
+
+    [StringLength(500, ErrorMessage = "La note est trop longue.")]
+    public string? Notes { get; set; }
+}
+
 public class AvisViewModel
 {
     public string Token { get; set; } = "";

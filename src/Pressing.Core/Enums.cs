@@ -85,6 +85,36 @@ public enum DeliveryType
     HomeDelivery = 1
 }
 
+public enum DeliveryKind
+{
+    Collection = 0,
+    Delivery = 1
+}
+
+/// <summary>Demandée (site, à confirmer) → Planifiée → En route → Terminée ; ou Échec / Annulée.</summary>
+public enum DeliveryStatus
+{
+    Requested = 0,
+    Scheduled = 1,
+    OnTheWay = 2,
+    Done = 3,
+    Failed = 4,
+    Cancelled = 5
+}
+
+public enum DeliverySlot
+{
+    Morning = 0,
+    Afternoon = 1,
+    Evening = 2
+}
+
+public enum DeliverySource
+{
+    Staff = 0,
+    Web = 1
+}
+
 public enum EmailStatus
 {
     Pending = 0,
@@ -197,6 +227,32 @@ public static class EnumLabels
     {
         DeliveryType.StorePickup => "Retrait en boutique",
         DeliveryType.HomeDelivery => "Livraison à domicile",
+        _ => value.ToString()
+    };
+
+    public static string Label(this DeliveryKind value) => value switch
+    {
+        DeliveryKind.Collection => "Collecte",
+        DeliveryKind.Delivery => "Livraison",
+        _ => value.ToString()
+    };
+
+    public static string Label(this DeliveryStatus value) => value switch
+    {
+        DeliveryStatus.Requested => "À confirmer",
+        DeliveryStatus.Scheduled => "Planifiée",
+        DeliveryStatus.OnTheWay => "En route",
+        DeliveryStatus.Done => "Terminée",
+        DeliveryStatus.Failed => "Échec",
+        DeliveryStatus.Cancelled => "Annulée",
+        _ => value.ToString()
+    };
+
+    public static string Label(this DeliverySlot value) => value switch
+    {
+        DeliverySlot.Morning => "Matin (8 h – 12 h)",
+        DeliverySlot.Afternoon => "Après-midi (12 h – 16 h)",
+        DeliverySlot.Evening => "Soir (16 h – 20 h)",
         _ => value.ToString()
     };
 

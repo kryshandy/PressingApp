@@ -41,6 +41,7 @@ public static class NavRegistry
     public const string Expenses = "expenses";
     public const string CorporateAccounts = "corporate-accounts";
     public const string PrepaidPackages = "prepaid-packages";
+    public const string Deliveries = "deliveries";
 
     public static readonly Func<UserRole, bool> Everyone = _ => true;
     public static readonly Func<UserRole, bool> ManagerOrAdmin = r => r is UserRole.Admin or UserRole.Manager;
@@ -56,6 +57,7 @@ public static class NavRegistry
         new(Orders, "Commandes", Icons.Orders, "Quotidien", h => new OrdersView(h), Everyone),
         new(Clients, "Clients", Icons.Clients, "Quotidien", h => new ClientsView(h), Everyone),
         new(Pickups, "Retraits", Icons.Pickup, "Quotidien", h => new PickupView(h), Everyone),
+        new(Deliveries, "Collectes et livraisons", Icons.Inbox, "Quotidien", h => new DeliveriesView(h), Everyone),
         new(UnclaimedItems, "Vêtements non récupérés", Icons.Workshop, "Atelier", h => new UnclaimedItemsView(h), Everyone),
         new(Cash, "Caisse", Icons.Cash, "Finances", h => new CashView(h), Everyone),
         new(Unpaid, "Impayés", Icons.Unpaid, "Finances", h => new OutstandingView(h), Everyone),

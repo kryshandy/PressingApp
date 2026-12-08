@@ -66,6 +66,10 @@ Les trois partagent **la même base SQLite** à travers l'API : un dépôt enreg
 - **Forfaits prépayés** (Administration → Forfaits prépayés) : carnets « N articles d'une catégorie et d'un service »
   avec validité ; vendus depuis le porte-monnaie du client et **déduits automatiquement au dépôt** (l'express reste
   dû), restitués si la commande est annulée. Le client voit son solde et ses forfaits dans son espace web.
+- **Collecte et livraison** (Quotidien → Collectes et livraisons) : zones et frais, livreurs, créneaux matin /
+  après-midi / soir avec capacité, demandes du site client (Mon compte → Collecte à domicile) à confirmer,
+  planification (livreur, ordre de passage), feuille de tournée PDF avec sommes à encaisser et signatures, preuve
+  de remise ; une livraison terminée enregistre le retrait et l'encaissement (bouton « Livrer » sur une commande).
 
 ### Au comptoir (Desktop)
 - **Connexion du personnel** avec 3 rôles : *Administrateur*, *Manager*, *Caissier* — le menu s'adapte au rôle.

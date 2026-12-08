@@ -351,6 +351,57 @@ public sealed class AccountController : Controller
         return View(new ChangePasswordForm());
     }
 
+    // ---------------------------------------------------------------- Collecte et livraison
+
+    [HttpGet("collecte")]
+    public async Task<IActionResult> Collecte(CancellationToken ct)
+    {
+        var client = await Api.GetProfileAsync(ct) ?? throw EmptyResponse();
+        ViewBag.Options = await Api.GetPortalDeliveryOptionsAsync(ct);
+        ViewBag.Missions = await Api.GetPortalDeliveriesAsync(ct) ?? [];
+        return View(RetryForm.Restore(TempData, new CollecteForm { Address = client.Address ?? "", Phone = client.Phone }));
+    }
+
+    [HttpPost("collecte")]
+    public async Task<IActionResult> Collecte(CollecteForm form, CancellationToken ct)
+    {
+        if (ModelState.IsValid)
+        {
+            try
+            {
+                var m = await Api.RequestPortalDeliveryAsync(new PortalDeliveryRequest(
+                    Pressing.Core.DeliveryKind.Collection, null, form.Address.Trim(), Blank(form.Landmark), Blank(form.Phone),
+                    form.Date, form.Slot, form.ZoneId is > 0 ? form.ZoneId : null, Blank(form.Notes)), ct) ?? throw EmptyResponse();
+                TempData["Success"] = $"Demande envoyée pour le {m.ScheduledDate:dd/MM/yyyy} ({m.SlotLabel}). Le pressing vous confirmera le passage.";
+                return RedirectToAction(nameof(Collecte));
+            }
+            catch (ApiException ex) when (IsFormError(ex))
+            {
+                ModelState.AddModelError("", ex.Message);
+            }
+        }
+
+        ViewBag.Options = await Api.GetPortalDeliveryOptionsAsync(ct);
+        ViewBag.Missions = await Api.GetPortalDeliveriesAsync(ct) ?? [];
+        return View(form);
+    }
+
+    [HttpPost("collecte/{id:int}/annuler")]
+    public async Task<IActionResult> CancelCollecte(int id, CancellationToken ct)
+    {
+        try
+        {
+            await Api.CancelPortalDeliveryAsync(id, ct);
+            TempData["Success"] = "Votre demande a été annulée.";
+        }
+        catch (ApiException ex) when (IsFormError(ex))
+        {
+            TempData["Error"] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Collecte));
+    }
+
     [HttpGet("fidelite")]
     public async Task<IActionResult> Loyalty(CancellationToken ct)
     {

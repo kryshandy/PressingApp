@@ -41,6 +41,9 @@ public DbSet<ComplaintHistory> ComplaintHistories => Set<ComplaintHistory>();
     public DbSet<PrepaidPackage> PrepaidPackages => Set<PrepaidPackage>();
     public DbSet<ClientPackage> ClientPackages => Set<ClientPackage>();
     public DbSet<PackageUsage> PackageUsages => Set<PackageUsage>();
+    public DbSet<DeliveryZone> DeliveryZones => Set<DeliveryZone>();
+    public DbSet<Courier> Couriers => Set<Courier>();
+    public DbSet<DeliveryMission> DeliveryMissions => Set<DeliveryMission>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -396,6 +399,34 @@ modelBuilder.Entity<Feedback>(entity =>
                 .WithMany()
                 .HasForeignKey(u => u.ClientPackageId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<DeliveryZone>(entity =>
+        {
+            entity.Property(z => z.Name).HasMaxLength(80).IsRequired();
+            entity.HasIndex(z => z.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<Courier>(entity =>
+        {
+            entity.Property(c => c.Name).HasMaxLength(120).IsRequired();
+        });
+
+        modelBuilder.Entity<DeliveryMission>(entity =>
+        {
+            entity.Property(m => m.Kind).HasConversion<string>().HasMaxLength(20);
+            entity.Property(m => m.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Property(m => m.Source).HasConversion<string>().HasMaxLength(20);
+            entity.Property(m => m.Slot).HasConversion<string>().HasMaxLength(20);
+            entity.Property(m => m.Address).HasMaxLength(300).IsRequired();
+            entity.HasIndex(m => new { m.ScheduledDate, m.Slot });
+            entity.HasIndex(m => new { m.Status, m.ScheduledDate });
+            entity.HasIndex(m => m.ClientId);
+            entity.HasIndex(m => m.OrderId);
+            entity.HasOne<Client>().WithMany().HasForeignKey(m => m.ClientId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Order>().WithMany().HasForeignKey(m => m.OrderId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<DeliveryZone>().WithMany().HasForeignKey(m => m.ZoneId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne<Courier>().WithMany().HasForeignKey(m => m.CourierId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<AppSetting>(entity =>

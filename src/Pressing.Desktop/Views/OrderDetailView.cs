@@ -69,6 +69,7 @@ public sealed class OrderDetailView : BaseView
 
     private readonly FlatButton _pay = new() { Text = "Encaisser", Kind = ButtonKind.Primary, IconGlyph = Icons.Money };
     private readonly FlatButton _pickup = new() { Text = "Retrait", Kind = ButtonKind.Secondary, IconGlyph = Icons.Pickup };
+    private readonly FlatButton _deliver = new() { Text = "Livrer", Kind = ButtonKind.Secondary, IconGlyph = Icons.Inbox };
     private readonly FlatButton _receipt = new() { Text = "Reçu PDF", Kind = ButtonKind.Secondary, IconGlyph = Icons.Pdf };
     private readonly FlatButton _labels = new() { Text = "Étiquettes", Kind = ButtonKind.Secondary, IconGlyph = Icons.Print };
     private readonly FlatButton _thermal = new() { Text = "Ticket 80 mm", Kind = ButtonKind.Secondary, IconGlyph = Icons.Print };
@@ -118,6 +119,7 @@ public sealed class OrderDetailView : BaseView
             actions.Insert(1, _refund);
         }
 
+        actions.Add(_deliver);
         actions.Add(_pickup);
         actions.Add(_pay);
         foreach (FlatButton b in actions)
@@ -234,6 +236,8 @@ public sealed class OrderDetailView : BaseView
         _pay.Click += async (_, _) => await PayAsync();
         _pickup.Click += async (_, _) => await PickupAsync();
         _receipt.Click += async (_, _) => await RunAsync(OpenReceiptAsync, "Reçu PDF");
+        // Livraison à domicile : planifiée dans l'écran Collectes et livraisons (créneau, livreur, preuve de remise).
+        _deliver.Click += (_, _) => { if (_order is not null) Host.Navigate(NavRegistry.Deliveries, _order); };
         _thermal.Click += async (_, _) => await PrintThermalAsync();
         _labels.Click += async (_, _) => await RunAsync(OpenLabelsAsync, "Étiquettes");
         _email.Click += async (_, _) => await EmailAsync();
@@ -497,6 +501,7 @@ public sealed class OrderDetailView : BaseView
         _qrLink.Visible = !string.IsNullOrWhiteSpace(_onlineConfig?.PaymentLinkUrl);
         _qrLink.Enabled = online;
         _pickup.Enabled = o is not null && !cancelled && o.Items.Any(i => i.Status == ItemStatus.Ready && i.RemainingQuantity > 0);
+        _deliver.Enabled = o is not null && !cancelled && o.Status != OrderStatus.Completed;
         _receipt.Enabled = o is not null;
         _thermal.Enabled = o is not null;
         _labels.Enabled = o is not null && o.Status != OrderStatus.Cancelled;
