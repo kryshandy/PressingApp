@@ -40,6 +40,9 @@ public static class SettingsKeys
     /// <summary>Mentions légales en pied de facture (régime fiscal, conditions de paiement, pénalités de retard…).</summary>
     public const string InvoiceLegalMentions = "Invoice.LegalMentions";
 
+    /// <summary>Assistant de première installation terminé (true) ; il n'est plus proposé à l'administrateur.</summary>
+    public const string SetupCompleted = "Setup.Completed";
+
     public const string LoyaltyPointsPerAmount = "Loyalty.PointsPerAmount";
     public const string LoyaltyPointValue = "Loyalty.PointValue";
     public const string LoyaltyEnabled = "Loyalty.Enabled";
@@ -90,6 +93,7 @@ public static class SettingsKeys
         [InvoiceTradeRegister] = string.Empty,
         [InvoicePrefix] = "F",
         [InvoiceLegalMentions] = "Prix TTC. Facture payable à réception.",
+        [SetupCompleted] = "false",
         [LoyaltyPointsPerAmount] = "1000",
         [LoyaltyPointValue] = "10",
         [LoyaltyEnabled] = "true",
