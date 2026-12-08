@@ -48,6 +48,29 @@ public static class ReminderServiceCollectionExtensions
             services.AddSingleton<IWhatsAppTransport, SimulatedWhatsAppTransport>();
         }
 
+        // SMS de secours (SMS_PROVIDER = none | simulated | http) : utilisé quand WhatsApp manque ou échoue.
+        var smsOptions = new SmsOptions
+        {
+            Provider = EnvOr("SMS_PROVIDER", "none"),
+            ApiUrl = EnvOr("SMS_API_URL", string.Empty),
+            ApiKey = EnvOr("SMS_API_KEY", string.Empty),
+            Sender = EnvOr("SMS_SENDER", "PRESSING"),
+            DefaultCountryCode = EnvOr("WHATSAPP_DEFAULT_COUNTRY_CODE", whatsAppOptions.DefaultCountryCode)
+        };
+        services.AddSingleton(smsOptions);
+        if (smsOptions.Provider.Equals("http", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddHttpClient<ISmsTransport, HttpSmsTransport>(c => c.Timeout = TimeSpan.FromSeconds(20));
+        }
+        else if (smsOptions.Provider.Equals("simulated", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<ISmsTransport, SimulatedSmsTransport>();
+        }
+        else
+        {
+            services.AddSingleton<ISmsTransport, DisabledSmsTransport>();
+        }
+
         services.AddScoped<ReminderService>();
         services.AddScoped<FeedbackService>();
 
