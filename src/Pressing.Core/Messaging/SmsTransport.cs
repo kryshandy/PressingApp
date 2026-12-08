@@ -42,7 +42,7 @@ public interface ISmsTransport
         string digits = new(phone.Where(char.IsDigit).ToArray());
         if (phone.TrimStart().StartsWith("00", StringComparison.Ordinal) || digits.StartsWith("00", StringComparison.Ordinal)) digits = digits.TrimStart('0');
         else if (!phone.TrimStart().StartsWith('+') && digits.Length is >= 8 and <= 10 && !string.IsNullOrEmpty(defaultCountryCode))
-            digits = defaultCountryCode + digits.TrimStart('0');
+            digits = defaultCountryCode + digits;   // le 0 initial fait partie des numéros ivoiriens à 10 chiffres
         return digits.Length is >= 10 and <= 15 ? digits : null;
     }
 
