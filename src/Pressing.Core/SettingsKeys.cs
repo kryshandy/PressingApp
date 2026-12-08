@@ -84,6 +84,8 @@ public static class SettingsKeys
         [TicketPrinterOpenDrawer] = "false",
         [RequireManagerTwoFactor] = "true",
         [WorkshopDailyCapacity] = "60",
+        [DeliverySlotCapacity] = "10",
+        [DeliveryBookingDays] = "30",
         [BrandPrimaryColor] = Branding.BrandPalette.DefaultPrimary,
         [BrandSecondaryColor] = Branding.BrandPalette.DefaultSecondary
     };

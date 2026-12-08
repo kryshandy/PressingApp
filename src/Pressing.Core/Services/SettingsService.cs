@@ -256,6 +256,18 @@ public class SettingsService
             throw new InvalidOperationException("La capacité journalière de l'atelier doit être un nombre entier d'articles entre 1 et 10 000.");
         }
 
+        if (key == SettingsKeys.DeliverySlotCapacity
+            && (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int slotCapacity) || slotCapacity > 500))
+        {
+            throw new InvalidOperationException("La capacité d'un créneau de livraison doit être un nombre entier entre 0 (sans limite) et 500.");
+        }
+
+        if (key == SettingsKeys.DeliveryBookingDays
+            && (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int bookingDays) || bookingDays is < 1 or > 90))
+        {
+            throw new InvalidOperationException("Le délai de réservation des collectes et livraisons doit être compris entre 1 et 90 jours.");
+        }
+
         if (key is SettingsKeys.DefaultProcessingDays or SettingsKeys.ExpressProcessingDays
             or SettingsKeys.MaxDiscountPercent or SettingsKeys.LoyaltyPointsPerAmount)
         {
