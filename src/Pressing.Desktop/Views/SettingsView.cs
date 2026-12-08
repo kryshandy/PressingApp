@@ -599,10 +599,17 @@ public sealed partial class SettingsView : BaseView
         capacity.AddField("Capacité journalière de l'atelier", Stepper(SettingsKeys.WorkshopDailyCapacity, "Capacité journalière", 1, 10000), 1,
             "Au-delà, le jour est signalé en surcharge.");
 
+        FormGrid delivery = new(2);
+        delivery.AddField("Missions par créneau", Stepper(SettingsKeys.DeliverySlotCapacity, "Missions par créneau", 0, 500), 1,
+            "Collectes et livraisons acceptées par créneau (matin, après-midi, soir) et par jour · 0 = sans limite.");
+        delivery.AddField("Réservation jusqu'à", Stepper(SettingsKeys.DeliveryBookingDays, "Délai de réservation", 1, 90), 1,
+            "Nombre de jours à l'avance pour réserver un créneau, au comptoir comme sur le site client.");
+
         return ScrollPage(
             Card("Délais et remises", "Valeurs proposées lors d'un nouveau dépôt.", delays),
             Card("Retrait des articles", "Règle appliquée lors de la remise des vêtements.", pickup),
-            Card("Charge de l'atelier", "Utilisée par la charge prévisionnelle et la date de retrait conseillée · modifiable par les managers.", capacity));
+            Card("Charge de l'atelier", "Utilisée par la charge prévisionnelle et la date de retrait conseillée · modifiable par les managers.", capacity),
+            Card("Collecte et livraison", "Créneaux proposés au comptoir et dans l'espace client.", delivery));
     }
 
     private Control BuildLoyaltyPage()
