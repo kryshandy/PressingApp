@@ -1683,6 +1683,12 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<DateTime?>("LockedUntil")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("MonthlyOrderTarget")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("MonthlySalesTarget")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasMaxLength(4000)
