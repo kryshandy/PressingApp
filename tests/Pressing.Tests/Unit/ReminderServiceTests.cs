@@ -22,6 +22,7 @@ public sealed class ReminderServiceTests : IDisposable
 
     private readonly TestDb _t = new();
     private readonly FakeWhatsApp _whatsApp = new();
+    private FakeSms? _sms;
     private int _ticket;
 
     [Fact]
@@ -178,6 +179,75 @@ public sealed class ReminderServiceTests : IDisposable
         Assert.EndsWith("attend depuis 7 jours.", Assert.Single(_whatsApp.Sent, m => m.ReminderType == "uncollected-j7").Body);
     }
 
+    [Fact]
+    public async Task Whatsapp_en_echec_bascule_sur_le_sms_de_secours()
+    {
+        _whatsApp.Fail = true;
+        _sms = new FakeSms();
+        var client = await ClientAsync(ClientNotificationPreference.WhatsApp);
+        await OrderAsync(client, OrderStatus.Ready, readyDaysAgo: 0);
+
+        Assert.Equal(1, await RunAsync());
+
+        (string to, string text) = Assert.Single(_sms.Sent);
+        Assert.Equal(client.Phone, to);
+        Assert.Contains("est prête", text);
+        ReminderLog log = Assert.Single(_t.Db.ReminderLogs.Where(l => l.ClientId == client.Id));
+        Assert.True(log.Success);
+        Assert.Equal("sms-simulated", log.Channel);
+    }
+
+    [Fact]
+    public async Task Client_sans_numero_whatsapp_recoit_le_sms()
+    {
+        _sms = new FakeSms();
+        var client = await ClientAsync(ClientNotificationPreference.WhatsApp);
+        client.WhatsApp = string.Empty;
+        await _t.Db.SaveChangesAsync();
+        await OrderAsync(client, OrderStatus.Ready, readyDaysAgo: 0);
+
+        Assert.Equal(1, await RunAsync());
+
+        Assert.Empty(_whatsApp.Sent);
+        Assert.Single(_sms.Sent);
+    }
+
+    [Fact]
+    public async Task Sans_sms_configure_l_echec_whatsapp_reste_un_echec()
+    {
+        _whatsApp.Fail = true;
+        var client = await ClientAsync(ClientNotificationPreference.WhatsApp);
+        await OrderAsync(client, OrderStatus.Ready, readyDaysAgo: 0);
+
+        Assert.Equal(0, await RunAsync());
+
+        // Rien n'est journalisé comme envoyé : le rappel sera retenté au prochain passage.
+        Assert.Empty(_t.Db.ReminderLogs.Where(l => l.ClientId == client.Id && l.Success));
+    }
+
+    [Fact]
+    public async Task Whatsapp_reussi_aucun_sms()
+    {
+        _sms = new FakeSms();
+        var client = await ClientAsync(ClientNotificationPreference.WhatsApp);
+        await OrderAsync(client, OrderStatus.Ready, readyDaysAgo: 0);
+
+        Assert.Equal(1, await RunAsync());
+
+        Assert.Single(_whatsApp.Sent);
+        Assert.Empty(_sms.Sent);
+    }
+
+    [Theory]
+    [InlineData("+225 07 00 11 22 33", "237", "2250700112233")]
+    [InlineData("699112233", "237", "237699112233")]
+    [InlineData("07 00 11 22 33", "225", "2250700112233")]
+    [InlineData("00237699112233", "237", "237699112233")]
+    [InlineData("1234", "237", null)]
+    [InlineData("", "237", null)]
+    public void Numero_sms_au_format_international(string phone, string country, string? expected) =>
+        Assert.Equal(expected, ISmsTransport.ToInternational(phone, country));
+
     // ------------------------------------------------------------------ outils
 
     private async Task SetSettingAsync(string key, string value)
@@ -194,7 +264,7 @@ public sealed class ReminderServiceTests : IDisposable
             _t.Db, _whatsApp, _t.Get<EmailService>(),
             new EmailOptions { Provider = "simulated", AppBaseUrl = "https://pressing.example" },
             new TokenService(new TokenOptions { Key = "tests-only-jwt-key-0123456789-abcdefghijklmnopqrstuvwxyz" }),
-            new FixedTime(at ?? Now), NullLogger<ReminderService>.Instance, new AuditService(_t.Db));
+            new FixedTime(at ?? Now), NullLogger<ReminderService>.Instance, new AuditService(_t.Db), _sms);
         return await service.ProcessDueRemindersAsync();
     }
 
@@ -229,11 +299,26 @@ public sealed class ReminderServiceTests : IDisposable
     {
         public List<WhatsAppMessage> Sent { get; } = [];
         public string Provider => "fake";
+        public bool Fail { get; set; }
 
         public Task<WhatsAppSendResult> SendAsync(WhatsAppMessage message, CancellationToken ct = default)
         {
+            if (Fail) return Task.FromResult(new WhatsAppSendResult(false, false, null, "Numéro injoignable"));
             Sent.Add(message);
             return Task.FromResult(new WhatsAppSendResult(true, true, "fake", null));
+        }
+    }
+
+    private sealed class FakeSms : ISmsTransport
+    {
+        public List<(string To, string Text)> Sent { get; } = [];
+        public string Provider => "fake";
+        public bool Enabled => true;
+
+        public Task<SmsSendResult> SendAsync(string to, string text, CancellationToken ct = default)
+        {
+            Sent.Add((to, text));
+            return Task.FromResult(new SmsSendResult(true, true, "fake", null));
         }
     }
 
