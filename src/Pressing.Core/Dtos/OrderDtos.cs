@@ -226,4 +226,8 @@ public record UnclaimedItemDto(
     int DaysOverdue,
     int Quantity,
     int PickedUpQuantity,
-    int RemainingQuantity);
+    int RemainingQuantity,
+    DateTime? NoticeSentAt = null,
+    DateTime? DisposableFrom = null,
+    bool CanDispose = false,
+    string? DisposalBlocker = null);
