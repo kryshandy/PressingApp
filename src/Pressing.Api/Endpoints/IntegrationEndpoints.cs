@@ -18,6 +18,8 @@ public sealed record UpdateIntegrationsRequest(Dictionary<string, string> Values
 
 public sealed record TestWhatsAppRequest(string To);
 
+public sealed record TestSmsRequest(string To);
+
 /// <summary>
 /// Intégrations (administrateur) : agrégateurs de paiement, e-mails, WhatsApp, tunnel. Les valeurs sont écrites dans le
 /// .env du serveur et prennent effet au redémarrage de l'API. Les secrets ne sont jamais renvoyés.
@@ -73,6 +75,15 @@ public static class IntegrationEndpoints
             WhatsAppSendResult result = await whatsApp.SendAsync(
                 new WhatsAppMessage(request.To.Trim(), $"Message de test de {shop} : l'envoi WhatsApp fonctionne."), ct);
             return Results.Ok(new { result.Success, result.Simulated, Provider = whatsApp.Provider, result.Error });
+        });
+
+        group.MapPost("/test-sms", async (TestSmsRequest request, ISmsTransport sms, SettingsService settings, CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.To)) throw new ArgumentException("Indiquez le numéro qui doit recevoir le test.");
+            if (!sms.Enabled) throw new InvalidOperationException("L'envoi de SMS n'est pas configuré (SMS_PROVIDER = none ou passerelle sans adresse).");
+            string shop = await settings.GetAsync(SettingsKeys.ShopName, "Pressing", ct);
+            SmsSendResult result = await sms.SendAsync(request.To.Trim(), $"Message de test de {shop} : l'envoi de SMS fonctionne.", ct);
+            return Results.Ok(new { result.Success, result.Simulated, Provider = sms.Provider, result.Error });
         });
 
         return app;

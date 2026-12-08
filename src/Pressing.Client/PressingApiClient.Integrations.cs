@@ -18,4 +18,8 @@ public sealed partial class PressingApiClient
 
     public Task<WhatsAppTestResult?> TestWhatsAppAsync(string to, CancellationToken ct = default) =>
         PostAsync<WhatsAppTestResult>("api/admin/integrations/test-whatsapp", new { to }, ct);
+
+    /// <summary>Même réponse que le test WhatsApp (succès, simulé, fournisseur, erreur).</summary>
+    public Task<WhatsAppTestResult?> TestSmsAsync(string to, CancellationToken ct = default) =>
+        PostAsync<WhatsAppTestResult>("api/admin/integrations/test-sms", new { to }, ct);
 }
