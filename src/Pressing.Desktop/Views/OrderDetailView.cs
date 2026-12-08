@@ -71,6 +71,7 @@ public sealed class OrderDetailView : BaseView
     private readonly FlatButton _pickup = new() { Text = "Retrait", Kind = ButtonKind.Secondary, IconGlyph = Icons.Pickup };
     private readonly FlatButton _deliver = new() { Text = "Livrer", Kind = ButtonKind.Secondary, IconGlyph = Icons.Inbox };
     private readonly FlatButton _receipt = new() { Text = "Reçu PDF", Kind = ButtonKind.Secondary, IconGlyph = Icons.Pdf };
+    private readonly FlatButton _invoice = new() { Text = "Facture", Kind = ButtonKind.Secondary, IconGlyph = Icons.Pdf };
     private readonly FlatButton _labels = new() { Text = "Étiquettes", Kind = ButtonKind.Secondary, IconGlyph = Icons.Print };
     private readonly FlatButton _thermal = new() { Text = "Ticket 80 mm", Kind = ButtonKind.Secondary, IconGlyph = Icons.Print };
     private readonly FlatButton _email = new() { Text = "Envoyer par e-mail", Kind = ButtonKind.Secondary, IconGlyph = Icons.Mail };
@@ -112,7 +113,7 @@ public sealed class OrderDetailView : BaseView
         _header.SetLeading(back);
         _header.AddTitleAdornment(_statusPill);
         _header.AddTitleAdornment(_expressPill);
-        List<FlatButton> actions = new() { _email, _labels, _thermal, _receipt, _qrLink, _qrPay };
+        List<FlatButton> actions = new() { _email, _labels, _thermal, _receipt, _invoice, _qrLink, _qrPay };
         if (Session.IsManagerOrAdmin)
         {
             actions.Insert(0, _cancel);
@@ -236,6 +237,7 @@ public sealed class OrderDetailView : BaseView
         _pay.Click += async (_, _) => await PayAsync();
         _pickup.Click += async (_, _) => await PickupAsync();
         _receipt.Click += async (_, _) => await RunAsync(OpenReceiptAsync, "Reçu PDF");
+        _invoice.Click += async (_, _) => await RunAsync(OpenInvoiceAsync, "Facture");
         // Livraison à domicile : planifiée dans l'écran Collectes et livraisons (créneau, livreur, preuve de remise).
         _deliver.Click += (_, _) => { if (_order is not null) Host.Navigate(NavRegistry.Deliveries, _order); };
         _thermal.Click += async (_, _) => await PrintThermalAsync();
@@ -503,6 +505,7 @@ public sealed class OrderDetailView : BaseView
         _pickup.Enabled = o is not null && !cancelled && o.Items.Any(i => i.Status == ItemStatus.Ready && i.RemainingQuantity > 0);
         _deliver.Enabled = o is not null && !cancelled && o.Status != OrderStatus.Completed;
         _receipt.Enabled = o is not null;
+        _invoice.Enabled = o is not null && o.Status != OrderStatus.Cancelled;
         _thermal.Enabled = o is not null;
         _labels.Enabled = o is not null && o.Status != OrderStatus.Cancelled;
         _email.Enabled = o is not null && !string.IsNullOrWhiteSpace(o.ClientEmail);
@@ -637,6 +640,14 @@ public sealed class OrderDetailView : BaseView
         if (_order is not null)
         {
             await ReceiptService.OpenAsync(Api, _order.Id, _order.TicketNumber);
+        }
+    }
+
+    private async Task OpenInvoiceAsync()
+    {
+        if (_order is not null)
+        {
+            await ReceiptService.OpenInvoiceAsync(Api, _order.Id, _order.TicketNumber);
         }
     }
 
