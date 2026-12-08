@@ -115,6 +115,15 @@ public enum DeliverySource
     Web = 1
 }
 
+/// <summary>Nature d'un mouvement de stock.</summary>
+public enum StockMovementType
+{
+    Purchase = 0,
+    Usage = 1,
+    Adjustment = 2,
+    Loss = 3
+}
+
 public enum EmailStatus
 {
     Pending = 0,
@@ -253,6 +262,15 @@ public static class EnumLabels
         DeliverySlot.Morning => "Matin (8 h – 12 h)",
         DeliverySlot.Afternoon => "Après-midi (12 h – 16 h)",
         DeliverySlot.Evening => "Soir (16 h – 20 h)",
+        _ => value.ToString()
+    };
+
+    public static string Label(this StockMovementType value) => value switch
+    {
+        StockMovementType.Purchase => "Achat",
+        StockMovementType.Usage => "Consommation",
+        StockMovementType.Adjustment => "Inventaire",
+        StockMovementType.Loss => "Perte / casse",
         _ => value.ToString()
     };
 

@@ -44,6 +44,8 @@ public DbSet<ComplaintHistory> ComplaintHistories => Set<ComplaintHistory>();
     public DbSet<DeliveryZone> DeliveryZones => Set<DeliveryZone>();
     public DbSet<Courier> Couriers => Set<Courier>();
     public DbSet<DeliveryMission> DeliveryMissions => Set<DeliveryMission>();
+    public DbSet<StockItem> StockItems => Set<StockItem>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -427,6 +429,22 @@ modelBuilder.Entity<Feedback>(entity =>
             entity.HasOne<Order>().WithMany().HasForeignKey(m => m.OrderId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<DeliveryZone>().WithMany().HasForeignKey(m => m.ZoneId).OnDelete(DeleteBehavior.SetNull);
             entity.HasOne<Courier>().WithMany().HasForeignKey(m => m.CourierId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<StockItem>(entity =>
+        {
+            entity.Property(i => i.Name).HasMaxLength(120).IsRequired();
+            entity.Property(i => i.Category).HasMaxLength(40).IsRequired();
+            entity.Property(i => i.Unit).HasMaxLength(20).IsRequired();
+            entity.HasIndex(i => i.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<StockMovement>(entity =>
+        {
+            entity.Property(m => m.Type).HasConversion<string>().HasMaxLength(20);
+            entity.HasIndex(m => new { m.StockItemId, m.CreatedAt });
+            entity.HasIndex(m => m.CreatedAt);
+            entity.HasOne<StockItem>().WithMany().HasForeignKey(m => m.StockItemId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<AppSetting>(entity =>
