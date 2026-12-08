@@ -34,7 +34,7 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<string>("Value")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.HasKey("Key");
 
@@ -52,32 +52,32 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<string>("Action")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("Actor")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("Details")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("EntityId")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("EntityType")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("IpAddress")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.HasKey("Id");
 
@@ -100,7 +100,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("Comment")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<long>("CountedCash")
                         .HasColumnType("bigint");
@@ -111,7 +111,7 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<string>("CreatedByName")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<int?>("CreatedByStaffId")
                         .HasColumnType("int");
@@ -148,7 +148,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("ValidatedByName")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<int?>("ValidatedByStaffId")
                         .HasColumnType("int");
@@ -182,7 +182,7 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<string>("Icon")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("tinyint(1)");
@@ -248,7 +248,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("Address")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<DateTime?>("ConsentGivenAt")
                         .HasColumnType("datetime(6)");
@@ -260,8 +260,8 @@ namespace Pressing.Core.Data.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("Email")
-                        .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("FirstName")
                         .IsRequired()
@@ -281,7 +281,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("Notes")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("NotificationPreference")
                         .IsRequired()
@@ -289,7 +289,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("PasswordHash")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("Phone")
                         .IsRequired()
@@ -298,8 +298,8 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("PhoneNormalized")
                         .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)");
@@ -336,14 +336,14 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("AttachmentContentType")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<byte[]>("AttachmentData")
                         .HasColumnType("longblob");
 
                     b.Property<string>("AttachmentFileName")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<int>("Attempts")
                         .HasColumnType("int");
@@ -353,7 +353,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("Error")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("HtmlBody")
                         .IsRequired()
@@ -376,12 +376,12 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<string>("Subject")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("Template")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("TextBody")
                         .HasMaxLength(200000)
@@ -390,11 +390,11 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<string>("ToEmail")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("ToName")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.HasKey("Id");
 
@@ -419,7 +419,7 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
@@ -427,7 +427,7 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<string>("CreatedByName")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<int?>("CreatedByStaffId")
                         .HasColumnType("int");
@@ -441,7 +441,7 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<string>("Label")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("Method")
                         .IsRequired()
@@ -450,7 +450,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("Supplier")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.HasKey("Id");
 
@@ -472,7 +472,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("Comment")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
@@ -505,12 +505,12 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("Caption")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("ContentType")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
@@ -523,12 +523,12 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("StoredFileName")
                         .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("TakenByName")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<int?>("TakenByStaffId")
                         .HasColumnType("int");
@@ -562,7 +562,7 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<string>("Note")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<int?>("OrderId")
                         .HasColumnType("int");
@@ -605,26 +605,26 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("FailureReason")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("InvoiceId")
                         .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<DateTime?>("LastCheckedAt")
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("Method")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<int>("OrderId")
                         .HasColumnType("int");
 
                     b.Property<string>("PayUrl")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<int?>("PaymentId")
                         .HasColumnType("int");
@@ -633,7 +633,7 @@ namespace Pressing.Core.Data.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)")
+                        .HasColumnType("longtext")
                         .HasDefaultValue("camerpay");
 
                     b.Property<string>("Status")
@@ -643,8 +643,8 @@ namespace Pressing.Core.Data.Migrations
                         .HasDefaultValue("Pending");
 
                     b.Property<string>("TransactionUuid")
-                        .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)");
@@ -679,7 +679,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("CancelReason")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<DateTime?>("CancelledAt")
                         .HasColumnType("datetime(6)");
@@ -698,7 +698,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("DeliveryAddress")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<long>("DeliveryFee")
                         .HasColumnType("bigint");
@@ -727,14 +727,14 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("Notes")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<long>("PaidAmount")
                         .HasColumnType("bigint");
 
                     b.Property<string>("PromotionCode")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<long>("PromotionDiscount")
                         .HasColumnType("bigint");
@@ -751,8 +751,8 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("TicketNumber")
                         .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<long>("Total")
                         .HasColumnType("bigint");
@@ -791,7 +791,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("Description")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<DateTime?>("DueDate")
                         .HasColumnType("datetime(6)");
@@ -804,7 +804,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("Notes")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<int>("OrderId")
                         .HasColumnType("int");
@@ -857,12 +857,12 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("RequestedIp")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("TokenHash")
                         .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<DateTime?>("UsedAt")
                         .HasColumnType("datetime(6)");
@@ -896,7 +896,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("Note")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<int>("OrderId")
                         .HasColumnType("int");
@@ -906,7 +906,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("Reference")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<int?>("StaffUserId")
                         .HasColumnType("int");
@@ -941,7 +941,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("Note")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<int>("OrderId")
                         .HasColumnType("int");
@@ -1008,7 +1008,7 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("tinyint(1)");
@@ -1054,22 +1054,22 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<string>("Channel")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<int>("ClientId")
                         .HasColumnType("int");
 
                     b.Property<string>("Error")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<int>("OrderId")
                         .HasColumnType("int");
 
                     b.Property<string>("ReminderType")
                         .IsRequired()
-                        .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<DateTime>("SentAt")
                         .HasColumnType("datetime(6)");
@@ -1107,17 +1107,17 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("Link")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("Message")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.HasKey("Id");
 
@@ -1138,8 +1138,8 @@ namespace Pressing.Core.Data.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("Email")
-                        .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<int>("FailedLoginCount")
                         .HasColumnType("int");
@@ -1147,7 +1147,7 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("tinyint(1)");
@@ -1161,11 +1161,11 @@ namespace Pressing.Core.Data.Migrations
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("RecoveryCodeHashes")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("Role")
                         .IsRequired()
@@ -1179,7 +1179,7 @@ namespace Pressing.Core.Data.Migrations
 
                     b.Property<string>("TwoFactorSecret")
                         .HasMaxLength(4000)
-                        .HasColumnType("varchar(4000)");
+                        .HasColumnType("longtext");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)");

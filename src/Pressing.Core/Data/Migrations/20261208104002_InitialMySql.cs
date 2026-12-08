@@ -21,7 +21,7 @@ namespace Pressing.Core.Data.Migrations
                 {
                     Key = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Value = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    Value = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     UpdatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
                 },
@@ -37,17 +37,17 @@ namespace Pressing.Core.Data.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    Actor = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    Actor = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Action = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    Action = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    EntityType = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    EntityType = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    EntityId = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    EntityId = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Details = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Details = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    IpAddress = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    IpAddress = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
                 },
@@ -65,7 +65,7 @@ namespace Pressing.Core.Data.Migrations
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
                     Name = table.Column<string>(type: "varchar(100)", maxLength: 100, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Icon = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    Icon = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     SortOrder = table.Column<int>(type: "int", nullable: false),
                     IsActive = table.Column<bool>(type: "tinyint(1)", nullable: false),
@@ -89,17 +89,17 @@ namespace Pressing.Core.Data.Migrations
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Phone = table.Column<string>(type: "varchar(30)", maxLength: 30, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    PhoneNormalized = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    PhoneNormalized = table.Column<string>(type: "varchar(255)", maxLength: 255, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     WhatsApp = table.Column<string>(type: "varchar(30)", maxLength: 30, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Email = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Email = table.Column<string>(type: "varchar(255)", maxLength: 255, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Address = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Address = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Notes = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Notes = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    PasswordHash = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    PasswordHash = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     WebAccessEnabled = table.Column<bool>(type: "tinyint(1)", nullable: false),
                     IsActive = table.Column<bool>(type: "tinyint(1)", nullable: false),
@@ -123,28 +123,28 @@ namespace Pressing.Core.Data.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    ToEmail = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    ToEmail = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    ToName = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    ToName = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Subject = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    Subject = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     HtmlBody = table.Column<string>(type: "longtext", maxLength: 200000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     TextBody = table.Column<string>(type: "longtext", maxLength: 200000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    AttachmentFileName = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    AttachmentFileName = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    AttachmentContentType = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    AttachmentContentType = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     AttachmentData = table.Column<byte[]>(type: "longblob", nullable: true),
-                    Template = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    Template = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Status = table.Column<string>(type: "varchar(255)", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
                     SentAt = table.Column<DateTime>(type: "datetime(6)", nullable: true),
-                    Error = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Error = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Attempts = table.Column<int>(type: "int", nullable: false),
                     RelatedOrderId = table.Column<int>(type: "int", nullable: true),
@@ -163,18 +163,18 @@ namespace Pressing.Core.Data.Migrations
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
                     Date = table.Column<DateTime>(type: "datetime(6)", nullable: false),
-                    Category = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    Category = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Label = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    Label = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Amount = table.Column<long>(type: "bigint", nullable: false),
                     Method = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     FromTill = table.Column<bool>(type: "tinyint(1)", nullable: false),
-                    Supplier = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Supplier = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     CreatedByStaffId = table.Column<int>(type: "int", nullable: true),
-                    CreatedByName = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    CreatedByName = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
                 },
@@ -192,7 +192,7 @@ namespace Pressing.Core.Data.Migrations
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
                     Code = table.Column<string>(type: "varchar(40)", maxLength: 40, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Description = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    Description = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Type = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
@@ -219,13 +219,13 @@ namespace Pressing.Core.Data.Migrations
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
                     OrderId = table.Column<int>(type: "int", nullable: false),
                     ClientId = table.Column<int>(type: "int", nullable: false),
-                    ReminderType = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    ReminderType = table.Column<string>(type: "varchar(255)", maxLength: 255, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Channel = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    Channel = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     SentAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
                     Success = table.Column<bool>(type: "tinyint(1)", nullable: false),
-                    Error = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Error = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4")
                 },
                 constraints: table =>
@@ -240,13 +240,13 @@ namespace Pressing.Core.Data.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    Title = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    Title = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Message = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    Message = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Kind = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Link = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Link = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     IsRead = table.Column<bool>(type: "tinyint(1)", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
@@ -263,13 +263,13 @@ namespace Pressing.Core.Data.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    FullName = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    FullName = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Username = table.Column<string>(type: "varchar(60)", maxLength: 60, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Email = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Email = table.Column<string>(type: "varchar(255)", maxLength: 255, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    PasswordHash = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    PasswordHash = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Role = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
@@ -280,10 +280,10 @@ namespace Pressing.Core.Data.Migrations
                     FailedLoginCount = table.Column<int>(type: "int", nullable: false),
                     LockedUntil = table.Column<DateTime>(type: "datetime(6)", nullable: true),
                     TwoFactorEnabled = table.Column<bool>(type: "tinyint(1)", nullable: false),
-                    TwoFactorSecret = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    TwoFactorSecret = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     TwoFactorLastStep = table.Column<long>(type: "bigint", nullable: false),
-                    RecoveryCodeHashes = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    RecoveryCodeHashes = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4")
                 },
                 constraints: table =>
@@ -325,12 +325,12 @@ namespace Pressing.Core.Data.Migrations
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
                     ClientId = table.Column<int>(type: "int", nullable: false),
-                    TokenHash = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    TokenHash = table.Column<string>(type: "varchar(255)", maxLength: 255, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
                     ExpiresAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
                     UsedAt = table.Column<DateTime>(type: "datetime(6)", nullable: true),
-                    RequestedIp = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    RequestedIp = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4")
                 },
                 constraints: table =>
@@ -360,17 +360,17 @@ namespace Pressing.Core.Data.Migrations
                     ExpectedOther = table.Column<long>(type: "bigint", nullable: false),
                     CountedCash = table.Column<long>(type: "bigint", nullable: false),
                     Variance = table.Column<long>(type: "bigint", nullable: false),
-                    Comment = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Comment = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Status = table.Column<string>(type: "longtext", nullable: false, defaultValue: "Draft")
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     CreatedByStaffId = table.Column<int>(type: "int", nullable: true),
-                    CreatedByName = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    CreatedByName = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
                     ValidatedByStaffId = table.Column<int>(type: "int", nullable: true),
-                    ValidatedByName = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    ValidatedByName = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     ValidatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: true),
                     CashExpenses = table.Column<long>(type: "bigint", nullable: false)
@@ -399,7 +399,7 @@ namespace Pressing.Core.Data.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    TicketNumber = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    TicketNumber = table.Column<string>(type: "varchar(255)", maxLength: 255, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     ClientId = table.Column<int>(type: "int", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
@@ -408,27 +408,27 @@ namespace Pressing.Core.Data.Migrations
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     DeliveryType = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    DeliveryAddress = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    DeliveryAddress = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     DeliveryFee = table.Column<long>(type: "bigint", nullable: false),
                     Subtotal = table.Column<long>(type: "bigint", nullable: false),
                     ExpressTotal = table.Column<long>(type: "bigint", nullable: false),
                     DiscountAmount = table.Column<long>(type: "bigint", nullable: false),
                     PromotionDiscount = table.Column<long>(type: "bigint", nullable: false),
-                    PromotionCode = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    PromotionCode = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     LoyaltyPointsRedeemed = table.Column<int>(type: "int", nullable: false),
                     LoyaltyDiscount = table.Column<long>(type: "bigint", nullable: false),
                     Total = table.Column<long>(type: "bigint", nullable: false),
                     PaidAmount = table.Column<long>(type: "bigint", nullable: false),
-                    Notes = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Notes = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     IsExpress = table.Column<bool>(type: "tinyint(1)", nullable: false),
                     CreatedByStaffId = table.Column<int>(type: "int", nullable: true),
                     ReadyNotifiedAt = table.Column<DateTime>(type: "datetime(6)", nullable: true),
                     CompletedAt = table.Column<DateTime>(type: "datetime(6)", nullable: true),
                     CancelledAt = table.Column<DateTime>(type: "datetime(6)", nullable: true),
-                    CancelReason = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    CancelReason = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     UpdatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
                 },
@@ -459,7 +459,7 @@ namespace Pressing.Core.Data.Migrations
                     OrderId = table.Column<int>(type: "int", nullable: false),
                     ClientId = table.Column<int>(type: "int", nullable: false),
                     Note = table.Column<int>(type: "int", nullable: false),
-                    Comment = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Comment = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
                 },
@@ -492,7 +492,7 @@ namespace Pressing.Core.Data.Migrations
                     Points = table.Column<int>(type: "int", nullable: false),
                     Type = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Note = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    Note = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
                 },
@@ -524,7 +524,7 @@ namespace Pressing.Core.Data.Migrations
                     CategoryId = table.Column<int>(type: "int", nullable: false),
                     ServiceType = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Description = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Description = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Quantity = table.Column<int>(type: "int", nullable: false),
                     UnitPrice = table.Column<long>(type: "bigint", nullable: false),
@@ -535,7 +535,7 @@ namespace Pressing.Core.Data.Migrations
                     DueDate = table.Column<DateTime>(type: "datetime(6)", nullable: true),
                     PickedUpQuantity = table.Column<int>(type: "int", nullable: false),
                     PickedUpAt = table.Column<DateTime>(type: "datetime(6)", nullable: true),
-                    Notes = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Notes = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4")
                 },
                 constraints: table =>
@@ -570,9 +570,9 @@ namespace Pressing.Core.Data.Migrations
                     Method = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     PaidAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
-                    Reference = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Reference = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Note = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Note = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     StaffUserId = table.Column<int>(type: "int", nullable: true)
                 },
@@ -610,7 +610,7 @@ namespace Pressing.Core.Data.Migrations
                     ClientId = table.Column<int>(type: "int", nullable: false),
                     PickedUpAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
                     StaffUserId = table.Column<int>(type: "int", nullable: true),
-                    Note = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Note = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4")
                 },
                 constraints: table =>
@@ -644,15 +644,15 @@ namespace Pressing.Core.Data.Migrations
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
                     OrderItemId = table.Column<int>(type: "int", nullable: false),
-                    StoredFileName = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    StoredFileName = table.Column<string>(type: "varchar(255)", maxLength: 255, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    ContentType = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    ContentType = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     SizeBytes = table.Column<long>(type: "bigint", nullable: false),
-                    Caption = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Caption = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     TakenByStaffId = table.Column<int>(type: "int", nullable: true),
-                    TakenByName = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    TakenByName = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
                 },
@@ -683,19 +683,19 @@ namespace Pressing.Core.Data.Migrations
                     OrderId = table.Column<int>(type: "int", nullable: false),
                     ClientId = table.Column<int>(type: "int", nullable: false),
                     Amount = table.Column<long>(type: "bigint", nullable: false),
-                    InvoiceId = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false)
+                    InvoiceId = table.Column<string>(type: "varchar(255)", maxLength: 255, nullable: false)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    TransactionUuid = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    TransactionUuid = table.Column<string>(type: "varchar(255)", maxLength: 255, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Provider = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: false, defaultValue: "camerpay")
+                    Provider = table.Column<string>(type: "longtext", maxLength: 4000, nullable: false, defaultValue: "camerpay")
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     Status = table.Column<string>(type: "varchar(255)", nullable: false, defaultValue: "Pending")
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    PayUrl = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    PayUrl = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    Method = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    Method = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
-                    FailureReason = table.Column<string>(type: "varchar(4000)", maxLength: 4000, nullable: true)
+                    FailureReason = table.Column<string>(type: "longtext", maxLength: 4000, nullable: true)
                         .Annotation("MySql:CharSet", "utf8mb4"),
                     PaymentId = table.Column<int>(type: "int", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
