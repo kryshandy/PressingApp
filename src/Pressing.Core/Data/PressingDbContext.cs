@@ -1,4 +1,4 @@
-﻿using Pressing.Core.Entities.Complaints;
+using Pressing.Core.Entities.Complaints;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Pressing.Core.Entities;
@@ -35,6 +35,7 @@ public DbSet<ComplaintHistory> ComplaintHistories => Set<ComplaintHistory>();
     public DbSet<OnlinePayment> OnlinePayments => Set<OnlinePayment>();
     public DbSet<ItemPhoto> ItemPhotos => Set<ItemPhoto>();
     public DbSet<Expense> Expenses => Set<Expense>();
+    public DbSet<Consumable> Consumables => Set<Consumable>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -258,6 +259,14 @@ modelBuilder.Entity<Feedback>(entity =>
                 .WithMany()
                 .HasForeignKey(f => f.ClientId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Consumable>(entity =>
+        {
+            entity.Property(c => c.Name).HasMaxLength(120).IsRequired();
+            entity.Property(c => c.Category).HasMaxLength(60).IsRequired();
+            entity.Property(c => c.Unit).HasMaxLength(30).IsRequired();
+            entity.HasIndex(c => new { c.IsActive, c.Name });
         });
 
         modelBuilder.Entity<Expense>(entity =>
