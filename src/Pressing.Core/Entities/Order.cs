@@ -111,6 +111,13 @@ public class OrderItem
     public int PickedUpQuantity { get; set; }
 
     public DateTime? PickedUpAt { get; set; }
+    // Contrôle qualité du vêtement
+    public bool? QualityApproved { get; set; }
+
+    public DateTime? QualityCheckedAt { get; set; }
+
+    [MaxLength(1000)]
+    public string? QualityNotes { get; set; }
 
     [MaxLength(500)]
     public string? Notes { get; set; }
