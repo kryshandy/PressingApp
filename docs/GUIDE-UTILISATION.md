@@ -489,6 +489,16 @@ d'affaires (0 = aucun objectif). La colonne **Avancement** compare le plus faibl
 **atteint**, **en bonne voie** ou **en retard**. Chaque employé peut consulter son propre avancement
 (`/api/productivity/me`), jamais celui de ses collègues.
 
+### 8 bis.9 Rapport du soir au gérant
+
+Le propriétaire n'est pas toujours au comptoir : chaque soir, le serveur peut lui envoyer par e-mail le **bilan de la
+journée**, lisible sur téléphone : recette nette par mode de paiement, dépôts (nombre, articles, montant), retraits,
+commandes prêtes et en retard, impayés, dépenses du jour, stock à racheter, réclamations et livraisons.
+
+Réglages : **Paramètres → Commandes → Rapport du soir** (administrateur) : activer, 1 à 5 destinataires, heure d'envoi
+(20 h par défaut). Le rapport part une seule fois par jour, à partir de cette heure, si l'envoi des e-mails est configuré
+(Paramètres → Intégrations). **Envoyer le bilan du jour maintenant** permet de vérifier la réception.
+
 ## 9. Espace client web
 
 ### 9.1 Connexion
