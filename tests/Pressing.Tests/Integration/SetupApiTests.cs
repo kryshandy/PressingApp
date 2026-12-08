@@ -65,7 +65,7 @@ public class SetupApiTests
         PressingApiClient admin = await factory.AdminAsync();
 
         var ajustement = await Assert.ThrowsAsync<ApiException>(() =>
-            admin.CompleteSetupAsync(new CompleteSetupRequest([], 300)));
+            admin.CompleteSetupAsync(new CompleteSetupRequest(new Dictionary<string, string>(), 300)));
         Assert.Equal(HttpStatusCode.BadRequest, ajustement.StatusCode);
         var nom = await Assert.ThrowsAsync<ApiException>(() =>
             admin.CompleteSetupAsync(new CompleteSetupRequest(new() { [SettingsKeys.ShopName] = " " }, 0)));

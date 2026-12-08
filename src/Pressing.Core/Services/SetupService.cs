@@ -49,7 +49,7 @@ public sealed class SetupService
             throw new ArgumentException($"Ajustement des tarifs : entre {MinAdjustment:0} % et +{MaxAdjustment:0} %.");
 
         // L'état de l'assistant lui-même n'est jamais écrit par le formulaire.
-        Dictionary<string, string> values = (request.Settings ?? [])
+        Dictionary<string, string> values = (request.Settings ?? new Dictionary<string, string>())
             .Where(p => !p.Key.StartsWith("Setup.", StringComparison.OrdinalIgnoreCase))
             .ToDictionary(p => p.Key, p => p.Value);
         if (values.TryGetValue(SettingsKeys.ShopName, out string? name) && string.IsNullOrWhiteSpace(name))
