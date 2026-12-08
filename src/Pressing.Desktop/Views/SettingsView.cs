@@ -547,10 +547,21 @@ public sealed partial class SettingsView : BaseView
         receipt.AddField("Horaires d'ouverture", TextField(SettingsKeys.OpeningHours, "Horaires d'ouverture", "ex. Lun–Sam : 7h30 – 19h30"), 2);
         receipt.AddField("Pied de page des reçus", Area(SettingsKeys.ReceiptFooter, "Pied de page des reçus", 90), 2, "Message imprimé en bas de chaque ticket.");
 
+        FormGrid invoice = new(2);
+        invoice.AddField("Taux de TVA", TextField(SettingsKeys.InvoiceVatRate, "Taux de TVA", "0", suffix: "%", right: true), 1,
+            "0 = non assujetti · ex. 19.25 (Cameroun), 18 (Côte d'Ivoire). Les tarifs restent TTC.");
+        invoice.AddField("Préfixe des numéros", TextField(SettingsKeys.InvoicePrefix, "Préfixe des factures", "F"), 1,
+            "Numéros continus par année : F-2026-000001, F-2026-000002…");
+        invoice.AddField("NIU / compte contribuable", TextField(SettingsKeys.InvoiceTaxId, "Identifiant fiscal"));
+        invoice.AddField("RCCM", TextField(SettingsKeys.InvoiceTradeRegister, "RCCM", "ex. RC/DLA/2024/B/1234"));
+        invoice.AddField("Mentions légales", Area(SettingsKeys.InvoiceLegalMentions, "Mentions légales", 90), 2,
+            "Imprimées en bas de chaque facture : régime fiscal, conditions de paiement, pénalités de retard…");
+
         return ScrollPage(
             Card("Identité de la boutique", "Ces informations apparaissent sur les reçus et dans les e-mails.", identity),
             BuildBrandCard(),
-            Card("Horaires et reçus", "Horaires d'ouverture et message de fin de ticket.", receipt));
+            Card("Horaires et reçus", "Horaires d'ouverture et message de fin de ticket.", receipt),
+            Card("Facturation", "Factures normalisées des commandes (bouton « Facture » du détail d'une commande).", invoice));
     }
 
     private Control BuildSecurityPage()
