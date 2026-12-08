@@ -21,6 +21,7 @@ public sealed partial class ReminderService
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ReminderService> _logger;
     private readonly AuditService _audit;
+    private readonly ISmsTransport _sms;
 
     public ReminderService(
         PressingDbContext db,
@@ -30,8 +31,10 @@ public sealed partial class ReminderService
         TokenService tokens,
         TimeProvider timeProvider,
         ILogger<ReminderService> logger,
-        AuditService audit)
+        AuditService audit,
+        ISmsTransport? sms = null)
     {
+        _sms = sms ?? new DisabledSmsTransport();
         _db = db;
         _whatsApp = whatsApp;
         _email = email;
@@ -312,6 +315,8 @@ public sealed partial class ReminderService
         "whatsapp" => "WhatsApp",
         "whatsapp-simulated" => "WhatsApp (simulé)",
         "email-queued" => "E-mail",
+        "sms" => "SMS (secours)",
+        "sms-simulated" => "SMS (secours, simulé)",
         _ => channel
     };
 
@@ -357,7 +362,7 @@ public sealed partial class ReminderService
         if (client.NotificationPreference == ClientNotificationPreference.WhatsApp)
         {
             if (string.IsNullOrWhiteSpace(client.WhatsApp))
-                return (false, string.Empty, "Aucun numéro WhatsApp n'est renseigné pour ce client.");
+                return await SmsFallbackAsync(order, body, "Aucun numéro WhatsApp n'est renseigné pour ce client.", ct);
 
             try
             {
@@ -369,12 +374,12 @@ public sealed partial class ReminderService
 
                 _logger.LogWarning(
                     "WhatsApp échoué pour la commande {OrderId}: {Error}", order.Id, result.Error);
-                return (false, string.Empty, result.Error);
+                return await SmsFallbackAsync(order, body, result.Error, ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogError(ex, "Erreur WhatsApp pour la commande {OrderId}", order.Id);
-                return (false, string.Empty, ex.Message);
+                return await SmsFallbackAsync(order, body, ex.Message, ct);
             }
         }
 
@@ -415,5 +420,31 @@ public sealed partial class ReminderService
         }
 
         return (false, string.Empty, "Ce client n'a choisi aucun canal de rappel.");
+    }
+
+    /// <summary>
+    /// Secours SMS d'un client qui a choisi WhatsApp : même texte, envoyé au téléphone du client (sinon au numéro
+    /// WhatsApp) si un fournisseur SMS est configuré. Sans SMS, l'erreur WhatsApp d'origine est rendue.
+    /// </summary>
+    private async Task<(bool Delivered, string Channel, string? Error)> SmsFallbackAsync(
+        Order order, string body, string? whatsAppError, CancellationToken ct)
+    {
+        if (!_sms.Enabled) return (false, string.Empty, whatsAppError);
+        Client client = order.Client!;
+        string? phone = string.IsNullOrWhiteSpace(client.Phone) ? client.WhatsApp : client.Phone;
+        if (string.IsNullOrWhiteSpace(phone)) return (false, string.Empty, whatsAppError);
+
+        try
+        {
+            SmsSendResult sms = await _sms.SendAsync(phone, body, ct);
+            if (sms.Success) return (true, sms.Simulated ? "sms-simulated" : "sms", null);
+            _logger.LogWarning("SMS de secours échoué pour la commande {OrderId}: {Error}", order.Id, sms.Error);
+            return (false, string.Empty, $"{whatsAppError} · SMS : {sms.Error}");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "Erreur SMS pour la commande {OrderId}", order.Id);
+            return (false, string.Empty, $"{whatsAppError} · SMS : {ex.Message}");
+        }
     }
 }
