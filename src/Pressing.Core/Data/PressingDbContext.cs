@@ -245,10 +245,9 @@ public class PressingDbContext : DbContext
         {
             entity.Property(c => c.Status).HasConversion<string>().HasDefaultValue(CashClosingStatus.Draft);
             // Une seule clôture validée par jour de caisse (les brouillons ne sont pas concernés).
+                       // MySQL ne gère pas les index filtrés : l'unicité est vérifiée par CashClosingService.
             entity.HasIndex(c => c.BusinessDate)
-                .IsUnique()
-                .HasDatabaseName("IX_CashClosings_BusinessDate_Validated")
-                .HasFilter("\"Status\" = 'Validated'");
+                .HasDatabaseName("IX_CashClosings_BusinessDate_Validated");
             entity.HasOne<StaffUser>()
                 .WithMany()
                 .HasForeignKey(c => c.CreatedByStaffId)
