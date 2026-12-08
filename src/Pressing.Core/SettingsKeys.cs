@@ -46,6 +46,15 @@ public static class SettingsKeys
     /// <summary>Délai minimal (jours) entre le dernier avis au client et la sortie de l'article.</summary>
     public const string UnclaimedNoticeDays = "Unclaimed.NoticeDays";
 
+    /// <summary>Rapport de fin de journée envoyé par e-mail au gérant.</summary>
+    public const string DailyReportEnabled = "DailyReport.Enabled";
+
+    /// <summary>Destinataires du rapport de fin de journée (adresses e-mail séparées par des virgules, 5 au plus).</summary>
+    public const string DailyReportRecipients = "DailyReport.Recipients";
+
+    /// <summary>Heure d'envoi du rapport (0 à 23, heure du serveur).</summary>
+    public const string DailyReportHour = "DailyReport.Hour";
+
     /// <summary>Assistant de première installation terminé (true) ; il n'est plus proposé à l'administrateur.</summary>
     public const string SetupCompleted = "Setup.Completed";
 
@@ -101,6 +110,9 @@ public static class SettingsKeys
         [InvoiceLegalMentions] = "Prix TTC. Facture payable à réception.",
         [UnclaimedDisposalDays] = "90",
         [UnclaimedNoticeDays] = "15",
+        [DailyReportEnabled] = "false",
+        [DailyReportRecipients] = string.Empty,
+        [DailyReportHour] = "20",
         [SetupCompleted] = "false",
         [LoyaltyPointsPerAmount] = "1000",
         [LoyaltyPointValue] = "10",
