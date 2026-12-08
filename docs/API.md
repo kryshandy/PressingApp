@@ -300,6 +300,17 @@ Règles :
 - Collecte : pas de commande ni d'encaissement ; le dépôt se crée ensuite au comptoir. Frais de zone indicatifs (ceux de la commande font foi).
 - Site client : 3 demandes ouvertes au plus ; annulation possible tant que la mission est « à confirmer » ou « planifiée ».
 
+## Productivité et objectifs par employé
+
+| Méthode | Route | Politique | Corps / query | Réponse |
+| --- | --- | --- | --- | --- |
+| GET | `/api/productivity` | ManagerOrAdmin | `?month=aaaa-MM` (mois en cours) | `ProductivityReportDto` (`staff[]`, totaux, `expectedProgress`) |
+| GET | `/api/productivity/me` | StaffOnly | `?month=aaaa-MM` | `StaffProductivityDto` de l'employé connecté |
+| PUT | `/api/productivity/staff/{id}/objectives` | ManagerOrAdmin | `{ monthlyOrderTarget, monthlySalesTarget }` | `StaffProductivityDto` |
+
+Attribution : dépôts = commandes non annulées créées par l'employé (`CreatedByStaffId`) ; encaissements = paiements qu'il a
+saisis, remboursements déduits ; retraits = remises qu'il a enregistrées. Objectif à 0 = aucun objectif (`progress` null).
+
 ## Stock de consommables
 
 | Méthode | Route | Politique | Corps / query | Réponse |

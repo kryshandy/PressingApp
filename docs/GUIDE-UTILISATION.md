@@ -448,6 +448,17 @@ d'alerte). Ensuite, tout le personnel enregistre :
 Un article au seuil passe **À racheter** et une notification « Stock bas » prévient le personnel. La colonne
 **Reste env.** estime les jours de stock au rythme des 30 derniers jours.
 
+### 8 bis.6 Équipe et objectifs (managers)
+
+**Administration → Équipe et objectifs** montre, pour le mois choisi, l'activité de chaque employé : dépôts
+enregistrés, articles déposés, chiffre d'affaires de ses commandes, encaissements saisis (remboursements déduits),
+retraits remis et panier moyen. Chaque opération compte pour l'employé connecté qui l'a saisie.
+
+Double-cliquez sur un employé (ou **Objectifs**) pour fixer ses objectifs mensuels : nombre de dépôts et chiffre
+d'affaires (0 = aucun objectif). La colonne **Avancement** compare le plus faible des deux à la part du mois écoulée :
+**atteint**, **en bonne voie** ou **en retard**. Chaque employé peut consulter son propre avancement
+(`/api/productivity/me`), jamais celui de ses collègues.
+
 ## 9. Espace client web
 
 ### 9.1 Connexion
