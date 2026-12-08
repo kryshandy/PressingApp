@@ -48,5 +48,11 @@ public class StaffUser
     [MaxLength(2000)]
     public string? RecoveryCodeHashes { get; set; }
 
+    /// <summary>Objectif mensuel de dépôts (commandes enregistrées) ; 0 = aucun objectif.</summary>
+    public int MonthlyOrderTarget { get; set; }
+
+    /// <summary>Objectif mensuel de chiffre d'affaires des commandes enregistrées (FCFA) ; 0 = aucun objectif.</summary>
+    public decimal MonthlySalesTarget { get; set; }
+
     public ICollection<Order> Orders { get; set; } = new List<Order>();
 }
