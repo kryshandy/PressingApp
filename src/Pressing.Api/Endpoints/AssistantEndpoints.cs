@@ -27,8 +27,16 @@ public static class AssistantEndpoints
     /// <summary>Services de l'assistant et limitation de débit (30 requêtes par minute et par utilisateur).</summary>
     public static IServiceCollection AddAssistant(this IServiceCollection services)
     {
-        services.AddSingleton(AssistantOptions.FromEnvironment());
+        AssistantOptions assistant = AssistantOptions.FromEnvironment();
+        services.AddSingleton(assistant);
         services.AddScoped<AssistantService>();
+        if (assistant.Enabled)
+        {
+            // Moteurs locaux (whisper.cpp 8082, llama.cpp 8081). Sans cet enregistrement, les routes répondaient
+            // toujours « assistant non installé », même moteurs démarrés. S'ils sont arrêtés, /status le signale.
+            services.AddHttpClient<IM2SpeechToText, WhisperSpeechToText>();
+            services.AddHttpClient<IM2IntentExtractor, LlmIntentExtractor>();
+        }
         services.AddRateLimiter(options => options.AddPolicy(RateLimitPolicy, context =>
             RateLimitPartition.GetFixedWindowLimiter(
                 context.User.FindFirstValue(ClaimTypes.NameIdentifier) is { } id

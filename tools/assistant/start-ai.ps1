@@ -67,6 +67,15 @@ $llmPath = Join-Path (Join-Path $aiRoot 'models') $llmFile
 $sttPath = Join-Path (Join-Path $aiRoot 'models') $sttFile
 $llamaExe = Join-Path (Join-Path $aiRoot 'llama') 'llama-server.exe'
 $whisperExe = Join-Path (Join-Path $aiRoot 'whisper') 'whisper-server.exe'
+# install.ps1 consigne les chemins réels (ai\bin\..., modèles quantifiés) dans install.json : ils priment.
+$installInfo = Join-Path $aiRoot 'install.json'
+if (Test-Path $installInfo) {
+    $info = Get-Content $installInfo -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($info.llamaServer -and (Test-Path $info.llamaServer)) { $llamaExe = $info.llamaServer }
+    if ($info.whisperServer -and (Test-Path $info.whisperServer)) { $whisperExe = $info.whisperServer }
+    if (-not (Test-Path $llmPath) -and $info.llmModel -and (Test-Path $info.llmModel)) { $llmPath = $info.llmModel }
+    if (-not (Test-Path $sttPath) -and $info.voiceModel -and (Test-Path $info.voiceModel)) { $sttPath = $info.voiceModel }
+}
 $grammar = Join-Path $aiRoot 'grammar.gbnf'
 $alias = Get-PressingSetting 'ASSISTANT_LLM_MODEL_ALIAS' 'pressing-local'
 
