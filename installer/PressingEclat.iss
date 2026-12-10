@@ -456,6 +456,43 @@ begin
   SaveStringToFile(Target, AnsiString(Json), False);
 end;
 
+// Le Desktop (sans élévation) modifie les intégrations depuis Paramètres : l'API, lancée par l'utilisateur, doit
+// pouvoir réécrire le .env et la licence. Droit « modification » pour le groupe Utilisateurs (SID S-1-5-32-545,
+// indépendant de la langue de Windows) sur ces seuls fichiers, pas sur le dossier de l'application.
+procedure GrantUserWrite(const FileName: String);
+var
+  Code: Integer;
+begin
+  if FileExists(FileName) then
+    Exec(ExpandConstant('{sys}\icacls.exe'), '"' + FileName + '" /grant *S-1-5-32-545:M', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+procedure RunHidden(const FileName, Params: String);
+var
+  Code: Integer;
+begin
+  Exec(FileName, Params, '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+// Mise à jour par-dessus une installation : les services (PostgreSQL embarqué, API, site) et les processus lancés
+// par le Desktop verrouillent pgsql\, api\ et web\. On les arrête AVANT la copie (sinon erreurs « Ignorer »).
+// init-postgres.ps1 redémarre ensuite PostgreSQL ; l'API et le site sont relancés en fin d'installation.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Net, Kill: String;
+begin
+  Result := '';
+  Net := ExpandConstant('{sys}\net.exe');
+  Kill := ExpandConstant('{sys}\taskkill.exe');
+  RunHidden(Net, 'stop PressingEclatWeb /y');
+  RunHidden(Net, 'stop PressingEclatApi /y');
+  RunHidden(Kill, '/F /T /IM Pressing.Web.exe');
+  RunHidden(Kill, '/F /T /IM Pressing.Api.exe');
+  RunHidden(Kill, '/F /T /IM ngrok.exe');
+  RunHidden(Net, 'stop PressingEclatPostgres /y');
+  Sleep(1500);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
@@ -467,7 +504,12 @@ begin
       // Le .env est écrit AVANT l'initialisation : le script PostgreSQL le complète avec la connexion.
       WriteServerConfiguration;
       InstallEmbeddedPostgres;
+      GrantUserWrite(ExpandConstant('{app}\.env'));
+      // Services de l'application s'ils existent (installés par install-service.ps1) ; sans effet sinon.
+      RunHidden(ExpandConstant('{sys}\net.exe'), 'start PressingEclatApi');
+      RunHidden(ExpandConstant('{sys}\net.exe'), 'start PressingEclatWeb');
     end;
+    GrantUserWrite(ExpandConstant('{app}\licence.lic'));
     WriteStation;
   end;
 end;

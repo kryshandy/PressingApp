@@ -57,7 +57,20 @@ public static class IntegrationEndpoints
 
             if (changes.Count > 0)
             {
-                EnvFileWriter.Update(EnvFile.ResolveWritablePath(), changes);
+                string envPath = EnvFile.ResolveWritablePath();
+                try
+                {
+                    EnvFileWriter.Update(envPath, changes);
+                }
+                catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+                {
+                    // Installation dans Program Files sans droit d'écriture : message clair au lieu d'une erreur 500.
+                    return Results.Problem(
+                        title: "Réglages non enregistrés",
+                        detail: $"Le fichier de configuration n'est pas modifiable ({envPath}). Réinstallez la version à jour ou, " +
+                                "dans un PowerShell administrateur : icacls \"" + envPath + "\" /grant *S-1-5-32-545:M",
+                        statusCode: StatusCodes.Status409Conflict);
+                }
                 _lastWrite = DateTime.Now;
                 // Journal : les noms des réglages, jamais leurs valeurs.
                 await audit.LogAsync(user, "integrations-update", "Settings", null,
