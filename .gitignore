@@ -49,3 +49,7 @@ Photos/
 *.pem
 *.lic
 !tests/**/*.lic
+
+# Caches locaux du build (PostgreSQL téléchargé) et sauvegardes de configuration
+.cache/
+.env.*.bak
